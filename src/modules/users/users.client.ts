@@ -23,19 +23,19 @@ export class UsersClient {
     this.service = new UsersService(new UsersRepository(database));
   }
   CreateInitialOwner(input: InitialOwner) {
-    return this.service.createInitialOwner(input);
+    return this.service.CreateInitialOwner(input);
   }
   GetUser(id: string) {
-    return this.service.get(id);
+    return this.service.Get(id);
   }
   FindByUsername(username: string) {
-    return this.service.findByUsername(username);
+    return this.service.FindByUsername(username);
   }
   UpdateIdentity(id: string, input: UpdateIdentity) {
-    return this.service.updateIdentity(id, input);
+    return this.service.UpdateIdentity(id, input);
   }
   VerifyCredential(id: string, kind: CredentialKind, value: string) {
-    return this.service.verify(id, kind, value);
+    return this.service.Verify(id, kind, value);
   }
 }
 export const usersClient = new UsersClient(db);

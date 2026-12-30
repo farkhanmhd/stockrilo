@@ -10,13 +10,13 @@ export class UsersRepository {
   private get users() {
     return this.database.table<UserRecord, string>("users");
   }
-  get(id: string) {
+  Get(id: string) {
     return this.users.get(id);
   }
-  findByUsername(username: string) {
+  FindByUsername(username: string) {
     return this.users.get({ username });
   }
-  async insertInitialOwner(owner: UserRecord) {
+  async InsertInitialOwner(owner: UserRecord) {
     return await this.database.transaction("rw", this.users, async () => {
       if ((await this.users.count()) !== 0) {
         return false;
@@ -25,9 +25,9 @@ export class UsersRepository {
       return true;
     });
   }
-  async updateIdentity(id: string, changes: UpdateIdentity) {
+  async UpdateIdentity(id: string, changes: UpdateIdentity) {
     return await this.database.transaction("rw", this.users, async () => {
-      const record = await this.get(id);
+      const record = await this.Get(id);
       if (!record) {
         return;
       }

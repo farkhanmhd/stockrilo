@@ -19,7 +19,7 @@ export class UsersService {
     this.repository = repository;
   }
 
-  async createInitialOwner(input: InitialOwner) {
+  async CreateInitialOwner(input: InitialOwner) {
     const { fullName, username, password, pin } = ownerSchema.parse(input);
     const recoveryCode = crypto.randomUUID();
     // Finish Web Crypto work before opening the short IndexedDB transaction.
@@ -42,33 +42,33 @@ export class UsersService {
       createdAt: now,
       updatedAt: now,
     };
-    if (!(await this.repository.insertInitialOwner(owner))) {
+    if (!(await this.repository.InsertInitialOwner(owner))) {
       return;
     }
     return { user: publicUser(owner), recoveryCode };
   }
 
-  async findByUsername(username: string) {
-    const record = await this.repository.findByUsername(
+  async FindByUsername(username: string) {
+    const record = await this.repository.FindByUsername(
       usernameSchema.parse(username)
     );
     return record ? publicUser(record) : undefined;
   }
 
-  async get(id: string) {
-    const record = await this.repository.get(id);
+  async Get(id: string) {
+    const record = await this.repository.Get(id);
     return record ? publicUser(record) : undefined;
   }
 
-  async updateIdentity(id: string, input: UpdateIdentity) {
-    return await this.repository.updateIdentity(
+  async UpdateIdentity(id: string, input: UpdateIdentity) {
+    return await this.repository.UpdateIdentity(
       id,
       updateIdentitySchema.parse(input)
     );
   }
 
-  async verify(id: string, kind: CredentialKind, value: string) {
-    const record = await this.repository.get(id);
+  async Verify(id: string, kind: CredentialKind, value: string) {
+    const record = await this.repository.Get(id);
     const credential = record?.[kind];
     return credential ? await verifyCredential(value, credential) : false;
   }
