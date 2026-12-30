@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "extends": [
+    "ultracite/biome/core",
+    "ultracite/biome/tanstack",
+    "ultracite/biome/react",
+    "ultracite/biome/vitest"
+  ],
+  "linter": {
+    "rules": {
+      "correctness": {
+        "noUnresolvedImports": "off"
+      }
+    }
+  },
+  "files": {
+    "includes": [
+      "!reference.html",
+      "!src/components/ui",
+      "!src/components/themes/theme-provider.tsx",
+      "!src/hooks/use-mobile.ts",
+      "!src/lib/utils.ts"
+    ]
+  }
+}

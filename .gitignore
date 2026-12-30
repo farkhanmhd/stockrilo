@@ -22,3 +22,22 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Environment and machine-specific configuration
+.env
+.env.*
+!.env.example
+.zed/
+*.tsbuildinfo
+
+# Generated reports and caches
+/graphify-out/
+/coverage/
+/.vite/
+/.tanstack/
+/playwright-report/
+/test-results/
+
+# Local prototype and planning materials
+/reference.html
+/stockrilo_prd.md

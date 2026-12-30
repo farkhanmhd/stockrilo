@@ -1,0 +1,247 @@
+<!-- BEGIN:ultracite-agent-rules -->
+
+# Ultracite
+
+This project lints and formats its code with Ultracite, which runs Bun. The linter enforces the rules, so they aren't listed here. Run it and fix what it reports.
+
+## Commands
+
+- `bunx ultracite fix` formats the code and applies the fixes the linter can make itself.
+- `bunx ultracite check` reports what's left and changes nothing.
+- `bunx ultracite doctor` checks the setup when a command won't run.
+
+`fix` and `check` take file paths, such as `bunx ultracite fix src/app.ts`. Use these commands instead of calling the linter or formatter directly, so the project's config applies.
+
+## After you edit code
+
+1. Run `fix` on the files you changed. Don't format by hand or with another tool.
+2. Change the code to resolve whatever it still reports.
+3. Run `check` on those files before you call the work done.
+
+Leave problems in code you didn't touch, and say that you saw them.
+
+## Fixing what it reports
+
+- Fix the code, not the report. Write it the way the rule asks. Rewording a comment, renaming something or splitting a string until the rule stops matching isn't a fix.
+- Don't add a disable comment, change the lint config, or use `any` or a type assertion to get past a rule, unless you're asked to.
+- When a rule reports a bug, such as a promise nobody awaits, fix the behavior instead of hiding it.
+- If a fix would change what the code does and that may not be wanted, stop and ask. Adding a hook dependency changes when an effect runs, making a lazy `import()` static changes when a module loads, and hoisting a regex with the `g` flag shares its position between calls.
+- If the usual fix doesn't fit, leave the code and say why: a TODO that's still true, a long function that reads clearly from top to bottom, an order the code depends on.
+- Make a clickable `<div>` a `<button>` or a link. Don't give the `<div>` a `role` and a key handler.
+- Break an import cycle by moving the shared code into a module both sides import.
+
+Configuration, presets and upgrades are covered by the `ultracite` skill, if you have it, and by https://www.ultracite.ai/llms.txt.
+
+<!-- END:ultracite-agent-rules -->
+
+
+# Frontend Agent Instructions
+
+Applies to the entire Stockrilo frontend repository.
+
+## Project Context
+
+- **`reference.html` is read-only.** Consult it only to understand the prototype’s design, behavior, and workflows. Implement all features and fixes in the React app. Never edit, format, regenerate, or run auto-fixes on `reference.html`, even when lint or validation reports issues in it.
+- Use Bun for package management and project scripts.
+- Stack: React 19, TypeScript, Vite, Tailwind CSS 4, and shadcn with Base UI (`base-luma`). This is a client-rendered application, not Next.js.
+- Reuse `src/components/ui` components, `src/hooks`, and `src/lib` utilities before adding new ones.
+- Follow `components.json` for component aliases (`@/components`, `@/components/ui`, `@/hooks`, `@/lib`, `@/lib/utils`), styling, and Hugeicons. Use existing theme tokens in `src/index.css`.
+- **Design System & Component Variants**: Do not use ad-hoc custom color classes (such as hardcoded `border-amber-500/30`, `bg-blue-500/15`, etc.). Always use design system semantic tokens (`primary`, `secondary`, `muted`, `accent`, `destructive`, `border`, `foreground`, etc.). If styling a shadcn/Base UI component (like `Button`, `Badge`, `Alert`, `Card`), always use the standard component `variant` (e.g., `variant="secondary"`, `variant="destructive"`, `variant="outline"`).
+- **Loading States & Skeletons**: Render loading skeletons (`Skeleton`) only for dynamic data/values — never replace an entire component, card, form, or page with a skeleton. Static content (labels, headings, table headers, layouts, and controls) must always remain visible while data is loading.
+- Keep changes scoped to the request; avoid unrelated refactors and dependency additions.
+
+## Codebase discovery: Graphify first
+
+- Read the Graphify skill before investigating project code.
+- For architecture, symbol discovery, dependencies, callers, and data flow, query Graphify before using text search:
+  `graphify query "<question>"`
+- Use `graphify path` or `graphify explain` for relationship and symbol questions.
+- Do not use grep, rg, find, or directory scans as the initial codebase discovery method.
+- After Graphify identifies relevant files, read those files directly to verify the current implementation.
+- Targeted text search is allowed only when Graphify fails, lacks the needed information, or an exact literal is required. State the reason before falling back.
+- If the graph is missing or stale, report it and follow the Graphify skill's build/update workflow.
+- Apply this workflow to delegated agents and include it in their task instructions.
+
+Keep `graphify-out/graph.json` available and updated so agents can actually follow the rule.
+
+## Skill selection
+
+Before starting each task:
+
+1. Review the available global and project skill descriptions.
+2. Match skills to the user's intended outcome, task scope, technology, and constraints. Do not match on keywords alone.
+3. Read the `SKILL.md` for each relevant skill before acting. Always load explicitly requested skills.
+4. Use the smallest set of skills that fully covers the task, including any mandatory prerequisite skills.
+5. Briefly state which skills you are using and why.
+6. When writing a plan (e.g. `/plan` or an implementation plan artifact), include an explicit **Skills to Use** section listing each skill that will be applied during execution and why.
+7. Reassess skill selection if the task changes or new information reveals another relevant skill.
+
+Follow the environment's skill discovery mechanism. If project skills are not listed, check the repository's documented skill locations and `AGENTS.md` guidance.
+
+If a required skill is unavailable, state the limitation and continue with the best available approach when possible.
+
+Apply this process to delegated agents and include relevant skill paths in their task instructions.
+
+User instructions and higher-priority instructions take precedence over skill guidance.
+
+## Token efficiency
+
+- Select skills from their descriptions before reading `SKILL.md`.
+- Load only skills directly needed for the current task, plus mandatory prerequisites.
+- Do not reread a skill already loaded in this conversation unless it changed or relevant instructions are unavailable.
+- Read supporting references only when needed.
+- Prefer focused queries and file excerpts over broad dumps.
+- Keep updates and final responses concise.
+- Do not repeat checks unless changes or failures justify it.
+
+## Subagent delegation
+
+- Deploy subagents in parallel when a request splits into independent, non-interfering tasks (e.g., separate modules, disjoint files, or parallel research vs. implementation).
+- Give each subagent a clear scope (owned files, goal, and expected output) and include the Graphify-first and skill-selection rules in its instructions.
+- Avoid delegating tightly coupled edits to the same files; handle sequential or shared-file changes in a single agent.
+
+## Skills to Use
+
+Read the relevant `SKILL.md` before applying a skill. Global paths below are relative to the current user's home directory; expand `~` when reading them. These are references to installed skills, not copies. If a global skill is unavailable on another machine, report that and continue using the project rules and available local skills.
+
+| Skill                       | When to use                                                                                                                                           | Location                                                                                               |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| ponytail                    | Coding, fixes, refactoring, and dependency decisions; choose the smallest complete solution.                                                          | `~/.agents/skills/ponytail/SKILL.md`                                                                   |
+| karpathy-guidelines         | Writing or reviewing code; keep assumptions explicit and changes verifiable.                                                                          | `~/.agents/skills/karpathy-guidelines/SKILL.md`                                                        |
+| ultracite                   | TypeScript/React changes, formatting, linting, and oxlint/oxfmt configuration.                                                                        | `~/.agents/skills/ultracite/SKILL.md`                                                                  |
+| shadcn                      | Adding, composing, styling, or debugging shadcn/Base UI components.                                                                                   | `~/.agents/skills/shadcn/SKILL.md`                                                                     |
+| ui-taste                    | Building, restyling, or reviewing user-facing interfaces; respect the existing product design.                                                        | `~/.agents/skills/ui-taste/SKILL.md`                                                                   |
+| antislop                    | UI generation and review; follow the skill's mode-selection instructions.                                                                             | `~/.agents/skills/antislop/SKILL.md`                                                                   |
+| design-auditor              | Requested UI/accessibility audits, contrast, responsive behavior, forms, and interaction reviews.                                                     | `~/.agents/skills/design-auditor/SKILL.md`                                                             |
+| vercel-composition-patterns | Reusable React APIs, compound components, prop drilling, or excessive boolean props. Also consult the project-local composition skill when available. | `~/.agents/skills/vercel-composition-patterns/SKILL.md`; `.agents/skills/composition-pattern/SKILL.md` |
+| animation-performance       | Adding or troubleshooting animation performance.                                                                                                      | `~/.agents/skills/animation-performance/SKILL.md`                                                      |
+| playwright-cli              | Browser interaction and verification of frontend flows.                                                                                               | `~/.agents/skills/playwright-cli/SKILL.md`                                                             |
+
+Load skills according to the task, rather than reading every skill for every change. Use `framer-motion-react` only when working with Framer Motion; it is not currently a project dependency. Use `react-seo-skills` only for explicit public-page SEO work. Both are available under `~/.agents/skills/<skill-name>/SKILL.md`.
+
+Project rules and explicit user instructions take precedence over general skill recommendations. Do not migrate linting backends or change the UI architecture just because a skill describes another option.
+
+## Validation
+
+- Run `bun run check` and `bun run typecheck` before finishing. For code changes, also run `bun run build` when they affect compilation or bundling.
+- Verify changed UI interactions in the browser when possible; report checks that could not run.
+- Add focused tests for meaningful behavior changes where the project supports them. Do not introduce a test framework for documentation-only changes.
+- Avoid running whole-project auto-fixes that rewrite unrelated files.
+
+---
+
+# Oxlint, Oxfmt & Ultracite Code Standards
+
+This project enforces strict code quality and formatting standards using **oxlint** (`oxlint.config.ts`: `ultracite/oxlint/{core, react, vitest, shadcn, anti-slop}` with type-aware linting) and **oxfmt** (`oxfmt.config.ts`: `ultracite/oxfmt`) via **Ultracite**.
+
+## Quick Reference Commands
+
+- **Format & fix**: `bun run fix` (or `bunx ultracite fix <files>`)
+- **Check for issues**: `bun run check` (or `bunx ultracite check <files>`)
+- **Typecheck**: `bun run typecheck`
+- **Diagnose setup**: `bunx ultracite doctor`
+
+Always run `bun run check` before finishing or committing code.
+
+---
+
+## 1. Syntax, Style & Structure
+
+### Control Flow & Blocks
+
+- **Always use block statements** (`useBlockStatements`): Every `if`, `else`, `for`, and `while` statement MUST be wrapped in curly braces `{ ... }`, even for single-line statements or early returns.
+- **No nested ternaries** (`noNestedTernary`): Never nest ternary expressions (`a ? b : c ? d : e`). Extract conditionals into well-named variables, `if` statements, or separate components.
+- **No useless else** (`noUselessElse`): Avoid `else` blocks after `return`, `throw`, or `continue`.
+- **Use collapsed else-if** (`useCollapsedElseIf`): Write `else if` instead of nesting an `if` inside an `else` block.
+- **No Yoda expressions** (`noYodaExpression`): Place constants on the right side of comparisons (e.g. `status === "active"`, not `"active" === status"`).
+- **No increment/decrement unary operators** (`noIncrementDecrement`): Use `count += 1` or `count + 1` instead of `count++` or `count--`.
+- **Prefer `for...of`** (`useForOf`): Use `for...of` loops instead of `.forEach()` or index-based `for` loops where appropriate.
+
+### Types & Declarations
+
+- **Strictly avoid `any` and `unknown`**:
+  - `noExplicitAny`: Never use `any`.
+  - Prefer strong, specific TypeScript interfaces/types or inferred types from API schemas.
+  - Do not leave untyped catches or untyped parameters.
+- **Consistent type definitions** (`useConsistentTypeDefinitions`): Prefer `interface` for object shapes and data contracts.
+- **Type-only imports and exports** (`useImportType`, `useExportType`): Use `import type { ... }` and `export type { ... }` when importing or exporting types.
+- **Const assertions** (`useAsConstAssertion`): Use `as const` for literals and immutable configurations.
+- **No TypeScript enums** (`noEnum`): Use `as const` union objects/types instead of TypeScript `enum`s.
+- **Declaration keywords**: Always prefer `const` over `let`. Never use `var`. Only use `let` when reassignment is strictly required.
+
+---
+
+## 2. React & JSX Standards
+
+### Hooks & Handlers
+
+- **Top-level hooks only** (`useHookAtTopLevel`): Never call hooks conditionally or within loops.
+- **Exhaustive dependencies** (`useExhaustiveDependencies`): Correctly declare all dependencies in dependency arrays (`useMemo`, `useCallback`, `useEffect`).
+- **Wrap event handlers in `useCallback`**:
+  - To prevent re-rendering and avoid JSX prop rebinds (`noJsxPropsBind`), always memoize event handlers with `useCallback`.
+  - Pass stable handlers to child components instead of inline arrow functions whenever passing down props.
+
+### JSX Structure & Components
+
+- **Function components only** (`useReactFunctionComponents`): Use standard function declarations or arrow function components. No class components.
+- **No nested component definitions** (`noNestedComponentDefinitions`): Never declare a React component inside another React component's body. Extract sub-components (such as list items or rows) to the module level.
+- **No array index as key** (`noArrayIndexKey`): In iterable renders (`.map()`), always use stable unique IDs (`item.id`, `item.key`) for the `key` prop. NEVER use the array index as the key.
+- **Self-closing elements** (`useSelfClosingElements`): Components and HTML tags without children must be self-closing (e.g. `<Button />`).
+- **Children nesting** (`noChildrenProp`): Pass children between opening and closing tags, not via the `children` prop.
+- **React 19 ref as prop** (`noReactForwardRef`): Pass `ref` directly as a prop; do not use `React.forwardRef`.
+
+---
+
+## 3. Suspicious & Correctness Rules
+
+### Conditions & Type-Aware Narrowing
+
+- **No unnecessary conditions**: Do not check conditions that statically evaluate to constant truthiness or falsiness.
+- **No leaked renders** (`noLeakedRender`): Avoid `boolean && <Component />` when the left operand can evaluate to `0`, `""`, or `NaN`. Use explicit ternaries (`condition ? <Component /> : null`) or strict boolean casts (`Boolean(value) && <Component />`).
+- **No useless fragments** (`noUselessFragments`): Do not wrap single children in `<>...</>`.
+- **No unused variables or imports** (`noUnusedVariables`, `noUnusedImports`): Clean up all unused variables, parameters, and imports.
+
+---
+
+## 4. Accessibility (a11y) & HTML Semantics
+
+- **Explicit button type** (`useButtonType`): Every `<button>` element MUST specify an explicit `type` attribute (`type="button"`, `type="submit"`, or `type="reset"`).
+- **Interactive elements & keyboards** (`useKeyWithClickEvents`, `useKeyWithMouseEvents`): When assigning click handlers, provide keyboard listeners (`onKeyDown`) and accessible ARIA attributes.
+- **Semantic HTML** (`useSemanticElements`): Use `<button>`, `<dialog>`, `<nav>`, `<aside>`, `<header>`, etc., instead of clickable `<div>` elements with roles.
+- **Image alt text** (`useAltText`): Always provide meaningful `alt` text for images.
+
+---
+
+## 5. Assist & Formatting Conventions
+
+- **Sorted Tailwind classes**: `oxfmt` (`sortTailwindcss`) enforces sorting Tailwind CSS utility classes inside `className` and helper functions (`cn`, `clsx`, `cva`, `tw`, `twMerge`, `twJoin`, `tv`).
+- **Sorted imports**: `oxfmt` (`sortImports`) sorts imports automatically.
+- **Sorted `package.json`**: `oxfmt` (`sortPackageJson`) keeps `package.json` keys sorted.
+- **Kebab-case file naming**: Name component and utility files in kebab-case (e.g. `inventory-list.tsx`).
+
+---
+
+## Summary Checklist Before Completion
+
+1. [ ] Wrap every `if`/`else` with `{}` block statements.
+2. [ ] Ensure no nested ternary expressions exist.
+3. [ ] Event handlers wrapped in `useCallback`; no inline arrow functions in JSX lists.
+4. [ ] No `any` or `unknown` types.
+5. [ ] Iterables use unique IDs for `key` (never array indices).
+6. [ ] Buttons have explicit `type` attributes.
+7. [ ] Run `bunx ultracite fix <modified-files>` to auto-format and fix lint issues.
+8. [ ] Run `bun run check` (or `bunx ultracite check <modified-files>`) and `bun run typecheck` to guarantee zero errors.
+9. [ ] Run `graphify update .` if code files were modified.
+
+## Translation rules
+
+- Always add or update every translatable static string in **both** `src/i18n/locales/en.json` and `src/i18n/locales/id.json` in the same change. Never hardcode user-facing copy in JSX, configuration, or application logic. This includes headings, buttons, placeholders, tooltips, accessibility labels, validation messages, notifications, confirmations, receipts, and metadata.
+- Keep both catalogs identical in key paths and nesting. English defines the structure. Group semantic camelCase keys by the owner of the text.
+  - Use `pages.<page>` for page-specific text, with sections where useful, such as `pages.landing.hero.heading`.
+  - Use `layouts.sidebar` and `layouts.siteHeader` for navigation and layout controls.
+  - Use `components.<component>` for reusable components, such as `components.registerDemo.checkout`.
+  - Use `common` only for shared text with the same meaning across contexts. Use `metadata` for document titles and descriptions.
+- Use `useTranslation()` at render time in React. Store stable IDs or translation keys in data, never translated labels. Keep user-entered content and business records out of the catalogs.
+- Translate full messages with matching named `{{placeholders}}` and markup in both languages. Keep quantities, currency and business data independent of language.
+- Never fill a missing translation by copying English. Review identical values for legitimate shared terms or names and check Indonesian meaning in context.
+- Run `bun run check:i18n` after catalog changes and verify both languages in the browser.

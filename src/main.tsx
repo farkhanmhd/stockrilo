@@ -1,14 +1,19 @@
-import { StrictMode } from "react"
-import { createRoot } from "react-dom/client"
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
 
-import "./index.css"
-import App from "./App.tsx"
-import { ThemeProvider } from "@/components/theme-provider.tsx"
+import "./i18n";
+import "./index.css";
 
-createRoot(document.getElementById("root")!).render(
+import { App } from "./App";
+
+const root = document.querySelector("#root");
+
+if (!root) {
+  throw new Error("Missing application root");
+}
+
+createRoot(root).render(
   <StrictMode>
-    <ThemeProvider>
-      <App />
-    </ThemeProvider>
+    <App />
   </StrictMode>
-)
+);

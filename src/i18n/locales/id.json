@@ -1,0 +1,250 @@
+{
+  "common": {
+    "brand": "Stockrilo",
+    "close": "Tutup",
+    "cancel": "Batal",
+    "total": "Total",
+    "more": "Lainnya"
+  },
+  "metadata": {
+    "app": {
+      "title": "Stockrilo | Kasir luring untuk usaha kecil",
+      "description": "Stockrilo adalah aplikasi kasir luring untuk kafe dan toko kecil. Coba simulasi penjualan, pantau stok, dan siapkan kasir Anda."
+    }
+  },
+  "layouts": {
+    "sidebar": {
+      "title": "Bilah samping",
+      "toggle": "Buka atau tutup bilah samping",
+      "mobileDescription": "Menampilkan bilah samping di perangkat seluler.",
+      "main": "Utama",
+      "sell": "Penjualan",
+      "dashboard": "Dasbor",
+      "pointOfSale": "Kasir",
+      "transactions": "Transaksi",
+      "catalog": "Katalog",
+      "products": "Produk",
+      "categories": "Kategori",
+      "modifiers": "Opsi tambahan",
+      "inventory": "Persediaan",
+      "customers": "Pelanggan",
+      "loyalty": "Loyalitas",
+      "pointsHistory": "Riwayat poin",
+      "manage": "Kelola",
+      "reports": "Laporan",
+      "users": "Pengguna",
+      "settings": "Pengaturan",
+      "backupAndRestore": "Pencadangan dan pemulihan",
+      "profile": "Profil",
+      "logout": "Keluar",
+      "logoutTitle": "Keluar dari Stockrilo?",
+      "logoutDescription": "Anda perlu masuk kembali untuk mengakses kasir Anda."
+    },
+    "siteHeader": {
+      "pageTitle": "Judul halaman",
+      "cart": "Keranjang",
+      "lock": "Kunci"
+    },
+    "settingsSidebar": {
+      "navigation": "Navigasi pengaturan",
+      "backToApp": "Kembali ke aplikasi",
+      "general": "Umum",
+      "language": "Lokalisasi",
+      "tax": "Pajak",
+      "appearance": "Tema",
+      "security": "Keamanan"
+    }
+  },
+  "pages": {
+    "settings": {
+      "appearance": {
+        "theme": "Tema",
+        "light": "Terang",
+        "dark": "Gelap",
+        "system": "Ikuti sistem"
+      },
+      "security": {
+        "autoLock": "Kunci otomatis",
+        "off": "Nonaktif",
+        "minute": "1 menit",
+        "minutes": "{{count}} menit",
+        "help": "Preferensi ini disimpan, tetapi kasir belum bisa terkunci secara otomatis.",
+        "saveError": "Pengaturan kunci otomatis gagal disimpan. Silakan coba lagi."
+      },
+      "tax": {
+        "enable": "Aktifkan pajak",
+        "name": "Nama pajak",
+        "rate": "Persentase pajak",
+        "mode": "Mode harga",
+        "inclusive": "Harga termasuk pajak",
+        "exclusive": "Tambah pajak saat bayar",
+        "placeholder": "PPN",
+        "saveError": "Pengaturan pajak gagal disimpan. Silakan coba lagi."
+      },
+      "localization": {
+        "region": "Bahasa dan wilayah",
+        "language": "Bahasa",
+        "currency": "Mata uang",
+        "searchCurrency": "Cari nama atau kode mata uang",
+        "empty": "Tidak ada hasil yang cocok",
+        "saveError": "Pilihan gagal disimpan. Silakan coba lagi."
+      },
+      "general": {
+        "address": "Alamat",
+        "addressPlaceholder": "Jalan Gatot Subroto No. 1",
+        "businessInfo": "Informasi usaha",
+        "businessName": "Nama usaha",
+        "businessNamePlaceholder": "Masukkan nama usaha",
+        "businessType": "Jenis usaha",
+        "businessTypes": {
+          "general": "Umum",
+          "restaurant": "Restoran",
+          "cafe": "Kafe",
+          "foodStall": "Warung makan",
+          "beverageShop": "Kedai minuman",
+          "retail": "Toko ritel",
+          "grocery": "Toko kelontong",
+          "laundry": "Binatu",
+          "barbershop": "Pangkas rambut",
+          "service": "Usaha jasa"
+        },
+        "email": "Email",
+        "emailPlaceholder": "nama@contoh.com",
+        "phone": "No. Telp",
+        "phonePlaceholder": "+62 123-456-789",
+        "receipt": "Struk",
+        "receiptFooter": "Catatan bawah struk",
+        "receiptFooterPlaceholder": "Terima kasih atas kunjungan Anda!"
+      }
+    },
+    "landing": {
+      "header": {
+        "main": "Utama",
+        "openNavigation": "Buka navigasi",
+        "mobile": "Navigasi seluler",
+        "getStarted": "Mulai",
+        "links": {
+          "features": "Fitur",
+          "demo": "Coba demo",
+          "faq": "Tanya jawab"
+        }
+      },
+      "setup": "Siapkan kasir saya",
+      "hero": {
+        "description": "Stockrilo adalah aplikasi kasir untuk usaha kecil. Terima pesanan, pantau stok, dan beri hadiah kepada pelanggan setia tanpa bergantung pada Wi-Fi.",
+        "tryDemo": "Coba demo",
+        "benefits": "Gratis · Tanpa akun · Berjalan langsung di peramban Anda",
+        "image": "Seorang barista menerima pesanan lewat tablet di kedai kopi.",
+        "heading": "Tetap jualan,<br/><accent>tanpa <marked>internet.</marked></accent>"
+      },
+      "featureHeading": "Fitur kasir",
+      "howItWorks": "Cara kerja",
+      "audience": "Dirancang untuk kafe, warung makan, dan toko ritel. Gunakan tablet, laptop, atau ponsel yang sudah Anda miliki.",
+      "faqHeading": "Pertanyaan umum",
+      "skip": "Langsung ke konten",
+      "footer": {
+        "ready": "Siap menghadapi jam sibuk? Siapkan kasir Anda dalam waktu kurang dari 2 menit.",
+        "author": "Dibuat oleh Farkhan Muhammad",
+        "story": "Saya membuat Stockrilo agar toko kecil dan kafe tetap bisa menerima pesanan saat internet terputus.",
+        "github": "@farkhanmhd di GitHub"
+      },
+      "storage": "Stockrilo memerlukan ruang penyimpanan di peramban untuk membuka kasir Anda. Izinkan situs ini menyimpan data, pastikan ruang penyimpanan cukup, lalu <reload>muat ulang halaman</reload>. Anda tetap bisa mencoba demo di bawah ini.",
+      "features": {
+        "sale": {
+          "title": "Kasir",
+          "copy": "Sesuaikan pesanan dengan opsi tambahan, simpan keranjang sementara, bagi pembayaran, dan cetak struk.",
+          "summary": "Sesuaikan pesanan, bagi pembayaran, dan cetak struk."
+        },
+        "stock": {
+          "title": "Pemantauan stok",
+          "copy": "Stok produk dan bahan baku dalam resep otomatis berkurang setiap kali ada penjualan.",
+          "summary": "Pantau stok produk dan bahan baku saat berjualan."
+        },
+        "loyalty": {
+          "title": "Loyalitas pelanggan",
+          "copy": "Pelanggan tetap bisa mengumpulkan dan menukarkan poin saat membayar tanpa aplikasi tambahan.",
+          "summary": "Pelanggan tetap bisa mengumpulkan dan menukarkan poin saat membayar."
+        },
+        "reports": {
+          "title": "Laporan penjualan",
+          "copy": "Lihat total penjualan harian, rincian pembayaran, dan produk terlaris dalam sekejap.",
+          "summary": "Lihat penjualan harian dan produk terlaris."
+        }
+      },
+      "steps": {
+        "open": {
+          "title": "Buka di perangkat kasir",
+          "copy": "Instal Stockrilo melalui peramban di tablet, laptop, atau ponsel. Anda tidak perlu perangkat kasir khusus."
+        },
+        "catalog": {
+          "title": "Tambahkan menu dan stok",
+          "copy": "Atur produk, opsi tambahan, mata uang, dan ketentuan pajak. Jika perlu, tambahkan resep beserta bahan bakunya."
+        },
+        "sell": {
+          "title": "Jualan dengan atau tanpa internet",
+          "copy": "Tetap terima pesanan saat Wi-Fi terputus. Untuk pindah perangkat, Anda bisa mengekspor cadangan lengkap dalam format CSV kapan saja."
+        }
+      },
+      "questions": {
+        "price": {
+          "question": "Berapa biaya penggunaan Stockrilo?",
+          "answer": "Stockrilo gratis. Tidak ada biaya langganan bulanan maupun biaya per transaksi."
+        },
+        "wifi": {
+          "question": "Bisakah saya menerima pesanan tanpa Wi-Fi?",
+          "answer": "Bisa. Buka aplikasi kasir saat masih terhubung ke internet. Jika Wi-Fi terputus, Anda tetap bisa menambahkan produk ke pesanan dan mencatat penjualan tunai. Layanan seperti perbankan daring tetap memerlukan koneksi internet."
+        },
+        "printer": {
+          "question": "Apakah printer struk saya bisa digunakan?",
+          "answer": "Bisa. Stockrilo menggunakan dialog cetak bawaan perangkat Anda sehingga mendukung printer termal dan printer biasa yang sudah terhubung ke komputer atau tablet. Anda bisa menyesuaikan ukuran kertas, bagian atas struk, logo, dan bagian bawah struk di pengaturan."
+        },
+        "data": {
+          "question": "Di mana data penjualan saya disimpan?",
+          "answer": "Semua data tersimpan di IndexedDB dalam peramban di perangkat Anda. Tidak ada data yang dikirim ke layanan cloud pihak ketiga. Anda bisa mengekspor cadangan CSV lengkap kapan saja untuk menyimpan salinan atau pindah perangkat."
+        },
+        "setup": {
+          "question": "Apa yang perlu saya siapkan untuk mulai menggunakan kasir?",
+          "answer": "Tentukan nama pengguna, kata sandi, dan PIN pemilik di perangkat kasir. Kemudian pilih mata uang dan bahasa, masukkan detail usaha, dan atur pajak. Simpan kode pemulihan di tempat yang aman."
+        },
+        "transfer": {
+          "question": "Bisakah saya memindahkan kasir ke perangkat lain?",
+          "answer": "Bisa. Buka menu Pencadangan dan pemulihan di perangkat lama, lalu ekspor cadangan CSV lengkap. Impor berkas tersebut saat menyiapkan perangkat baru. Perubahan di satu perangkat tidak otomatis tersinkron ke perangkat lain."
+        },
+        "return": {
+          "question": "Bagaimana cara membuka kembali kasir yang sudah saya siapkan?",
+          "answer": "Pilih Mulai di peramban dan perangkat yang sama. Stockrilo akan membuka kembali kasir atau meminta Anda masuk. Ekspor cadangan sebelum menghapus data peramban."
+        }
+      }
+    }
+  },
+  "components": {
+    "languageSwitcher": {
+      "switchLanguage": "Ganti ke bahasa Inggris"
+    },
+    "breadcrumb": {
+      "label": "Jejak navigasi"
+    },
+    "themeToggle": {
+      "darkMode": "Beralih ke mode gelap",
+      "lightMode": "Beralih ke mode terang"
+    },
+    "registerDemo": {
+      "title": "Coba kasir",
+      "description": "Tambahkan beberapa pilihan dari menu kafe dan selesaikan simulasi penjualan. Tidak ada pembayaran sungguhan.",
+      "menu": {
+        "americano": "Americano",
+        "caramelMacchiato": "Macchiato karamel",
+        "lycheeTea": "Teh leci",
+        "cookiesCheesecake": "Kue keju biskuit"
+      },
+      "remove": "Kurangi satu {{name}}",
+      "add": "Tambah satu {{name}}",
+      "saleComplete": "Penjualan selesai",
+      "sampleOrder": "Contoh pesanan",
+      "emptyOrder": "Pilih menu untuk memulai pesanan.",
+      "orderItem": "{{quantity}} × {{name}}",
+      "newSale": "Mulai penjualan baru",
+      "checkout": "Selesaikan simulasi"
+    }
+  }
+}

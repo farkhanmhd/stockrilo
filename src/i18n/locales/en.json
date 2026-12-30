@@ -1,0 +1,250 @@
+{
+  "common": {
+    "brand": "Stockrilo",
+    "close": "Close",
+    "cancel": "Cancel",
+    "total": "Total",
+    "more": "More"
+  },
+  "metadata": {
+    "app": {
+      "title": "Stockrilo | Offline point of sale for small businesses",
+      "description": "Stockrilo is an offline point of sale for cafés and small shops. Try a sample sale, track stock and set up your register."
+    }
+  },
+  "layouts": {
+    "sidebar": {
+      "title": "Sidebar",
+      "toggle": "Toggle Sidebar",
+      "mobileDescription": "Displays the mobile sidebar.",
+      "main": "Main",
+      "sell": "Sell",
+      "dashboard": "Dashboard",
+      "pointOfSale": "Point of sale",
+      "transactions": "Transactions",
+      "catalog": "Catalog",
+      "products": "Products",
+      "categories": "Categories",
+      "modifiers": "Modifiers",
+      "inventory": "Inventory",
+      "customers": "Customers",
+      "loyalty": "Loyalty",
+      "pointsHistory": "Points history",
+      "manage": "Manage",
+      "reports": "Reports",
+      "users": "Users",
+      "settings": "Settings",
+      "backupAndRestore": "Backup and restore",
+      "profile": "Profile",
+      "logout": "Log out",
+      "logoutTitle": "Log out of Stockrilo?",
+      "logoutDescription": "You will need to sign in again to access your register."
+    },
+    "siteHeader": {
+      "pageTitle": "Page Title",
+      "cart": "Cart",
+      "lock": "Lock"
+    },
+    "settingsSidebar": {
+      "navigation": "Settings navigation",
+      "backToApp": "Back to app",
+      "general": "General",
+      "language": "Localization",
+      "tax": "Tax",
+      "appearance": "Appearance",
+      "security": "Security"
+    }
+  },
+  "pages": {
+    "settings": {
+      "appearance": {
+        "theme": "Theme",
+        "light": "Light",
+        "dark": "Dark",
+        "system": "System"
+      },
+      "security": {
+        "autoLock": "Auto-lock",
+        "off": "Off",
+        "minute": "1 minute",
+        "minutes": "{{count}} minutes",
+        "help": "This preference is saved, but the register cannot lock automatically yet.",
+        "saveError": "Couldn’t save the auto-lock setting. Please try again."
+      },
+      "tax": {
+        "enable": "Enable tax",
+        "name": "Tax name",
+        "rate": "Tax percentage",
+        "mode": "Pricing mode",
+        "inclusive": "Prices include tax",
+        "exclusive": "Add tax at checkout",
+        "placeholder": "VAT",
+        "saveError": "Couldn’t save tax settings. Please try again."
+      },
+      "localization": {
+        "region": "Language and region",
+        "language": "Language",
+        "currency": "Currency",
+        "searchCurrency": "Search by currency name or code",
+        "empty": "No matches found",
+        "saveError": "Couldn’t save your selection. Please try again."
+      },
+      "general": {
+        "address": "Address",
+        "addressPlaceholder": "1455 3rd St, San Francisco, CA 94158, United States",
+        "businessInfo": "Business information",
+        "businessName": "Business name",
+        "businessNamePlaceholder": "Enter business name",
+        "businessType": "Business type",
+        "businessTypes": {
+          "general": "General",
+          "restaurant": "Restaurant",
+          "cafe": "Café",
+          "foodStall": "Food stall",
+          "beverageShop": "Beverage shop",
+          "retail": "Retail store",
+          "grocery": "Grocery store",
+          "laundry": "Laundry",
+          "barbershop": "Barbershop",
+          "service": "Service business"
+        },
+        "email": "Email",
+        "emailPlaceholder": "name@example.com",
+        "phone": "Phone",
+        "phonePlaceholder": "+1 123-456-789",
+        "receipt": "Receipt",
+        "receiptFooter": "Receipt footer",
+        "receiptFooterPlaceholder": "Thank you for your visit!"
+      }
+    },
+    "landing": {
+      "header": {
+        "main": "Main",
+        "openNavigation": "Open navigation",
+        "mobile": "Mobile",
+        "getStarted": "Get Started",
+        "links": {
+          "features": "Features",
+          "demo": "Live demo",
+          "faq": "FAQ"
+        }
+      },
+      "setup": "Set up my register",
+      "hero": {
+        "description": "Stockrilo is a point of sale for small businesses. Take orders, track stock, and reward regulars without relying on Wi-Fi.",
+        "tryDemo": "Try the demo",
+        "benefits": "Free to use · No account required · Runs locally in your browser",
+        "image": "A barista taking an order on a tablet at a neighborhood coffee stand.",
+        "heading": "Keep selling,<br/><accent>even <marked>offline.</marked></accent>"
+      },
+      "featureHeading": "Register features",
+      "howItWorks": "How it works",
+      "audience": "Built for cafés, food stalls, and retail counters. Use the tablet, laptop, or phone you already own.",
+      "faqHeading": "Common questions",
+      "skip": "Skip to content",
+      "footer": {
+        "ready": "Ready for your next rush? Set up your register in under 2 minutes.",
+        "author": "Built by Farkhan Muhammad",
+        "story": "I built Stockrilo so small shops and cafés can keep taking orders when the internet goes down.",
+        "github": "@farkhanmhd on GitHub"
+      },
+      "storage": "Stockrilo needs browser storage to open your register. Allow storage for this site, check that you have space available, then <reload>reload the page</reload>. You can still try the demo below.",
+      "features": {
+        "sale": {
+          "title": "Point of sale",
+          "copy": "Customize orders with modifiers, hold carts, split payments, and print receipts.",
+          "summary": "Customize orders, split payments, and print receipts."
+        },
+        "stock": {
+          "title": "Stock tracking",
+          "copy": "Deduct products and recipe ingredients automatically as you sell.",
+          "summary": "Track products and ingredients as you sell."
+        },
+        "loyalty": {
+          "title": "Customer loyalty",
+          "copy": "Let regulars earn and spend points at checkout—no extra app required.",
+          "summary": "Let regulars earn and spend points at checkout."
+        },
+        "reports": {
+          "title": "Sales reports",
+          "copy": "See daily totals, payment breakdowns, and your best-selling items at a glance.",
+          "summary": "See daily sales and find your best-selling items."
+        }
+      },
+      "steps": {
+        "open": {
+          "title": "Open on your counter device",
+          "copy": "Install Stockrilo in your browser on any tablet, laptop, or phone—no proprietary POS hardware."
+        },
+        "catalog": {
+          "title": "Add your menu and stock",
+          "copy": "Set up products, modifiers, and optional ingredient recipes with your currency and tax rules."
+        },
+        "sell": {
+          "title": "Sell online or offline",
+          "copy": "Take orders even if Wi-Fi drops. Export a full CSV backup anytime you want to move devices."
+        }
+      },
+      "questions": {
+        "price": {
+          "question": "How much does Stockrilo cost?",
+          "answer": "Stockrilo is free to use with no monthly subscription and no per-transaction fees."
+        },
+        "wifi": {
+          "question": "Can I take orders without Wi-Fi?",
+          "answer": "Yes. Open the register while you’re connected. If Wi-Fi drops, you can keep adding items and recording cash sales. You’ll still need a connection for services such as online banking."
+        },
+        "printer": {
+          "question": "Does it work with my receipt printer?",
+          "answer": "Yes. Stockrilo prints through your device’s standard print dialog, so it works with thermal and desktop printers already connected to your computer or tablet. You can customize the paper size, header, logo, and footer in settings."
+        },
+        "data": {
+          "question": "Where is my sales data stored?",
+          "answer": "Everything stays locally in your browser’s IndexedDB storage on your own device—nothing is sent to a third-party cloud. Export a full CSV backup anytime to keep a copy or move to another device."
+        },
+        "setup": {
+          "question": "What do I need to set up my register?",
+          "answer": "Choose an owner username, password, and PIN on the device you’ll use at the counter. Then pick your currency and language, enter your business details, and set your tax preferences. Keep your recovery code somewhere safe."
+        },
+        "transfer": {
+          "question": "Can I move my register to another device?",
+          "answer": "Yes. Open Backup and restore on your current device and export a full CSV backup. Import that file during setup on your new device. Changes don’t sync automatically between devices."
+        },
+        "return": {
+          "question": "How do I get back to a register I already set up?",
+          "answer": "Select Get Started in the same browser on the same device. Stockrilo will reopen your register or ask you to log in. Export a backup before clearing your browser data."
+        }
+      }
+    }
+  },
+  "components": {
+    "languageSwitcher": {
+      "switchLanguage": "Switch to Indonesian"
+    },
+    "breadcrumb": {
+      "label": "Breadcrumb"
+    },
+    "themeToggle": {
+      "darkMode": "Switch to dark mode",
+      "lightMode": "Switch to light mode"
+    },
+    "registerDemo": {
+      "title": "Try the register",
+      "description": "Add a few items from the café menu and complete a sample sale. No money changes hands.",
+      "menu": {
+        "americano": "Americano",
+        "caramelMacchiato": "Caramel macchiato",
+        "lycheeTea": "Lychee tea",
+        "cookiesCheesecake": "Cookies cheesecake"
+      },
+      "remove": "Remove one {{name}}",
+      "add": "Add one {{name}}",
+      "saleComplete": "Sale complete",
+      "sampleOrder": "Sample order",
+      "emptyOrder": "Add a menu item to start an order.",
+      "orderItem": "{{quantity}} × {{name}}",
+      "newSale": "Start a new sale",
+      "checkout": "Complete sample sale"
+    }
+  }
+}

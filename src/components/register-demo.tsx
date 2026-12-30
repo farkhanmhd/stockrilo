@@ -1,0 +1,223 @@
+import {
+  Add01Icon,
+  CakeSliceIcon,
+  CheckmarkCircle02Icon,
+  Coffee01Icon,
+  Coffee02Icon,
+  MinusSignIcon,
+  ReceiptTextIcon,
+  TeaIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  AnimatePresence,
+  domAnimation,
+  LazyMotion,
+  m,
+  useReducedMotion,
+} from "framer-motion";
+import { useCallback, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { Button } from "@/components/ui/button";
+
+const menu = [
+  { id: "americano", price: 18_000, icon: Coffee01Icon },
+  { id: "caramelMacchiato", price: 25_000, icon: Coffee02Icon },
+  { id: "lycheeTea", price: 17_000, icon: TeaIcon },
+  { id: "cookiesCheesecake", price: 20_000, icon: CakeSliceIcon },
+] as const;
+
+interface ProductProps {
+  formattedPrice: string;
+  onChange: (id: string, quantity: number) => void;
+  paid: boolean;
+  product: (typeof menu)[number];
+  quantity: number;
+}
+
+const Product = ({
+  formattedPrice,
+  product,
+  quantity,
+  paid,
+  onChange,
+}: ProductProps) => {
+  const { t } = useTranslation();
+  const { id, icon } = product;
+  const name = t(`components.registerDemo.menu.${id}`);
+
+  const add = useCallback(() => {
+    onChange(id, quantity + 1);
+  }, [onChange, id, quantity]);
+
+  const remove = useCallback(() => {
+    onChange(id, quantity - 1);
+  }, [onChange, id, quantity]);
+
+  return (
+    <li className="flex items-center gap-2 py-3 sm:gap-4">
+      <HugeiconsIcon
+        aria-hidden="true"
+        className="text-primary hidden shrink-0 sm:block"
+        icon={icon}
+        size={32}
+      />
+      <div className="flex-1">
+        <h3 className="font-semibold">{name}</h3>
+        <p className="text-muted-foreground">{formattedPrice}</p>
+      </div>
+      <Button
+        aria-label={t("components.registerDemo.remove", { name })}
+        className="size-11"
+        disabled={paid || quantity === 0}
+        onClick={remove}
+        size="icon-lg"
+        type="button"
+        variant="outline"
+      >
+        <HugeiconsIcon aria-hidden="true" icon={MinusSignIcon} />
+      </Button>
+      <span className="min-w-5 text-center">{quantity}</span>
+      <Button
+        aria-label={t("components.registerDemo.add", { name })}
+        className="size-11"
+        disabled={paid}
+        onClick={add}
+        size="icon-lg"
+        type="button"
+        variant="outline"
+      >
+        <HugeiconsIcon aria-hidden="true" icon={Add01Icon} />
+      </Button>
+    </li>
+  );
+};
+
+export const RegisterDemo = () => {
+  const { t, i18n } = useTranslation();
+  const rupiah = useMemo(
+    () =>
+      new Intl.NumberFormat(i18n.language, {
+        style: "currency",
+        currency: "IDR",
+        maximumFractionDigits: 0,
+      }),
+    [i18n.language]
+  );
+  const [cart, setCart] = useState<Record<string, number>>({});
+  const [paid, setPaid] = useState(false);
+  const reduceMotion = useReducedMotion() ?? true;
+
+  const update = useCallback((id: string, quantity: number) => {
+    setCart((current) => ({ ...current, [id]: quantity }));
+  }, []);
+
+  const checkout = useCallback(() => {
+    if (paid) {
+      setCart({});
+    }
+
+    setPaid(!paid);
+  }, [paid]);
+
+  const items = menu.filter(({ id }) => cart[id] > 0);
+
+  const total = items.reduce((sum, { id, price }) => sum + price * cart[id], 0);
+
+  return (
+    <section
+      className="container mx-auto grid items-center gap-8 px-5 py-16 tabular-nums sm:px-12 md:grid-cols-2 md:py-24 lg:gap-24"
+      id="demo"
+    >
+      <div>
+        <h2 className="text-3xl leading-tight font-bold tracking-tight sm:text-4xl lg:text-5xl">
+          {t("components.registerDemo.title")}
+        </h2>
+        <p className="text-muted-foreground mt-4 max-w-[48ch]">
+          {t("components.registerDemo.description")}
+        </p>
+        <ul className="mt-6 divide-y">
+          {menu.map((product) => (
+            <Product
+              formattedPrice={rupiah.format(product.price)}
+              key={product.id}
+              onChange={update}
+              paid={paid}
+              product={product}
+              quantity={cart[product.id] ?? 0}
+            />
+          ))}
+        </ul>
+      </div>
+      <div className="bg-accent rounded-3xl p-4 sm:p-8 md:p-5 lg:p-12">
+        <div className="bg-card text-card-foreground mx-auto flex min-h-88 max-w-sm flex-col gap-5 rounded-xl border p-5 shadow-md sm:p-8 md:p-5 lg:p-8 dark:shadow-none">
+          <div className="flex items-center gap-3 border-b border-dashed pb-4">
+            <HugeiconsIcon
+              aria-hidden="true"
+              className="text-primary"
+              icon={paid ? CheckmarkCircle02Icon : ReceiptTextIcon}
+            />
+            <h3 aria-live="polite" className="text-xl font-semibold">
+              {paid
+                ? t("components.registerDemo.saleComplete")
+                : t("components.registerDemo.sampleOrder")}
+            </h3>
+          </div>
+          <LazyMotion features={domAnimation}>
+            <ul className="relative flex flex-1 flex-col gap-3">
+              {items.length === 0 ? (
+                <li className="text-muted-foreground my-auto text-center">
+                  {t("components.registerDemo.emptyOrder")}
+                </li>
+              ) : null}
+              <AnimatePresence initial={false} mode="popLayout">
+                {items.map(({ id, price }) => (
+                  <m.li
+                    animate={{ opacity: 1, transform: "translateY(0)" }}
+                    className="flex justify-between gap-3"
+                    exit={{ opacity: 0 }}
+                    initial={{ opacity: 0, transform: "translateY(-6px)" }}
+                    key={id}
+                    transition={{
+                      duration: reduceMotion ? 0 : 0.18,
+                      ease: "easeOut",
+                    }}
+                  >
+                    <span>
+                      {t("components.registerDemo.orderItem", {
+                        quantity: cart[id],
+                        name: t(`components.registerDemo.menu.${id}`),
+                      })}
+                    </span>
+                    <span>{rupiah.format(price * cart[id])}</span>
+                  </m.li>
+                ))}
+              </AnimatePresence>
+            </ul>
+          </LazyMotion>
+          <p
+            aria-atomic="true"
+            aria-live="polite"
+            className="flex justify-between gap-2 border-t border-dashed pt-4 font-bold"
+          >
+            <span>{t("common.total")}</span>
+            <span>{rupiah.format(total)}</span>
+          </p>
+          <Button
+            className="h-12"
+            disabled={total === 0}
+            onClick={checkout}
+            size="lg"
+            type="button"
+            variant={total === 0 ? "secondary" : "default"}
+          >
+            {paid
+              ? t("components.registerDemo.newSale")
+              : t("components.registerDemo.checkout")}
+          </Button>
+        </div>
+      </div>
+    </section>
+  );
+};

@@ -1,21 +1,47 @@
-# React + TypeScript + Vite + shadcn/ui
+# Stockrilo
 
-This is a template for a new Vite project with React, TypeScript, and shadcn/ui.
+Stockrilo is a point-of-sale frontend for cafés and small shops. Try the register demo on the home page or open Settings to configure a business on this device.
 
-## Adding components
+## Run locally
 
-To add components to your app, run the following command:
+Install [Bun](https://bun.sh/) and a current Node.js LTS release. From the project root, run the following commands.
 
-```bash
-npx shadcn@latest add button
+```sh
+bun install --frozen-lockfile
+bun run dev
 ```
 
-This will place the ui components in the `src/components` directory.
+Open the URL printed by Vite. No backend or API key is required for the demo or settings.
 
-## Using components
+## Explore the app
 
-To use the components in your app, import them as follows:
+| Route                  | What you can do                                                                     |
+| ---------------------- | ----------------------------------------------------------------------------------- |
+| `/`                    | Try the sample menu and receipt.                                                    |
+| `/app`                 | Explore the register workspace and navigation.                                      |
+| `/settings`            | Edit business information and choose a business type.                               |
+| `/settings/language`   | Switch between English and Indonesian and select a currency.                        |
+| `/settings/tax`        | Enable tax, edit its name and percentage, and choose inclusive or checkout pricing. |
+| `/settings/appearance` | Choose Light, Dark, or System.                                                      |
+| `/settings/security`   | Save an inactivity timeout or select Off.                                           |
 
-```tsx
-import { Button } from "@/components/ui/button"
-```
+**Auto-lock is not enforced yet.** Saving a timeout does not secure an unattended register.
+
+Business settings are stored in IndexedDB through Dexie. Language and theme preferences use local storage. These settings stay in the current browser profile. Clearing site data removes them.
+
+## Development
+
+The app uses React 19, TypeScript, Vite, TanStack Router, Tailwind CSS 4, and shadcn components built on Base UI.
+
+| Command              | Purpose                                                    |
+| -------------------- | ---------------------------------------------------------- |
+| `bun test`           | Run the settings and localization tests.                   |
+| `bun run check:i18n` | Check the translation catalogs and their usage.            |
+| `bun run check`      | Run translation and Ultracite checks.                      |
+| `bun run typecheck`  | Run the TypeScript no-emit check.                          |
+| `bun run build`      | Check TypeScript projects and bundle the app into `dist/`. |
+| `bun run preview`    | Serve the production build locally.                        |
+
+Edit routes under `src/routes/`. The Vite router plugin regenerates `src/routeTree.gen.ts` during development. Commit route tree changes with their routes so TypeScript can resolve them on a fresh checkout.
+
+Shared settings controls live in `src/components/commons/settings/`. Business settings are managed in `src/modules/settings/`. Update both `src/i18n/locales/en.json` and `src/i18n/locales/id.json` when changing interface text.
