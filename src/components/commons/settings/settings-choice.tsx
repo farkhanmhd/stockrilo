@@ -54,7 +54,7 @@ function ChoiceOption({
     <button
       aria-pressed={selected}
       className={cn(
-        "block w-full scroll-mt-24 text-left first:rounded-t-2xl last:rounded-b-2xl",
+        "block w-full text-left first:rounded-t-2xl last:rounded-b-2xl",
         className
       )}
       disabled={disabled}

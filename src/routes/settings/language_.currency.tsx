@@ -4,8 +4,9 @@ import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SettingsChoice } from "@/components/commons/settings/settings-choice";
 import { SettingsDetailHeader } from "@/components/commons/settings/settings-detail-header";
-import { SettingsSection } from "@/components/commons/settings/settings-group";
+import { SettingsDetailContent } from "@/components/commons/settings/settings-page";
 import { Input } from "@/components/ui/input";
+
 import { useSettings } from "@/hooks/use-settings";
 import { currencyOptions, filterCurrencyOptions } from "@/lib/localization";
 
@@ -30,7 +31,7 @@ function CurrencySettingsPage() {
     [updateSettings]
   );
   return (
-    <div className="-mt-6">
+    <>
       <SettingsDetailHeader
         backLabel={t("layouts.settingsSidebar.language")}
         title={title}
@@ -46,7 +47,7 @@ function CurrencySettingsPage() {
           />
         </div>
       </SettingsDetailHeader>
-      <SettingsSection>
+      <SettingsDetailContent>
         {hasError ? (
           <p className="text-destructive text-sm" role="alert">
             {t("pages.settings.localization.saveError")}
@@ -66,7 +67,7 @@ function CurrencySettingsPage() {
           >
             {matches.map(({ label, value }) => (
               <SettingsChoice.Option
-                className="hover:bg-muted scroll-mt-36"
+                className="hover:bg-muted"
                 disabled={isLoading}
                 key={value}
                 value={value}
@@ -76,8 +77,8 @@ function CurrencySettingsPage() {
             ))}
           </SettingsChoice.Group>
         )}
-      </SettingsSection>
-    </div>
+      </SettingsDetailContent>
+    </>
   );
 }
 

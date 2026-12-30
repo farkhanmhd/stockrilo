@@ -57,17 +57,21 @@ function SidebarProvider({
   defaultOpen = true,
   open: openProp,
   onOpenChange: setOpenProp,
+  mobile,
   className,
   style,
   children,
   ...props
 }: React.ComponentProps<"div"> & {
+  mobile?: { open: boolean; onOpenChange: (open: boolean) => void };
   defaultOpen?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
   const isMobile = useIsMobile();
-  const [openMobile, setOpenMobile] = React.useState(false);
+  const [internalMobile, setInternalMobile] = React.useState(false);
+  const openMobile = mobile?.open ?? internalMobile;
+  const setOpenMobile = mobile?.onOpenChange ?? setInternalMobile;
 
   // This is the internal state of the sidebar.
   // We use openProp and setOpenProp for control from outside the component.
@@ -91,8 +95,8 @@ function SidebarProvider({
   // Helper to toggle the sidebar.
   const toggleSidebar = React.useCallback(
     () =>
-      isMobile ? setOpenMobile((open) => !open) : setOpen((open) => !open),
-    [isMobile, setOpen, setOpenMobile]
+      isMobile ? setOpenMobile(!openMobile) : setOpen((open) => !open),
+    [isMobile, openMobile, setOpen, setOpenMobile]
   );
 
   // Adds a keyboard shortcut to toggle the sidebar.

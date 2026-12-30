@@ -4,17 +4,19 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useTranslation } from "react-i18next";
-import { LanguageSwitcher } from "@/components/language-switcher";
 import { Button } from "@/components/ui/button";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 import { ThemeToggle } from "../themes/theme-provider";
 
 export function SiteHeader() {
   const { t } = useTranslation();
   return (
-    <header className="flex items-center justify-between px-4 py-2 md:px-6">
-      <span>{t("layouts.siteHeader.pageTitle")}</span>
+    <header className="flex shrink-0 items-center justify-between px-3 py-2 md:px-6">
+      <div className="flex min-w-0 items-center gap-2">
+        <SidebarTrigger className="md:hidden [@media(max-width:600px)]:hidden" />
+        <span className="truncate">{t("layouts.siteHeader.pageTitle")}</span>
+      </div>
       <div className="flex items-center gap-1">
-        <LanguageSwitcher />
         <ThemeToggle />
         <Button
           aria-label={t("layouts.siteHeader.cart")}

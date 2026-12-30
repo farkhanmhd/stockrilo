@@ -6,6 +6,7 @@ import {
   SettingsSection,
   SettingsSectionTitle,
 } from "@/components/commons/settings/settings-group";
+import { SettingsPage } from "@/components/commons/settings/settings-page";
 import { useTheme } from "@/components/commons/themes/theme-provider";
 
 function AppearanceSettingsPage() {
@@ -26,7 +27,7 @@ function AppearanceSettingsPage() {
     [setTheme]
   );
   return (
-    <section className="space-y-6">
+    <SettingsPage>
       <h1 className="text-xl font-semibold">
         {t("layouts.settingsSidebar.appearance")}
       </h1>
@@ -46,7 +47,7 @@ function AppearanceSettingsPage() {
           ))}
         </SettingsChoice.Group>
       </SettingsSection>
-    </section>
+    </SettingsPage>
   );
 }
 
