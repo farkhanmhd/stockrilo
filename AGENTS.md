@@ -121,11 +121,35 @@ Load skills according to the task, rather than reading every skill for every cha
 
 Project rules and explicit user instructions take precedence over general skill recommendations. Do not migrate linting backends or change the UI architecture just because a skill describes another option.
 
+## Testing Standards
+
+**Run the full `bun test` suite after the final edit and before completing any code change**, including refactors, configuration changes, and test-only changes. Focused runs are useful during development but do not replace the full run. Documentation-only edits are exempt from this test requirement.
+
+### Coverage and edge cases
+
+Every test suite must cover relevant edge cases for each behavior it verifies. Pair the normal path with separate, clearly named cases for boundaries, invalid inputs, and failure or recovery paths where applicable. Assert the expected result and any state that must remain unchanged. For a bounded value, test both limits and values immediately outside them.
+
+- **Unit tests** cover business rules, calculations, validation, and utilities. For tax rates, cover 0%, 100%, out-of-range values, decimal separators, and malformed input. For money, check rounding boundaries.
+- **Integration tests** exercise client, service, and repository interactions. Verify IndexedDB defaults, writes, and reads after reopening the database. Cover missing records, rapid updates, and failed writes. Check that unrelated fields survive partial updates.
+- **Component tests** verify rendered values, callbacks, accessible names, keyboard navigation, and focus. Cover loading, empty, disabled, error, and recovery states. Check that disabled controls cannot change data and static labels remain visible during loading.
+- **End-to-end tests** use Playwright for critical workflows. Verify navigation, form submission, and persistence after reload. Include cancellation, repeated actions, and back navigation on mobile and desktop. For Settings, run `bun scripts/settings-browser.js` with Vite running and a Playwright CLI session open on the app. This runs separately from `bun test`.
+- **Regression tests** are required for every reproducible bug fix. Reproduce the failure, add a test that fails on the original behavior, and confirm it passes with the fix. Include a nearby edge case to check that the fix preserves related behavior.
+- **Visual checks** compare before-and-after screenshots at 375px, 600px, 601px, 768px, and 1280px in light and dark modes, in English and Indonesian. Use the same data, viewport height, and UI state for each pair. Check long translations, empty and overflowing lists, focus indicators, and the last reachable item. Preserve the existing appearance unless the task requests a visual change.
+
+### Organization and test integrity
+
+- Use Bun's built-in `bun:test` runner. Follow the existing `scripts/<feature>.test.ts` or `scripts/<feature>.test.tsx` convention. Name standalone Playwright scripts `scripts/<feature>-browser.js` and document how to run them.
+- Keep tests focused on observable behavior and respect module boundaries. Reuse existing tools and avoid unnecessary dependencies. Do not introduce a test framework for documentation-only work.
+- Use deterministic fixtures and isolated browser contexts or test databases. Control time where relevant, restore mocks, and clean up test data even after failures. Never depend on test order, production data, or a developer's saved preferences.
+- Never skip, disable, delete, or weaken tests just to make validation pass. Update expectations only for intentional behavior changes and explain why.
+
 ## Validation
 
-- Run `bun run check` and `bun run typecheck` before finishing. For code changes, also run `bun run build` when they affect compilation or bundling.
-- Verify changed UI interactions in the browser when possible; report checks that could not run.
-- Add focused tests for meaningful behavior changes where the project supports them. Do not introduce a test framework for documentation-only changes.
+- **Run `bun test` before completing any code change.** Rerun the full suite if code changes after validation.
+- Run `bun run check` and `bun run typecheck` before finishing. Scoped checks do not replace project checks. Run `bun run build` when changes affect compilation or bundling.
+- Run `bun run check:i18n` after catalog changes. Verify changed UI behavior in the browser and perform the visual checks above for UI changes.
+- Run `graphify update .` when code files change.
+- Report each failed or blocked check, its cause if known, and what remains unverified. Fix regressions introduced by the change and rerun affected checks. Distinguish pre-existing failures from new ones. Never report incomplete validation as passed.
 - Avoid running whole-project auto-fixes that rewrite unrelated files.
 
 ---
@@ -138,10 +162,11 @@ This project enforces strict code quality and formatting standards using **oxlin
 
 - **Format & fix**: `bun run fix` (or `bunx ultracite fix <files>`)
 - **Check for issues**: `bun run check` (or `bunx ultracite check <files>`)
+- **Run all tests**: `bun test`
 - **Typecheck**: `bun run typecheck`
 - **Diagnose setup**: `bunx ultracite doctor`
 
-Always run `bun run check` before finishing or committing code.
+Always run `bun test` and `bun run check` before finishing or committing code.
 
 ---
 
@@ -230,8 +255,13 @@ Always run `bun run check` before finishing or committing code.
 5. [ ] Iterables use unique IDs for `key` (never array indices).
 6. [ ] Buttons have explicit `type` attributes.
 7. [ ] Run `bunx ultracite fix <modified-files>` to auto-format and fix lint issues.
-8. [ ] Run `bun run check` (or `bunx ultracite check <modified-files>`) and `bun run typecheck` to guarantee zero errors.
-9. [ ] Run `graphify update .` if code files were modified.
+8. [ ] Cover each changed behavior and its edge cases. Add a regression test for every reproducible bug fix.
+9. [ ] **Run the full `bun test` suite after the final code edit. Mandatory for all code changes.**
+10. [ ] Run `bun run check` and `bun run typecheck`.
+11. [ ] Run `bun run build` for compilation or bundling changes and `bun run check:i18n` for catalog changes.
+12. [ ] Verify UI changes in the browser, including the responsive, theme, and language checks in Testing Standards.
+13. [ ] Run `graphify update .` if code files were modified.
+14. [ ] Report test results and any failed, blocked, or unverified checks.
 
 ## Translation rules
 
