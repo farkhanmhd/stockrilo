@@ -250,6 +250,21 @@
       "orderItem": "{{quantity}} × {{name}}",
       "newSale": "Start a new sale",
       "checkout": "Complete sample sale"
+    },
+    "auth": {
+      "password": "Password",
+      "recoveryCode": "Recovery code",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "showRecoveryCode": "Show recovery code",
+      "hideRecoveryCode": "Hide recovery code",
+      "enterPin": "Enter PIN",
+      "progress": "{{digits}} of 4 digits entered",
+      "clear": "Clear PIN",
+      "backspace": "Delete last digit",
+      "continue": "Continue",
+      "incorrect": "Incorrect PIN. Try again.",
+      "unavailable": "Could not check the PIN. Try again."
     }
   }
 }
