@@ -250,6 +250,21 @@
       "orderItem": "{{quantity}} × {{name}}",
       "newSale": "Mulai penjualan baru",
       "checkout": "Selesaikan simulasi"
+    },
+    "auth": {
+      "password": "Kata sandi",
+      "recoveryCode": "Kode pemulihan",
+      "showPassword": "Tampilkan kata sandi",
+      "hidePassword": "Sembunyikan kata sandi",
+      "showRecoveryCode": "Tampilkan kode pemulihan",
+      "hideRecoveryCode": "Sembunyikan kode pemulihan",
+      "enterPin": "Masukkan PIN",
+      "progress": "{{digits}} dari 4 digit dimasukkan",
+      "clear": "Hapus PIN",
+      "backspace": "Hapus digit terakhir",
+      "continue": "Lanjutkan",
+      "incorrect": "PIN salah. Coba lagi.",
+      "unavailable": "PIN tidak dapat diperiksa. Coba lagi."
     }
   }
 }
