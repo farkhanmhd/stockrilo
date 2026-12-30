@@ -36,7 +36,7 @@ async function verifySettings(page) {
     }
     await dialog.getByRole("link", { name: "Localization" }).click();
     await screen.getByRole("link", { name: "Currency" }).click();
-    await viewport.getByRole("button").first().press("End");
+    await viewport.locator("button[aria-pressed]:enabled").first().press("End");
     await screen.waitForFunction(
       () =>
         document.querySelector('main [data-slot="scroll-area-viewport"]')
@@ -59,6 +59,8 @@ async function verifySettings(page) {
     await dialog.getByRole("link", { name: "General" }).click();
     await screen.getByRole("textbox", { name: "Business name" }).waitFor();
     await screen.goto(new URL("/settings/tax", url).href);
+    await mode.filter({ hasText: "Add tax at checkout" }).waitFor();
+    await screen.reload();
     await mode.filter({ hasText: "Add tax at checkout" }).waitFor();
   } finally {
     await context.close();
