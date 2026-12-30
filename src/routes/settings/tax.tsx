@@ -10,11 +10,15 @@ import {
 } from "@/components/commons/settings/settings-group";
 import { SettingsPage } from "@/components/commons/settings/settings-page";
 import { Switch } from "@/components/ui/switch";
-import { useTaxSettings } from "@/hooks/use-settings";
+import { useSettings } from "@/hooks/use-settings";
 
 function TaxSettingsPage() {
   const { t } = useTranslation();
-  const { state, actions, meta } = useTaxSettings();
+  const {
+    tax: { state, actions },
+    hasError,
+    isLoading,
+  } = useSettings();
   const modes = [
     { value: "inclusive", label: t("pages.settings.tax.inclusive") },
     { value: "exclusive", label: t("pages.settings.tax.exclusive") },
@@ -31,7 +35,7 @@ function TaxSettingsPage() {
           </SettingsRowLabel>
           <Switch
             checked={state.enabled}
-            disabled={meta.isLoading}
+            disabled={isLoading}
             id="tax-enabled"
             onCheckedChange={actions.changeEnabled}
           />
@@ -87,7 +91,7 @@ function TaxSettingsPage() {
           </SettingsDropdown.Content>
         </SettingsDropdown.Root>
       </SettingsGroup>
-      {meta.hasError ? (
+      {hasError ? (
         <p className="text-destructive text-sm" role="alert">
           {t("pages.settings.tax.saveError")}
         </p>

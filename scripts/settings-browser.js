@@ -50,6 +50,20 @@ async function verifySettings(page) {
     await settings.click();
     await dialog.getByRole("link", { name: "Tax" }).click();
     const mode = button("Pricing mode");
+    const taxName = screen.locator("#tax-name");
+    const rate = screen.locator("#tax-rate");
+    await taxName.fill("  GST  ");
+    await rate.fill("7,5");
+    if ((await rate.inputValue()) !== "7,5") {
+      throw new Error("Tax rate draft lost its decimal separator");
+    }
+    await rate.blur();
+    if (
+      (await taxName.inputValue()) !== "GST" ||
+      (await rate.inputValue()) !== "7.5"
+    ) {
+      throw new Error("Tax inputs did not normalize on blur");
+    }
     await mode.click();
     await screen
       .getByRole("menuitemradio", { name: "Add tax at checkout" })
@@ -62,6 +76,22 @@ async function verifySettings(page) {
     await mode.filter({ hasText: "Add tax at checkout" }).waitFor();
     await screen.reload();
     await mode.filter({ hasText: "Add tax at checkout" }).waitFor();
+    if (
+      (await taxName.inputValue()) !== "GST" ||
+      (await rate.inputValue()) !== "7.5"
+    ) {
+      throw new Error("Tax fields did not survive reload");
+    }
+    await screen.getByRole("switch").click();
+    if (
+      !(
+        (await taxName.isDisabled()) &&
+        (await rate.isDisabled()) &&
+        (await mode.isDisabled())
+      )
+    ) {
+      throw new Error("Tax fields remained active after disabling tax");
+    }
   } finally {
     await context.close();
   }

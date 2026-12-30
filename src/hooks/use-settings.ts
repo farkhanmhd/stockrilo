@@ -15,6 +15,22 @@ export interface UseSettingsResult {
   isLoading: boolean;
   isSaving: boolean;
   settings: BusinessSettings | undefined;
+  tax: {
+    state: {
+      enabled: boolean;
+      name: string;
+      rate: string | number;
+      mode: "inclusive" | "exclusive" | undefined;
+    };
+    actions: {
+      changeEnabled: (enabled: boolean) => void;
+      changeMode: (mode: string) => void;
+      changeName: (event: ChangeEvent<HTMLInputElement>) => void;
+      changeRate: (event: ChangeEvent<HTMLInputElement>) => void;
+      finishName: () => void;
+      finishRate: () => void;
+    };
+  };
   updateSettings: (patch: UpdateBusinessSettings) => void;
 }
 
@@ -111,23 +127,6 @@ export function useSettings(): UseSettingsResult {
     };
   }, [persistedSettings, optimisticPatch]);
 
-  return {
-    settings,
-    isLoading: persistedSettings === undefined,
-    isSaving,
-    hasError,
-    updateSettings,
-    flushSave,
-  };
-}
-
-export function normalizeTaxRate(value: string) {
-  const number = Number(value.replace(",", "."));
-  return Number.isFinite(number) && number >= 0 ? Math.min(100, number) : 11;
-}
-
-export function useTaxSettings() {
-  const { settings, updateSettings, hasError } = useSettings();
   const { taxName = "", taxRate = "" } = settings ?? {};
   const [name, setName] = useState<string | undefined>(undefined);
   const [rate, setRate] = useState<string | undefined>(undefined);
@@ -168,20 +167,32 @@ export function useTaxSettings() {
   );
 
   return {
-    state: {
-      enabled: settings?.taxEnabled ?? false,
-      name: name ?? taxName,
-      rate: rate ?? taxRate,
-      mode: settings ? mode : undefined,
+    settings,
+    isLoading: persistedSettings === undefined,
+    isSaving,
+    hasError,
+    updateSettings,
+    flushSave,
+    tax: {
+      state: {
+        enabled: settings?.taxEnabled ?? false,
+        name: name ?? taxName,
+        rate: rate ?? taxRate,
+        mode: settings ? mode : undefined,
+      },
+      actions: {
+        changeEnabled,
+        changeName,
+        changeRate,
+        finishName,
+        finishRate,
+        changeMode,
+      },
     },
-    actions: {
-      changeEnabled,
-      changeName,
-      changeRate,
-      finishName,
-      finishRate,
-      changeMode,
-    },
-    meta: { hasError, isLoading: !settings },
   };
+}
+
+export function normalizeTaxRate(value: string) {
+  const number = Number(value.replace(",", "."));
+  return Number.isFinite(number) && number >= 0 ? Math.min(100, number) : 11;
 }
