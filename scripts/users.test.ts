@@ -2,6 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import Dexie from "dexie";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { StockriloDatabase } from "../src/db/database";
+import type { BusinessSettings } from "../src/modules/settings/settings.client";
 import { USER_TYPES, UsersClient } from "../src/modules/users/users.client";
 
 const owner = {
@@ -45,7 +46,7 @@ test.each(["", "  ", "1234567", " 1234567 "])(
     const { client, db } = fixture();
     await expect(
       client.CreateInitialOwner({ ...owner, password })
-    ).rejects.toThrow();
+    ).resolves.toStrictEqual({ status: "invalidInput" });
     expect(await db.table("users").count()).toBe(0);
   }
 );
@@ -55,7 +56,7 @@ test.each(["", "123", "12345", "12a3", " 123"])(
     const { client, db } = fixture();
     await expect(
       client.CreateInitialOwner({ ...owner, pin })
-    ).rejects.toThrow();
+    ).resolves.toStrictEqual({ status: "invalidInput" });
     expect(await db.table("users").count()).toBe(0);
   }
 );
@@ -66,7 +67,7 @@ test.each([{ fullName: " " }, { username: "  " }])(
 
     await expect(
       client.CreateInitialOwner({ ...owner, ...patch })
-    ).rejects.toThrow();
+    ).resolves.toStrictEqual({ status: "invalidInput" });
     expect(await db.table("users").count()).toBe(0);
   }
 );
@@ -76,7 +77,24 @@ test("upgrades version one without changing settings or seeding accounts", async
   const legacy = new Dexie(db.name, options);
   databases.push(legacy);
   legacy.version(1).stores({ settings: "id" });
-  const settings = { id: "default", businessName: "Toko", autoLockMinutes: 0 };
+  const settings: BusinessSettings = {
+    id: "default",
+    businessName: "Toko",
+    address: "Jl. Merdeka 1",
+    phone: "0215551234",
+    email: "toko@example.com",
+    businessType: "retail",
+    currency: "IDR",
+    timezone: "Asia/Jakarta",
+    receiptFooter: "Terima kasih",
+    taxEnabled: true,
+    taxName: "PPN",
+    taxRate: 11,
+    taxInclusive: false,
+    theme: "dark",
+    autoLockMinutes: 0,
+    updatedAt: new Date(0).toISOString(),
+  };
   await legacy.table("settings").put(settings);
   legacy.close();
   expect(await db.table("users").count()).toBe(0);
@@ -96,8 +114,12 @@ test("only one concurrent request can initialize the database across connections
       password: "longer password",
     }),
   ]);
-  expect(results.filter(Boolean)).toHaveLength(1);
-  expect(await client.CreateInitialOwner(owner)).toBeUndefined();
+  expect(results.filter((result) => result.status === "created")).toHaveLength(
+    1
+  );
+  expect(results.filter((result) => result.status !== "created")).toStrictEqual(
+    [{ status: "alreadyInitialized" }]
+  );
   expect(await db.table("users").count()).toBe(1);
 });
 
@@ -116,7 +138,7 @@ interface StoredOwner {
 test("persists only independent salted hashes and verifies all credentials after reopening", async () => {
   const { db, client } = fixture();
   const result = await client.CreateInitialOwner(owner);
-  if (!result) {
+  if (result.status !== "created") {
     throw new Error("Owner creation failed");
   }
   const { user, recoveryCode } = result;
@@ -308,7 +330,7 @@ test("normalizes supported username characters across registration, lookup and e
     ...owner,
     username: " Owner_1.A-B ",
   });
-  if (!result) {
+  if (result.status !== "created") {
     throw new Error("Missing owner");
   }
   expect(result.user.username).toBe("owner_1.a-b");
@@ -326,7 +348,7 @@ test.each(["two words", "a@b", "a/b", "café"])(
     const { client, db } = fixture();
     await expect(
       client.CreateInitialOwner({ ...owner, username })
-    ).rejects.toThrow();
+    ).resolves.toStrictEqual({ status: "invalidInput" });
     const table = db.table("users");
     expect(await table.count()).toBe(0);
     await table.add(staff);
@@ -337,3 +359,31 @@ test.each(["two words", "a@b", "a/b", "café"])(
     expect(await table.get(staff.id)).toEqual(staff);
   }
 );
+
+test("repeated initialization preserves the original account and withholds the recovery code", async () => {
+  const { db, client } = fixture();
+  const first = await client.CreateInitialOwner(owner);
+  expect(first.status).toBe("created");
+  const table = db.table("users");
+  const before = await table.toArray();
+  expect(
+    await client.CreateInitialOwner({ ...owner, username: "replacement" })
+  ).toStrictEqual({ status: "alreadyInitialized" });
+  expect(await client.CreateInitialOwner({ ...owner, pin: "" })).toStrictEqual({
+    status: "invalidInput",
+  });
+  expect(await table.toArray()).toEqual(before);
+});
+
+test("unavailable storage returns only a storage error and permits retry after reopening", async () => {
+  const { db, client } = fixture();
+  await db.open();
+  db.close();
+  expect(await client.CreateInitialOwner(owner)).toStrictEqual({
+    status: "storageError",
+  });
+  await db.open();
+  expect(await db.table("users").count()).toBe(0);
+  const retry = await client.CreateInitialOwner(owner);
+  expect(retry.status).toBe("created");
+});

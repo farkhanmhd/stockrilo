@@ -55,3 +55,7 @@ export function publicUser(record: UserRecord) {
   };
 }
 export type User = ReturnType<typeof publicUser>;
+
+export type CreateInitialOwnerResult =
+  | { status: "created"; user: User; recoveryCode: string }
+  | { status: "alreadyInitialized" | "invalidInput" | "storageError" };
