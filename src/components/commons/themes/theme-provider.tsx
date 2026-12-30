@@ -31,7 +31,7 @@ function isTheme(value: string | null): value is Theme {
     return false;
   }
 
-  return THEME_VALUES.includes(value as Theme);
+  return THEME_VALUES.some((theme) => theme === value);
 }
 
 function getSystemTheme(): ResolvedTheme {
@@ -212,14 +212,14 @@ export function ThemeProvider({
   );
 
   return (
-    <ThemeProviderContext.Provider {...props} value={value}>
+    <ThemeProviderContext {...props} value={value}>
       {children}
-    </ThemeProviderContext.Provider>
+    </ThemeProviderContext>
   );
 }
 
 export const useTheme = () => {
-  const context = React.useContext(ThemeProviderContext);
+  const context = React.use(ThemeProviderContext);
 
   if (context === undefined) {
     throw new Error("useTheme must be used within a ThemeProvider");

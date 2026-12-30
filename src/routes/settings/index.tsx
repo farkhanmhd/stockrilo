@@ -1,7 +1,7 @@
 import { useField, useForm } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
 import type { ChangeEvent } from "react";
-import { createContext, use, useCallback, useId } from "react";
+import { createContext, memo, use, useCallback, useId, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
   SettingsGroup,
@@ -13,6 +13,7 @@ import {
   SettingsSection,
   SettingsSectionTitle,
 } from "@/components/commons/settings/settings-group";
+import { SettingsPage } from "@/components/commons/settings/settings-page";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSettings } from "@/hooks/use-settings";
 
@@ -27,38 +28,25 @@ function useGeneralForm() {
       receiptFooter: settings?.receiptFooter ?? "",
     },
   });
-  return {
-    form,
-    isLoading,
-    updateSettings,
-    businessType: settings?.businessType,
-  };
+  const fields = useMemo(
+    () => ({ form, isLoading, updateSettings }),
+    [form, isLoading, updateSettings]
+  );
+  return { fields, businessType: settings?.businessType };
 }
 
-type GeneralForm = ReturnType<typeof useGeneralForm>;
-const GeneralFormContext = createContext<GeneralForm | null>(null);
+type GeneralFields = ReturnType<typeof useGeneralForm>["fields"];
+type GeneralFieldName = keyof GeneralFields["form"]["state"]["values"];
+const GeneralFormContext = createContext<GeneralFields | null>(null);
 
-interface GeneralFieldProps {
-  label: string;
-  name: keyof GeneralForm["form"]["state"]["values"];
-  placeholder: string;
-  type?: "text" | "email";
-}
-
-function GeneralField({
-  name,
-  label,
-  placeholder,
-  type = "text",
-}: GeneralFieldProps) {
+function useGeneralInput(name: GeneralFieldName) {
   const context = use(GeneralFormContext);
   if (!context) {
     throw new Error("GeneralField requires GeneralFormContext");
   }
-  const { form, isLoading, updateSettings } = context;
+  const { form, updateSettings, isLoading } = context;
   const field = useField({ form, name });
-  const id = useId();
-  const handleChange = useCallback(
+  const onChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
       const { value } = event.currentTarget;
       field.handleChange(value);
@@ -66,6 +54,27 @@ function GeneralField({
     },
     [field, name, updateSettings]
   );
+  return {
+    isLoading,
+    input: { onChange, onBlur: field.handleBlur, value: field.state.value },
+  };
+}
+
+interface GeneralFieldProps {
+  label: string;
+  name: GeneralFieldName;
+  placeholder: string;
+  type?: "text" | "email";
+}
+
+const GeneralField = memo(function GeneralInputRow({
+  name,
+  label,
+  placeholder,
+  type = "text",
+}: GeneralFieldProps) {
+  const { input, isLoading } = useGeneralInput(name);
+  const id = useId();
   return (
     <SettingsRow>
       <SettingsRowLabel htmlFor={id}>{label}</SettingsRowLabel>
@@ -77,25 +86,23 @@ function GeneralField({
         ) : (
           <SettingsRowInput
             id={id}
-            name={field.name}
-            onBlur={field.handleBlur}
-            onChange={handleChange}
+            name={name}
+            {...input}
             placeholder={placeholder}
             type={type}
-            value={field.state.value}
           />
         )}
       </SettingsRowValue>
     </SettingsRow>
   );
-}
+});
 
 function GeneralSettingsPage() {
   const { t } = useTranslation();
   const general = useGeneralForm();
   return (
-    <GeneralFormContext value={general}>
-      <div className="space-y-6">
+    <GeneralFormContext value={general.fields}>
+      <SettingsPage>
         <h1 className="text-xl font-semibold">
           {t("layouts.settingsSidebar.general")}
         </h1>
@@ -129,7 +136,7 @@ function GeneralSettingsPage() {
               label={t("pages.settings.general.businessType")}
               to="/settings/business-type"
             >
-              {general.isLoading ? (
+              {general.fields.isLoading ? (
                 <Skeleton className="h-5 w-24" />
               ) : (
                 <span>
@@ -153,7 +160,7 @@ function GeneralSettingsPage() {
             />
           </SettingsGroup>
         </SettingsSection>
-      </div>
+      </SettingsPage>
     </GeneralFormContext>
   );
 }

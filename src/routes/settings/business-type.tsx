@@ -3,7 +3,8 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { SettingsChoice } from "@/components/commons/settings/settings-choice";
 import { SettingsDetailHeader } from "@/components/commons/settings/settings-detail-header";
-import { SettingsSection } from "@/components/commons/settings/settings-group";
+import { SettingsDetailContent } from "@/components/commons/settings/settings-page";
+
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSettings } from "@/hooks/use-settings";
 import { BUSINESS_TYPES } from "@/modules/settings/settings.client";
@@ -23,13 +24,13 @@ function BusinessTypeSettingsPage() {
   );
 
   return (
-    <div className="-mt-6">
+    <>
       <SettingsDetailHeader
         backLabel={t("layouts.settingsSidebar.general")}
         title={t("pages.settings.general.businessType")}
         to="/settings"
       />
-      <SettingsSection>
+      <SettingsDetailContent>
         <SettingsChoice.Group
           onSelect={handleSelect}
           value={settings?.businessType}
@@ -47,8 +48,8 @@ function BusinessTypeSettingsPage() {
             </SettingsChoice.Option>
           ))}
         </SettingsChoice.Group>
-      </SettingsSection>
-    </div>
+      </SettingsDetailContent>
+    </>
   );
 }
 

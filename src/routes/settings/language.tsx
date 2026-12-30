@@ -4,12 +4,10 @@ import { LanguageDropdown } from "@/components/commons/settings/language-dropdow
 import {
   SettingsGroup,
   SettingsLinkRow,
-  SettingsRow,
-  SettingsRowLabel,
-  SettingsRowValue,
   SettingsSection,
   SettingsSectionTitle,
 } from "@/components/commons/settings/settings-group";
+import { SettingsPage } from "@/components/commons/settings/settings-page";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSettings } from "@/hooks/use-settings";
 import { currencyLabel } from "@/lib/localization";
@@ -24,7 +22,7 @@ function LocalizationSettingsPage() {
       new Intl.DisplayNames(i18n.language, { type: "currency" })
     );
   return (
-    <div className="space-y-6">
+    <SettingsPage>
       <h1 className="text-xl font-semibold">
         {t("layouts.settingsSidebar.language")}
       </h1>
@@ -33,14 +31,7 @@ function LocalizationSettingsPage() {
           {t("pages.settings.localization.region")}
         </SettingsSectionTitle>
         <SettingsGroup>
-          <SettingsRow>
-            <SettingsRowLabel htmlFor="settings-language">
-              {t("pages.settings.localization.language")}
-            </SettingsRowLabel>
-            <SettingsRowValue>
-              <LanguageDropdown />
-            </SettingsRowValue>
-          </SettingsRow>
+          <LanguageDropdown />
           <SettingsLinkRow
             label={t("pages.settings.localization.currency")}
             to="/settings/language/currency"
@@ -49,7 +40,7 @@ function LocalizationSettingsPage() {
           </SettingsLinkRow>
         </SettingsGroup>
       </SettingsSection>
-    </div>
+    </SettingsPage>
   );
 }
 export const Route = createFileRoute("/settings/language")({

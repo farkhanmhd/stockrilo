@@ -1,5 +1,7 @@
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import type { ReactNode } from "react";
+import { createContext, use } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -15,62 +17,82 @@ import {
   SettingsRowValue,
 } from "./settings-group";
 
-interface SettingsDropdownProps {
-  descriptionId?: string;
-  disabled?: boolean;
+interface DropdownState {
   id: string;
   label: string;
   onValueChange: (value: string) => void;
-  options: { value: string; label: string }[];
   value: string | undefined;
 }
-export function SettingsDropdown({
-  id,
-  label,
-  descriptionId,
-  disabled,
-  value,
-  options,
-  onValueChange,
-}: SettingsDropdownProps) {
-  const selected = options.find((option) => option.value === value);
+
+interface DropdownChildren {
+  children: ReactNode;
+}
+
+const DropdownContext = createContext<DropdownState | null>(null);
+
+function useDropdown() {
+  const state = use(DropdownContext);
+  if (!state) {
+    throw new Error("SettingsDropdown requires SettingsDropdown.Root");
+  }
+  return state;
+}
+
+function Root(props: DropdownState & DropdownChildren) {
   return (
-    <SettingsRow className="flex-wrap">
-      <SettingsRowLabel htmlFor={id}>{label}</SettingsRowLabel>
-      <SettingsRowValue className="ml-auto max-w-full flex-none">
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            aria-describedby={descriptionId}
-            disabled={disabled || value === undefined}
-            id={id}
-            render={<Button size="sm" type="button" variant="ghost" />}
-          >
-            <span className="sr-only">{label}</span>
-            {selected?.label ?? <Skeleton className="h-5 w-32" />}
-            <HugeiconsIcon
-              aria-hidden="true"
-              icon={ArrowDown01Icon}
-              strokeWidth={2}
-            />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuRadioGroup
-              onValueChange={onValueChange}
-              value={value ?? ""}
-            >
-              {options.map((option) => (
-                <DropdownMenuRadioItem
-                  closeOnClick
-                  key={option.value}
-                  value={option.value}
-                >
-                  {option.label}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </SettingsRowValue>
-    </SettingsRow>
+    <DropdownContext value={props}>
+      <SettingsRow className="flex-wrap">
+        <SettingsRowLabel htmlFor={props.id}>{props.label}</SettingsRowLabel>
+        <SettingsRowValue className="ml-auto max-w-full flex-none">
+          <DropdownMenu>{props.children}</DropdownMenu>
+        </SettingsRowValue>
+      </SettingsRow>
+    </DropdownContext>
   );
 }
+
+interface TriggerProps extends DropdownChildren {
+  descriptionId?: string;
+  disabled?: boolean;
+}
+
+function Trigger({ children, descriptionId, disabled }: TriggerProps) {
+  const { id, label, value } = useDropdown();
+  return (
+    <DropdownMenuTrigger
+      aria-describedby={descriptionId}
+      disabled={disabled || value === undefined}
+      id={id}
+      render={<Button size="sm" type="button" variant="ghost" />}
+    >
+      <span className="sr-only">{label}</span>
+      {children ?? <Skeleton className="h-5 w-32" />}
+      <HugeiconsIcon
+        aria-hidden="true"
+        icon={ArrowDown01Icon}
+        strokeWidth={2}
+      />
+    </DropdownMenuTrigger>
+  );
+}
+
+function Content({ children }: DropdownChildren) {
+  const { value, onValueChange } = useDropdown();
+  return (
+    <DropdownMenuContent align="end">
+      <DropdownMenuRadioGroup onValueChange={onValueChange} value={value ?? ""}>
+        {children}
+      </DropdownMenuRadioGroup>
+    </DropdownMenuContent>
+  );
+}
+
+interface OptionProps extends DropdownChildren {
+  lang?: string;
+  value: string;
+}
+function Option(props: OptionProps) {
+  return <DropdownMenuRadioItem closeOnClick {...props} />;
+}
+
+export const SettingsDropdown = { Root, Trigger, Content, Option };

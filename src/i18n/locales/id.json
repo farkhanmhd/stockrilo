@@ -34,11 +34,16 @@
       "reports": "Laporan",
       "users": "Pengguna",
       "settings": "Pengaturan",
-      "backupAndRestore": "Pencadangan dan pemulihan",
+      "backupAndRestore": "Backup",
       "profile": "Profil",
       "logout": "Keluar",
       "logoutTitle": "Keluar dari Stockrilo?",
       "logoutDescription": "Anda perlu masuk kembali untuk mengakses kasir Anda."
+    },
+    "mobileDock": {
+      "home": "Beranda",
+      "pos": "Kasir",
+      "sales": "Penjualan"
     },
     "siteHeader": {
       "pageTitle": "Judul halaman",

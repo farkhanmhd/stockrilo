@@ -34,11 +34,16 @@
       "reports": "Reports",
       "users": "Users",
       "settings": "Settings",
-      "backupAndRestore": "Backup and restore",
+      "backupAndRestore": "Backup",
       "profile": "Profile",
       "logout": "Log out",
       "logoutTitle": "Log out of Stockrilo?",
       "logoutDescription": "You will need to sign in again to access your register."
+    },
+    "mobileDock": {
+      "home": "Home",
+      "pos": "POS",
+      "sales": "Sales"
     },
     "siteHeader": {
       "pageTitle": "Page Title",

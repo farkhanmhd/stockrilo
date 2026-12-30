@@ -22,16 +22,19 @@ export const navigationGroups = [
         labelKey: "layouts.sidebar.dashboard",
         icon: DashboardSquare01Icon,
         slug: "",
+        dockLabel: "layouts.mobileDock.home",
       },
       {
         labelKey: "layouts.sidebar.pointOfSale",
         icon: Store01Icon,
         slug: "point-of-sales",
+        dockLabel: "layouts.mobileDock.pos",
       },
       {
         labelKey: "layouts.sidebar.transactions",
         icon: Invoice01Icon,
         slug: "transactions",
+        dockLabel: "layouts.mobileDock.sales",
       },
     ],
   },
@@ -42,6 +45,7 @@ export const navigationGroups = [
         labelKey: "layouts.sidebar.products",
         icon: PackageIcon,
         slug: "products",
+        dockLabel: "layouts.sidebar.products",
       },
       {
         labelKey: "layouts.sidebar.categories",
@@ -102,3 +106,11 @@ export const profileItem = {
   labelKey: "layouts.sidebar.profile",
   slug: "profile",
 } as const;
+
+export const mobileDestinations = navigationGroups.flatMap((group) =>
+  group.items.flatMap((item) =>
+    "dockLabel" in item
+      ? [{ slug: item.slug, icon: item.icon, labelKey: item.dockLabel }]
+      : []
+  )
+);

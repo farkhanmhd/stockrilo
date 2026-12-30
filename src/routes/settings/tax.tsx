@@ -1,6 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import type { ChangeEvent } from "react";
-import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SettingsDropdown } from "@/components/commons/settings/settings-dropdown";
 import {
@@ -10,61 +8,19 @@ import {
   SettingsRowLabel,
   SettingsRowValue,
 } from "@/components/commons/settings/settings-group";
+import { SettingsPage } from "@/components/commons/settings/settings-page";
 import { Switch } from "@/components/ui/switch";
-import { useSettings } from "@/hooks/use-settings";
+import { useTaxSettings } from "@/hooks/use-tax-settings";
 
 function TaxSettingsPage() {
   const { t } = useTranslation();
-  const { settings, updateSettings, hasError } = useSettings();
-  const { taxName = "", taxRate = "" } = settings ?? {};
-  const [name, setName] = useState<string | undefined>(undefined);
-  const [rate, setRate] = useState<string | undefined>(undefined);
-  const changeEnabled = useCallback(
-    (taxEnabled: boolean) => {
-      updateSettings({ taxEnabled });
-    },
-    [updateSettings]
-  );
-  const changeName = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      const { value } = event.target;
-      setName(value);
-      updateSettings({ taxName: value.trim() || "VAT" });
-    },
-    [updateSettings]
-  );
-  const changeRate = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      const { value } = event.target;
-      setRate(value);
-      const number = Number(value.replace(",", "."));
-      updateSettings({
-        taxRate:
-          Number.isFinite(number) && number >= 0 ? Math.min(100, number) : 11,
-      });
-    },
-    [updateSettings]
-  );
-  const finishName = useCallback(() => {
-    setName(undefined);
-  }, []);
-  const finishRate = useCallback(() => {
-    setRate(undefined);
-  }, []);
-  const mode = settings?.taxInclusive ? "inclusive" : "exclusive";
+  const { state, actions, meta } = useTaxSettings();
   const modes = [
     { value: "inclusive", label: t("pages.settings.tax.inclusive") },
     { value: "exclusive", label: t("pages.settings.tax.exclusive") },
   ];
-  const changeMode = useCallback(
-    (value: string) => {
-      updateSettings({ taxInclusive: value === "inclusive" });
-    },
-    [updateSettings]
-  );
-
   return (
-    <div className="space-y-6">
+    <SettingsPage>
       <h1 className="text-xl font-semibold">
         {t("layouts.settingsSidebar.tax")}
       </h1>
@@ -74,10 +30,10 @@ function TaxSettingsPage() {
             {t("pages.settings.tax.enable")}
           </SettingsRowLabel>
           <Switch
-            checked={settings?.taxEnabled ?? false}
-            disabled={!settings}
+            checked={state.enabled}
+            disabled={meta.isLoading}
             id="tax-enabled"
-            onCheckedChange={changeEnabled}
+            onCheckedChange={actions.changeEnabled}
           />
         </SettingsRow>
         <SettingsRow>
@@ -87,12 +43,12 @@ function TaxSettingsPage() {
           <SettingsRowValue>
             <SettingsRowInput
               className="disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={!settings?.taxEnabled}
+              disabled={!state.enabled}
               id="tax-name"
-              onBlur={finishName}
-              onChange={changeName}
+              onBlur={actions.finishName}
+              onChange={actions.changeName}
               placeholder={t("pages.settings.tax.placeholder")}
-              value={name ?? taxName}
+              value={state.name}
             />
           </SettingsRowValue>
         </SettingsRow>
@@ -103,31 +59,40 @@ function TaxSettingsPage() {
           <SettingsRowValue>
             <SettingsRowInput
               className="disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={!settings?.taxEnabled}
+              disabled={!state.enabled}
               id="tax-rate"
               inputMode="decimal"
-              onBlur={finishRate}
-              onChange={changeRate}
+              onBlur={actions.finishRate}
+              onChange={actions.changeRate}
               placeholder="11"
-              value={rate ?? taxRate}
+              value={state.rate}
             />
           </SettingsRowValue>
         </SettingsRow>
-        <SettingsDropdown
-          disabled={!settings?.taxEnabled}
+        <SettingsDropdown.Root
           id="tax-mode"
           label={t("pages.settings.tax.mode")}
-          onValueChange={changeMode}
-          options={modes}
-          value={settings ? mode : undefined}
-        />
+          onValueChange={actions.changeMode}
+          value={state.mode}
+        >
+          <SettingsDropdown.Trigger disabled={!state.enabled}>
+            {modes.find((option) => option.value === state.mode)?.label}
+          </SettingsDropdown.Trigger>
+          <SettingsDropdown.Content>
+            {modes.map(({ value, label }) => (
+              <SettingsDropdown.Option key={value} value={value}>
+                {label}
+              </SettingsDropdown.Option>
+            ))}
+          </SettingsDropdown.Content>
+        </SettingsDropdown.Root>
       </SettingsGroup>
-      {hasError ? (
+      {meta.hasError ? (
         <p className="text-destructive text-sm" role="alert">
           {t("pages.settings.tax.saveError")}
         </p>
       ) : null}
-    </div>
+    </SettingsPage>
   );
 }
 export const Route = createFileRoute("/settings/tax")({
