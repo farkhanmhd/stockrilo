@@ -1,8 +1,10 @@
 import { hashCredential, verifyCredential } from "./credentials";
 import type {
+  CreateInitialOwnerResult,
   CredentialKind,
   InitialOwner,
   UpdateIdentity,
+  User,
   UserRecord,
 } from "./users.model";
 import {
@@ -11,16 +13,35 @@ import {
   updateIdentitySchema,
   usernameSchema,
 } from "./users.model";
-import type { UsersRepository } from "./users.repository";
+import type { UsersRepositoryContract } from "./users.repository";
 
-export class UsersService {
-  private readonly repository: UsersRepository;
-  constructor(repository: UsersRepository) {
+export interface UsersServiceContract {
+  CreateInitialOwner: (
+    input: InitialOwner
+  ) => Promise<CreateInitialOwnerResult>;
+  FindByUsername: (username: string) => Promise<User | undefined>;
+  Get: (id: string) => Promise<User | undefined>;
+  UpdateIdentity: (
+    id: string,
+    input: UpdateIdentity
+  ) => Promise<User | undefined>;
+  Verify: (id: string, kind: CredentialKind, value: string) => Promise<boolean>;
+}
+
+export class UsersService implements UsersServiceContract {
+  private readonly repository: UsersRepositoryContract;
+  constructor(repository: UsersRepositoryContract) {
     this.repository = repository;
   }
 
-  async CreateInitialOwner(input: InitialOwner) {
-    const { fullName, username, password, pin } = ownerSchema.parse(input);
+  async CreateInitialOwner(
+    input: InitialOwner
+  ): Promise<CreateInitialOwnerResult> {
+    const parsed = ownerSchema.safeParse(input);
+    if (!parsed.success) {
+      return { status: "invalidInput" };
+    }
+    const { fullName, username, password, pin } = parsed.data;
     const recoveryCode = crypto.randomUUID();
     // Finish Web Crypto work before opening the short IndexedDB transaction.
     const [passwordHash, pinHash, recovery] = await Promise.all([
@@ -42,10 +63,15 @@ export class UsersService {
       createdAt: now,
       updatedAt: now,
     };
-    if (!(await this.repository.InsertInitialOwner(owner))) {
-      return;
+    const user = publicUser(owner);
+    try {
+      if (!(await this.repository.InsertInitialOwner(owner))) {
+        return { status: "alreadyInitialized" };
+      }
+    } catch {
+      return { status: "storageError" };
     }
-    return { user: publicUser(owner), recoveryCode };
+    return { status: "created", user, recoveryCode };
   }
 
   async FindByUsername(username: string) {

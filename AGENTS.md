@@ -242,6 +242,7 @@ Always run `bun test` and `bun run check` before finishing or committing code.
 - **Sorted Tailwind classes**: `oxfmt` (`sortTailwindcss`) enforces sorting Tailwind CSS utility classes inside `className` and helper functions (`cn`, `clsx`, `cva`, `tw`, `twMerge`, `twJoin`, `tv`).
 - **Sorted imports**: `oxfmt` (`sortImports`) sorts imports automatically.
 - **Sorted `package.json`**: `oxfmt` (`sortPackageJson`) keeps `package.json` keys sorted.
+- Always define a named `<ClassName>Contract` interface before each domain repository, service, controller, and client class. Declare its public methods explicitly and use `class UsersService implements UsersServiceContract` as the pattern. Type dependencies against their interfaces. Keep internal contracts private to the module and expose the client contract through its public entry point.
 - Use PascalCase for all domain module methods, including private methods, across repositories, services, controllers, and clients. Match contract declarations, implementations, and call sites (e.g. `GetById`, `CreateInitialOwner`). Preserve language-required names and external API names. Keep standalone helpers and properties in their existing style.
 - **Kebab-case file naming**: Name component and utility files in kebab-case (e.g. `inventory-list.tsx`).
 

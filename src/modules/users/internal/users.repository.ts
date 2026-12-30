@@ -1,8 +1,19 @@
 import type { StockriloDatabase } from "@/db/database";
-import type { UpdateIdentity, UserRecord } from "./users.model";
+import type { UpdateIdentity, User, UserRecord } from "./users.model";
 
 import { publicUser } from "./users.model";
-export class UsersRepository {
+
+export interface UsersRepositoryContract {
+  FindByUsername: (username: string) => Promise<UserRecord | undefined>;
+  Get: (id: string) => Promise<UserRecord | undefined>;
+  InsertInitialOwner: (owner: UserRecord) => Promise<boolean>;
+  UpdateIdentity: (
+    id: string,
+    changes: UpdateIdentity
+  ) => Promise<User | undefined>;
+}
+
+export class UsersRepository implements UsersRepositoryContract {
   private readonly database: StockriloDatabase;
   constructor(database: StockriloDatabase) {
     this.database = database;
