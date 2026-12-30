@@ -38,6 +38,7 @@
         "@types/react-dom": "^19",
         "@vitejs/plugin-react": "^6",
         "eslint-plugin-react-refresh": "^0.5.7",
+        "fake-indexeddb": "^6.2.9",
         "typescript": "~6.0.2",
         "typescript-eslint": "^8",
         "ultracite": "8.4.2",
@@ -782,6 +783,8 @@
     "eta": ["eta@4.6.2", "", {}, "sha512-w6Ey+gyCtnXT4F3W66PPinhg6eFCrI60k6jh0pXbpwfRfPG3TYRW0fLJr9tpPH+A25BkaT9HdGM5eMRRoHTHfg=="],
 
     "execa": ["execa@10.2.1", "", { "dependencies": { "@sindresorhus/merge-streams": "^4.0.0", "figures": "^6.1.0", "get-stream": "^9.0.1", "human-signals": "^8.0.1", "is-plain-obj": "^4.1.0", "is-stream": "^4.0.1", "npm-run-path": "^6.0.0", "pretty-ms": "^9.3.1", "signal-exit": "^4.1.0", "strip-final-newline": "^4.0.0", "which-command": "^0.1.0", "yoctocolors": "^2.2.0" } }, "sha512-/Bofl3ZBh2Q4/PG0W63qFzP5vDAypi8Zc90UWTBzaDNIYiX7apPOd0N6L8hG8CojUdq4V51adu8BObP+iVsSTw=="],
+
+    "fake-indexeddb": ["fake-indexeddb@6.2.9", "", {}, "sha512-riYRHgdGy2MzV5yqahreP5RmPUFNSQqQvJo1NfJri+p3OjBE9x1wF4xx1Ibvr47AZEjHOsBUVSLl5ihaGkmEWg=="],
 
     "fast-deep-equal": ["fast-deep-equal@3.1.5", "", {}, "sha512-FtbypQDYF6ec2oKHa0VSv9i/6OLyorn5YhL0q72e4VVu8Inec6UaCbRBhvEVluXXr6JO3Y/612ajh9VnS1N2wQ=="],
 
