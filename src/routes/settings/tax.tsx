@@ -10,7 +10,7 @@ import {
 } from "@/components/commons/settings/settings-group";
 import { SettingsPage } from "@/components/commons/settings/settings-page";
 import { Switch } from "@/components/ui/switch";
-import { useTaxSettings } from "@/hooks/use-tax-settings";
+import { useTaxSettings } from "@/hooks/use-settings";
 
 function TaxSettingsPage() {
   const { t } = useTranslation();
