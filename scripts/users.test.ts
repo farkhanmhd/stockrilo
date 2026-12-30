@@ -2,6 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import Dexie from "dexie";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { StockriloDatabase } from "../src/db/database";
+import type { BusinessSettings } from "../src/modules/settings/settings.client";
 import { USER_TYPES, UsersClient } from "../src/modules/users/users.client";
 
 const owner = {
@@ -76,7 +77,24 @@ test("upgrades version one without changing settings or seeding accounts", async
   const legacy = new Dexie(db.name, options);
   databases.push(legacy);
   legacy.version(1).stores({ settings: "id" });
-  const settings = { id: "default", businessName: "Toko", autoLockMinutes: 0 };
+  const settings: BusinessSettings = {
+    id: "default",
+    businessName: "Toko",
+    address: "Jl. Merdeka 1",
+    phone: "0215551234",
+    email: "toko@example.com",
+    businessType: "retail",
+    currency: "IDR",
+    timezone: "Asia/Jakarta",
+    receiptFooter: "Terima kasih",
+    taxEnabled: true,
+    taxName: "PPN",
+    taxRate: 11,
+    taxInclusive: false,
+    theme: "dark",
+    autoLockMinutes: 0,
+    updatedAt: new Date(0).toISOString(),
+  };
   await legacy.table("settings").put(settings);
   legacy.close();
   expect(await db.table("users").count()).toBe(0);
