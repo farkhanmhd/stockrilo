@@ -52,7 +52,7 @@ export function UserActions({ user }: { user?: User }) {
           {t("pages.users.management")}
         </SettingsSectionTitle>
         <SettingsGroup>
-          <ActivationAction user={user} />
+          <ActivationAction key={session?.id} user={user} />
         </SettingsGroup>
         {ownAccount ? (
           <p className="text-muted-foreground text-sm">
@@ -68,45 +68,48 @@ function ActivationAction({ user }: { user?: User }) {
   const notify = useActionFeedback();
   const session = useSessionDetails();
   const [pending, setPending] = useState(false);
-  const [nextActive, setNextActive] = useState<boolean | null>(null);
-  const reactivate = nextActive ?? user?.active === false;
+  const [target, setTarget] = useState<User | null>(null);
+  const reactivate = (target ?? user)?.active === false;
   const [error, setError] =
     useState<Exclude<UserChangeResult["status"], "ok">>();
   const changeOpen = useCallback(
     (value: boolean) => {
       if (!pending) {
         setError(undefined);
-        setNextActive(value && user ? !user.active : null);
+        setTarget(value && user ? user : null);
       }
     },
     [pending, user]
   );
   const toggle = useCallback(async () => {
-    if (!(user && session) || pending || nextActive === null) {
+    if (!(target && session) || pending) {
       return;
     }
     setPending(true);
     setError(undefined);
     const result = await usersClient.SetUserActive(
       session.id,
-      user.id,
-      nextActive
+      target.id,
+      reactivate,
+      target.updatedAt
     );
     setPending(false);
     if (result.status === "ok") {
-      setNextActive(null);
-      notify(nextActive ? "userReactivated" : "userDeactivated");
+      setTarget(null);
+      notify(reactivate ? "userReactivated" : "userDeactivated");
     } else {
       setError(result.status);
     }
-  }, [session, user, pending, notify, nextActive]);
+  }, [session, target, pending, notify, reactivate]);
   const message = error ? (
     <p className="text-destructive text-sm" role="alert">
-      {t(`pages.users.errors.${error}`)}
+      {error === "stale"
+        ? t("pages.users.reset.changed")
+        : t(`pages.users.errors.${error}`)}
     </p>
   ) : null;
   return (
-    <AlertDialog onOpenChange={changeOpen} open={nextActive !== null}>
+    <AlertDialog onOpenChange={changeOpen} open={target !== null}>
       <AlertDialogTrigger
         disabled={!(user && session) || session.userId === user.id}
         render={<SettingsActionRow className="cursor-pointer" />}
@@ -137,7 +140,7 @@ function ActivationAction({ user }: { user?: User }) {
               reactivate
                 ? "pages.users.confirmReactivation"
                 : "pages.users.confirm",
-              { name: user?.fullName }
+              { name: target?.fullName }
             )}
           </AlertDialogTitle>
           <AlertDialogDescription>

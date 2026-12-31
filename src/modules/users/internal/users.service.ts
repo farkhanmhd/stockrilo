@@ -11,8 +11,9 @@ import type {
   CreateUserInput,
   CredentialKind,
   InitialOwner,
+  LoginSetup,
+  LoginSetupResult,
   ResetUserCredentialResult,
-  SetupInitialPinResult,
   UpdateIdentity,
   UpdateUserInput,
   UpdateUserResult,
@@ -26,6 +27,7 @@ import {
   ownerSchema,
   pinSchema,
   publicUser,
+  replacementPasswordSchema,
   USER_RESET_PASSWORD,
   updateIdentitySchema,
   updateUserSchema,
@@ -51,6 +53,14 @@ async function validActorPin(actor: UserRecord, pin: string) {
 }
 
 export interface UserManagementContract {
+  /** Verifies the pending account and saves required credentials and the session in one transaction. */
+  CompleteLoginSetup: (
+    id: string,
+    username: string,
+    password: string,
+    setup: LoginSetup,
+    startSession: (user: User) => Promise<void>
+  ) => Promise<LoginSetupResult>;
   CreateUser: (
     sessionId: string,
     input: CreateUserInput
@@ -67,16 +77,9 @@ export interface UserManagementContract {
   SetUserActive: (
     sessionId: string,
     id: string,
-    active: boolean
+    active: boolean,
+    version: string
   ) => Promise<UserChangeResult>;
-  /** Verifies the pending account and saves the PIN and session in one transaction. */
-  SetupInitialPin: (
-    id: string,
-    username: string,
-    password: string,
-    pin: string,
-    startSession: (user: User) => Promise<void>
-  ) => Promise<SetupInitialPinResult>;
   /** Verify the signed-in user's PIN and update the displayed version of the target account. */
   UpdateUser: (
     sessionId: string,
@@ -206,7 +209,9 @@ export class UsersService implements UsersServiceContract {
           if (!(password || pin)) {
             return { status: "invalidInput" };
           }
-          const updated = password ? { ...target, password } : withoutPin;
+          const updated = password
+            ? { ...target, password, mustChangePassword: true }
+            : withoutPin;
           await this.repository.Save({
             ...updated,
             updatedAt: nextUpdatedAt(target),
@@ -283,12 +288,13 @@ export class UsersService implements UsersServiceContract {
   async SetUserActive(
     sessionId: string,
     id: string,
-    active: boolean
+    active: boolean,
+    version: string
   ): Promise<UserChangeResult> {
     if (typeof active !== "boolean") {
       return { status: "invalidInput" };
     }
-    return await this.ChangeUser(sessionId, id, { active });
+    return await this.ChangeUser(sessionId, id, { active, version });
   }
 
   private ChangeUser(
@@ -296,7 +302,7 @@ export class UsersService implements UsersServiceContract {
     id: string,
     change:
       | { identity: UpdateUserInput; actor: UserRecord; version: string }
-      | { active: boolean }
+      | { active: boolean; version: string }
   ) {
     return this.WithActor(sessionId, async (actor) => {
       const current = await this.repository.Get(id);
@@ -304,15 +310,14 @@ export class UsersService implements UsersServiceContract {
         return { status: "notFound" };
       }
       if (
-        "identity" in change &&
-        (!matchesActor(actor, change.actor) ||
-          current.updatedAt !== change.version)
+        current.updatedAt !== change.version ||
+        ("identity" in change && !matchesActor(actor, change.actor))
       ) {
         return { status: "stale" };
       }
       const updated = {
         ...current,
-        ...("identity" in change ? change.identity : change),
+        ...("identity" in change ? change.identity : { active: change.active }),
         updatedAt: nextUpdatedAt(current),
       };
       if (!updated.active && actor.id === id) {
@@ -337,38 +342,55 @@ export class UsersService implements UsersServiceContract {
     });
   }
 
-  async SetupInitialPin(
+  async CompleteLoginSetup(
     id: string,
     username: string,
     password: string,
-    pin: string,
+    setup: LoginSetup,
     startSession: (user: User) => Promise<void>
-  ): Promise<SetupInitialPinResult> {
+  ): Promise<LoginSetupResult> {
     const name = usernameSchema.safeParse(username);
-    if (!(name.success && pinSchema.safeParse(pin).success)) {
+    const { pin, newPassword, version } = setup;
+    if (pin === undefined && newPassword === undefined) {
+      return { status: "invalid" };
+    }
+    if (
+      !name.success ||
+      (pin !== undefined && !pinSchema.safeParse(pin).success) ||
+      (newPassword !== undefined &&
+        !replacementPasswordSchema.safeParse(newPassword).success)
+    ) {
       return { status: "invalid" };
     }
     try {
       const record = await this.repository.Get(id);
       if (
         !record?.active ||
+        record.updatedAt !== version ||
         record.username !== name.data ||
-        record.pin !== undefined ||
+        (record.pin === undefined) !== (pin !== undefined) ||
+        Boolean(record.mustChangePassword) !== (newPassword !== undefined) ||
         !(await verifyCredential(password, record.password))
       ) {
         return { status: "invalid" };
       }
-      const credential = await hashCredential(pin);
+      const nextPin =
+        pin === undefined ? record.pin : await hashCredential(pin);
+      const nextPassword =
+        newPassword === undefined
+          ? record.password
+          : await hashCredential(newPassword);
       return await this.transactions.transaction(
         "rw",
         ["users", "sessions"],
-        async (): Promise<SetupInitialPinResult> => {
+        async (): Promise<LoginSetupResult> => {
           const current = await this.repository.Get(id);
           if (
             !current?.active ||
             current.username !== record.username ||
-            current.updatedAt !== record.updatedAt ||
-            current.pin !== undefined ||
+            current.updatedAt !== version ||
+            current.pin?.hash !== record.pin?.hash ||
+            current.mustChangePassword !== record.mustChangePassword ||
             current.password.hash !== record.password.hash ||
             current.password.salt !== record.password.salt
           ) {
@@ -376,7 +398,9 @@ export class UsersService implements UsersServiceContract {
           }
           const updated = {
             ...current,
-            pin: credential,
+            pin: nextPin,
+            password: nextPassword,
+            mustChangePassword: false,
             updatedAt: nextUpdatedAt(current),
           };
           const user = publicUser(updated);

@@ -1,8 +1,9 @@
 import type { TransactionRunner } from "@/db/database";
 import type {
+  LoginSetup,
+  LoginSetupResult,
   ProfileOperation,
   ProfileResult,
-  SetupInitialPinResult,
   UsersClientContract,
 } from "@/modules/users/users.client";
 import type { LoginResult, SessionDetails } from "./auth.model";
@@ -19,8 +20,8 @@ export interface AuthServiceContract {
     id: string,
     username: string,
     password: string,
-    pin: string
-  ) => Promise<SetupInitialPinResult>;
+    setup: LoginSetup
+  ) => Promise<LoginSetupResult>;
   /** Reads the current session and account without writing. Returns null if either is unavailable or no longer eligible. */
   GetActiveSession: () => Promise<SessionDetails | null>;
   /** Returns the active session ID or null without removing stale records. */
@@ -82,8 +83,20 @@ export class AuthService implements AuthServiceContract {
         if (!current?.active || current.updatedAt !== user.updatedAt) {
           return { status: "invalid" };
         }
+        if (current.mustChangePassword) {
+          return {
+            status: "passwordRequired",
+            userId: current.id,
+            version: current.updatedAt,
+            needsPin: !current.hasPin,
+          };
+        }
         if (!current.hasPin) {
-          return { status: "pinRequired", userId: current.id };
+          return {
+            status: "pinRequired",
+            userId: current.id,
+            version: current.updatedAt,
+          };
         }
         await this.StartSession(current.id);
         return { status: "signedIn" };
@@ -95,13 +108,17 @@ export class AuthService implements AuthServiceContract {
     id: string,
     username: string,
     password: string,
-    pin: string
-  ): Promise<SetupInitialPinResult> {
-    if (!("SetupInitialPin" in this.users)) {
+    setup: LoginSetup
+  ): Promise<LoginSetupResult> {
+    if (!("CompleteLoginSetup" in this.users)) {
       return Promise.resolve({ status: "storageError" });
     }
-    return this.users.SetupInitialPin(id, username, password, pin, (user) =>
-      this.StartSession(user.id)
+    return this.users.CompleteLoginSetup(
+      id,
+      username,
+      password,
+      setup,
+      (user) => this.StartSession(user.id)
     );
   }
 
@@ -147,7 +164,14 @@ export class AuthService implements AuthServiceContract {
     if (current?.id !== session.id || current.userId !== session.userId) {
       return null;
     }
-    if (!(user?.active && user.hasPin && user.id === session.userId)) {
+    if (
+      !(
+        user?.active &&
+        !user.mustChangePassword &&
+        user.hasPin &&
+        user.id === session.userId
+      )
+    ) {
       return { id: current.id, details: null };
     }
     return {

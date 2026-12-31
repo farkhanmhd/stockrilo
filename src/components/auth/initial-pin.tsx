@@ -1,16 +1,11 @@
-import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PinPad } from "@/components/commons/auth/pin-pad";
 import { Button } from "@/components/ui/button";
-import { useActionFeedback } from "@/hooks/use-action-feedback";
-import { authClient } from "@/modules/auth/auth.client";
 
 interface InitialPinProps {
-  onReset: (reason?: "expired" | "unavailable") => void;
-  password: string;
-  userId: string;
-  username: string;
+  onCancel: () => void;
+  onFinish: (pin: string) => Promise<void>;
 }
 
 function PinActions({
@@ -39,20 +34,13 @@ function PinActions({
   );
 }
 
-export function InitialPin({
-  userId,
-  username,
-  password,
-  onReset,
-}: InitialPinProps) {
+export function InitialPin({ onFinish, onCancel }: InitialPinProps) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const notify = useActionFeedback();
   const [first, setFirst] = useState("");
   const focusKeypad = useCallback((element: HTMLDivElement | null) => {
     element?.querySelector("button")?.focus();
   }, []);
-  const cancel = useCallback(() => onReset(), [onReset]);
+
   const submit = useCallback(
     async (pin: string) => {
       if (!first) {
@@ -63,25 +51,10 @@ export function InitialPin({
         setFirst("");
         return t("pages.setup.pinMismatch");
       }
-      try {
-        const result = await authClient.CompleteLogin(
-          userId,
-          username,
-          password,
-          pin
-        );
-        if (result.status === "ok") {
-          await navigate({ to: "/app", replace: true });
-          notify("pinCreated");
-        } else {
-          onReset(result.status === "invalid" ? "expired" : "unavailable");
-        }
-      } catch {
-        onReset("unavailable");
-      }
+      await onFinish(pin);
       return true;
     },
-    [first, userId, username, password, navigate, notify, onReset, t]
+    [first, onFinish, t]
   );
 
   return (
@@ -98,7 +71,7 @@ export function InitialPin({
         <PinPad.Indicators />
         <PinPad.Keys />
         <PinPad.Error />
-        <PinActions confirming={Boolean(first)} onCancel={cancel} />
+        <PinActions confirming={Boolean(first)} onCancel={onCancel} />
       </PinPad.Root>
     </div>
   );

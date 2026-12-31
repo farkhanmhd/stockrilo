@@ -10,6 +10,7 @@ import type {
   CreateUserInput,
   CredentialKind,
   InitialOwner,
+  LoginSetup,
   UpdateIdentity,
   UpdateUserInput,
   User,
@@ -26,12 +27,13 @@ export type {
   CreateUserInput,
   CredentialKind,
   InitialOwner,
+  LoginSetup,
+  LoginSetupResult,
   ProfileIdentity,
   ProfileOperation,
   ProfileResult,
   ResetPasswordResult,
   ResetUserCredentialResult,
-  SetupInitialPinResult,
   UpdateIdentity,
   UpdateUserInput,
   UpdateUserResult,
@@ -40,6 +42,7 @@ export type {
 } from "./internal/users.model";
 export {
   passwordSchema,
+  replacementPasswordSchema,
   USER_RESET_PASSWORD,
   USER_TYPES,
   usernameSchema,
@@ -118,8 +121,13 @@ export class UsersClient implements UsersClientContract {
   ) {
     return this.service.UpdateUser(sessionId, id, input, actorPin, version);
   }
-  SetUserActive(sessionId: string, id: string, active: boolean) {
-    return this.service.SetUserActive(sessionId, id, active);
+  SetUserActive(
+    sessionId: string,
+    id: string,
+    active: boolean,
+    version: string
+  ) {
+    return this.service.SetUserActive(sessionId, id, active, version);
   }
   ResetUserCredential(
     sessionId: string,
@@ -136,18 +144,18 @@ export class UsersClient implements UsersClientContract {
       version
     );
   }
-  SetupInitialPin(
+  CompleteLoginSetup(
     id: string,
     username: string,
     password: string,
-    pin: string,
+    setup: LoginSetup,
     startSession: (user: User) => Promise<void>
   ) {
-    return this.service.SetupInitialPin(
+    return this.service.CompleteLoginSetup(
       id,
       username,
       password,
-      pin,
+      setup,
       startSession
     );
   }

@@ -21,6 +21,16 @@ import {
 import { navigationGroups } from "@/lib/app-navigation";
 import { cn } from "@/lib/utils";
 
+function sidebarLink(slug: string) {
+  if (!slug) {
+    return <Link activeOptions={{ exact: true }} to="/app" />;
+  }
+  if (slug === "users") {
+    return <Link to="/app/users" />;
+  }
+  return <Link params={{ section: slug }} to="/app/$section" />;
+}
+
 export function AppSidebar() {
   const { t } = useTranslation();
   const { isMobile, open, setOpenMobile } = useSidebar();
@@ -73,16 +83,7 @@ export function AppSidebar() {
                         aria-label={t(labelKey)}
                         className="aria-[current=page]:bg-sidebar-accent gap-2.5 rounded-lg group-data-[collapsible=icon]:justify-center"
                         onClick={closeMobile}
-                        render={
-                          slug ? (
-                            <Link
-                              params={{ section: slug }}
-                              to="/app/$section"
-                            />
-                          ) : (
-                            <Link activeOptions={{ exact: true }} to="/app" />
-                          )
-                        }
+                        render={sidebarLink(slug)}
                         tooltip={t(labelKey)}
                       >
                         <HugeiconsIcon

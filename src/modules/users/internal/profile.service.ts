@@ -14,6 +14,7 @@ import {
   passwordSchema,
   pinSchema,
   publicUser,
+  replacementPasswordSchema,
   usernameSchema,
 } from "./users.model";
 import type { UsersRepositoryContract } from "./users.repository";
@@ -154,6 +155,12 @@ export class ProfileService implements ProfileServiceContract {
       if (!record) {
         return { status: "invalid" };
       }
+      if (
+        record.mustChangePassword &&
+        !replacementPasswordSchema.safeParse(newPassword).success
+      ) {
+        return { status: "invalidPassword" };
+      }
       return await this.CommitReset(record, newPassword);
     } catch {
       return { status: "unavailable" };
@@ -188,6 +195,7 @@ export class ProfileService implements ProfileServiceContract {
         await this.repository.Save({
           ...current,
           password,
+          ...(current.mustChangePassword ? { mustChangePassword: false } : {}),
           recovery,
           updatedAt: nextUpdatedAt(current),
         });

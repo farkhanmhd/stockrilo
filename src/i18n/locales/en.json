@@ -318,6 +318,8 @@
       "usernameRequired": "Enter your username.",
       "passwordRequired": "Enter your password.",
       "invalidUsername": "Use letters A–Z, numbers, dots, underscores or hyphens.",
+      "changeTemporary": "Change your temporary password to log in",
+      "reuseTemporary": "Choose a different password.",
       "pinTitle": "Set up your PIN to log in",
       "finish": "Save PIN and log in",
       "expired": "Your account changed. Log in again to continue."
@@ -356,7 +358,7 @@
         "changed": "The account or session changed. Close this dialog and try again.",
         "password": {
           "action": "Reset password",
-          "confirm": "Enter your own PIN to set the password for {{username}} to “{{password}}”. Their PIN will stay the same."
+          "confirm": "Enter your own PIN to set the password for {{username}} to “{{password}}”. They must change it at next login. Their PIN will stay the same."
         },
         "pin": {
           "action": "Reset PIN",

@@ -29,15 +29,7 @@ import { SidebarMenuButton, useSidebar } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 
-const whitespace = /\s+/u;
-
-function profileInitials(name: string) {
-  const [first = "", second] = name.trim().split(whitespace, 2);
-  const letters = second
-    ? [Array.from(first)[0], Array.from(second)[0]]
-    : Array.from(first).slice(0, 2);
-  return letters.join("").toLocaleUpperCase();
-}
+import { initials } from "@/lib/initials";
 
 export function SidebarProfileMenu() {
   const { t } = useTranslation();
@@ -84,7 +76,7 @@ export function SidebarProfileMenu() {
               {name === undefined ? (
                 <Skeleton className="size-full rounded-full" />
               ) : (
-                profileInitials(label)
+                initials(label)
               )}
             </AvatarFallback>
           </Avatar>

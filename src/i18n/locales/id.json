@@ -318,6 +318,8 @@
       "usernameRequired": "Masukkan nama pengguna Anda.",
       "passwordRequired": "Masukkan kata sandi Anda.",
       "invalidUsername": "Gunakan huruf A–Z, angka, titik, garis bawah, atau tanda hubung.",
+      "changeTemporary": "Ganti kata sandi sementara untuk masuk",
+      "reuseTemporary": "Pilih kata sandi yang berbeda.",
       "pinTitle": "Atur PIN untuk masuk",
       "finish": "Simpan PIN dan masuk",
       "expired": "Akun Anda berubah. Masuk kembali untuk melanjutkan."
@@ -356,7 +358,7 @@
         "changed": "Akun atau sesi telah berubah. Tutup dialog ini dan coba lagi.",
         "password": {
           "action": "Atur ulang kata sandi",
-          "confirm": "Masukkan PIN Anda sendiri untuk mengganti kata sandi {{username}} menjadi “{{password}}”. PIN pengguna tersebut tidak berubah."
+          "confirm": "Masukkan PIN Anda sendiri untuk mengganti kata sandi {{username}} menjadi “{{password}}”. Pengguna harus menggantinya saat masuk kembali. PIN pengguna tersebut tidak berubah."
         },
         "pin": {
           "action": "Atur ulang PIN",

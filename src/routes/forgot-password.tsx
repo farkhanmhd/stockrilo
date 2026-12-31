@@ -63,7 +63,10 @@ function ResetForm() {
   const [pending, setPending] = useState(false);
   useRecoveryGuard(step === "password" && pending);
   const [code, setCode] = useState("");
-  const [issue, setIssue] = useState<ReturnType<typeof validate>>(null);
+  const [issue, setIssue] = useState<
+    | ReturnType<typeof validate>
+    | { field: "password"; key: "pages.login.reuseTemporary" }
+  >(null);
   const [error, setError] = useState<"invalid" | "unavailable" | null>(null);
   const back = useCallback(() => {
     setStep("verify");
@@ -118,7 +121,7 @@ function ResetForm() {
           setCode(result.recoveryCode);
           notify("passwordRecovered");
         } else if (result.status === "invalidPassword") {
-          setIssue({ field: "password", key: "pages.setup.shortPassword" });
+          setIssue({ field: "password", key: "pages.login.reuseTemporary" });
         } else {
           if (result.status === "invalid") {
             back();

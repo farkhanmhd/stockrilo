@@ -16,17 +16,12 @@ import type { DataTableFeatures } from "@/components/table/data-table-features";
 import { features } from "@/components/table/data-table-features";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { initials } from "@/lib/initials";
 import { useUsers } from "@/modules/users/hooks/use-users";
 import type { User } from "@/modules/users/users.client";
 
 const empty: User[] = [];
-const whitespace = /\s+/u;
-function initials(name: string) {
-  const parts = name.trim().split(whitespace);
-  const first = Array.from(parts[0] ?? "")[0] ?? "";
-  const last = parts.length > 1 ? Array.from(parts.at(-1) ?? "")[0] : "";
-  return (first + (last ?? "")).toLocaleUpperCase();
-}
+
 function getRowId(user: User) {
   return user.id;
 }

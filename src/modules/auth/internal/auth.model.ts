@@ -14,7 +14,13 @@ export type Session = z.infer<typeof sessionSchema>;
 
 export type LoginResult =
   | { status: "invalid" | "signedIn" }
-  | { status: "pinRequired"; userId: string };
+  | {
+      status: "passwordRequired";
+      userId: string;
+      version: string;
+      needsPin: boolean;
+    }
+  | { status: "pinRequired"; userId: string; version: string };
 
 export interface SessionDetails extends Session {
   name: string;
