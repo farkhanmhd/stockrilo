@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { useProfile } from "@/modules/users/hooks/use-profile";
 import { ChangePasswordDialog } from "./change-password";
 import { ChangePinDialog } from "./change-pin";
@@ -97,6 +98,7 @@ function IdentityField({
 }
 
 function IdentityActions() {
+  const notify = useActionFeedback();
   const {
     state: { identity },
     meta,
@@ -108,6 +110,16 @@ function IdentityActions() {
       current.pathname !== next.pathname && next.pathname !== "/login",
     withResolver: true,
   });
+  const cancel = useCallback(() => {
+    identity.cancel();
+    if (identity.dirty) {
+      notify("changesDiscarded");
+    }
+  }, [identity, notify]);
+  const discard = useCallback(() => {
+    blocker.proceed?.();
+    notify("changesDiscarded");
+  }, [blocker, notify]);
   const close = useCallback(
     (open: boolean) => {
       if (!open) {
@@ -136,7 +148,7 @@ function IdentityActions() {
       <div className="flex flex-wrap justify-end gap-2">
         <Button
           disabled={identity.saving}
-          onClick={identity.cancel}
+          onClick={cancel}
           type="button"
           variant="outline"
         >
@@ -166,7 +178,7 @@ function IdentityActions() {
           <AlertDialogFooter>
             <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
-              onClick={blocker.proceed}
+              onClick={discard}
               type="button"
               variant="destructive"
             >

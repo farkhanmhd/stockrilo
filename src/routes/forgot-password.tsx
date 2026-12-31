@@ -15,6 +15,7 @@ import {
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { useSettings } from "@/modules/settings/hooks/use-settings";
 import {
   passwordSchema,
@@ -56,12 +57,16 @@ function validate(values: typeof emptyForm, step: Step) {
 
 function ResetForm() {
   const { t } = useTranslation();
+  const notify = useActionFeedback();
   const [values, setValues] = useState(emptyForm);
   const [step, setStep] = useState<Step>("verify");
   const [pending, setPending] = useState(false);
   useRecoveryGuard(step === "password" && pending);
   const [code, setCode] = useState("");
-  const [issue, setIssue] = useState<ReturnType<typeof validate>>(null);
+  const [issue, setIssue] = useState<
+    | ReturnType<typeof validate>
+    | { field: "password"; key: "pages.login.reuseTemporary" }
+  >(null);
   const [error, setError] = useState<"invalid" | "unavailable" | null>(null);
   const back = useCallback(() => {
     setStep("verify");
@@ -114,8 +119,9 @@ function ResetForm() {
         if (result.status === "reset") {
           setValues(emptyForm);
           setCode(result.recoveryCode);
+          notify("passwordRecovered");
         } else if (result.status === "invalidPassword") {
-          setIssue({ field: "password", key: "pages.setup.shortPassword" });
+          setIssue({ field: "password", key: "pages.login.reuseTemporary" });
         } else {
           if (result.status === "invalid") {
             back();
@@ -128,7 +134,7 @@ function ResetForm() {
         setPending(false);
       }
     },
-    [back, pending, step, values]
+    [back, notify, pending, step, values]
   );
   if (code) {
     return (

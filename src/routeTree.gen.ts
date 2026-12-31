@@ -18,12 +18,15 @@ import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppSectionRouteImport } from './routes/app/$section'
 import { Route as AppProfileRouteImport } from './routes/app/profile'
+import { Route as AppUsersRouteRouteImport } from './routes/app/users/route'
 import { Route as SettingsIndexRouteImport } from './routes/settings/index'
 import { Route as SettingsAppearanceRouteImport } from './routes/settings/appearance'
 import { Route as SettingsBusinessTypeRouteImport } from './routes/settings/business-type'
 import { Route as SettingsLanguageRouteImport } from './routes/settings/language'
 import { Route as SettingsSecurityRouteImport } from './routes/settings/security'
 import { Route as SettingsTaxRouteImport } from './routes/settings/tax'
+import { Route as AppUsersIndexRouteImport } from './routes/app/users/index'
+import { Route as AppUsersUserIdRouteImport } from './routes/app/users/$userId'
 import { Route as SettingsLanguageCurrencyRouteImport } from './routes/settings/language_.currency'
 
 const IndexRoute = IndexRouteImport.update({
@@ -71,6 +74,11 @@ const AppProfileRoute = AppProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppUsersRouteRoute = AppUsersRouteRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const SettingsIndexRoute = SettingsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -101,6 +109,16 @@ const SettingsTaxRoute = SettingsTaxRouteImport.update({
   path: '/tax',
   getParentRoute: () => SettingsRouteRoute,
 } as any)
+const AppUsersIndexRoute = AppUsersIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppUsersRouteRoute,
+} as any)
+const AppUsersUserIdRoute = AppUsersUserIdRouteImport.update({
+  id: '/$userId',
+  path: '/$userId',
+  getParentRoute: () => AppUsersRouteRoute,
+} as any)
 const SettingsLanguageCurrencyRoute =
   SettingsLanguageCurrencyRouteImport.update({
     id: '/language_/currency',
@@ -115,6 +133,7 @@ export interface FileRoutesByFullPath {
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
+  '/app/users': typeof AppUsersRouteRouteWithChildren
   '/app/$section': typeof AppSectionRoute
   '/app/profile': typeof AppProfileRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
@@ -124,7 +143,9 @@ export interface FileRoutesByFullPath {
   '/settings/tax': typeof SettingsTaxRoute
   '/app/': typeof AppIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/app/users/$userId': typeof AppUsersUserIdRoute
   '/settings/language/currency': typeof SettingsLanguageCurrencyRoute
+  '/app/users/': typeof AppUsersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -140,7 +161,9 @@ export interface FileRoutesByTo {
   '/settings/tax': typeof SettingsTaxRoute
   '/app': typeof AppIndexRoute
   '/settings': typeof SettingsIndexRoute
+  '/app/users/$userId': typeof AppUsersUserIdRoute
   '/settings/language/currency': typeof SettingsLanguageCurrencyRoute
+  '/app/users': typeof AppUsersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -150,6 +173,7 @@ export interface FileRoutesById {
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
+  '/app/users': typeof AppUsersRouteRouteWithChildren
   '/app/$section': typeof AppSectionRoute
   '/app/profile': typeof AppProfileRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
@@ -159,7 +183,9 @@ export interface FileRoutesById {
   '/settings/tax': typeof SettingsTaxRoute
   '/app/': typeof AppIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/app/users/$userId': typeof AppUsersUserIdRoute
   '/settings/language_/currency': typeof SettingsLanguageCurrencyRoute
+  '/app/users/': typeof AppUsersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -170,6 +196,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/login'
     | '/setup'
+    | '/app/users'
     | '/app/$section'
     | '/app/profile'
     | '/settings/appearance'
@@ -179,7 +206,9 @@ export interface FileRouteTypes {
     | '/settings/tax'
     | '/app/'
     | '/settings/'
+    | '/app/users/$userId'
     | '/settings/language/currency'
+    | '/app/users/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -195,7 +224,9 @@ export interface FileRouteTypes {
     | '/settings/tax'
     | '/app'
     | '/settings'
+    | '/app/users/$userId'
     | '/settings/language/currency'
+    | '/app/users'
   id:
     | '__root__'
     | '/'
@@ -204,6 +235,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/login'
     | '/setup'
+    | '/app/users'
     | '/app/$section'
     | '/app/profile'
     | '/settings/appearance'
@@ -213,7 +245,9 @@ export interface FileRouteTypes {
     | '/settings/tax'
     | '/app/'
     | '/settings/'
+    | '/app/users/$userId'
     | '/settings/language_/currency'
+    | '/app/users/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -290,6 +324,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProfileRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/app/users': {
+      id: '/app/users'
+      path: '/users'
+      fullPath: '/app/users'
+      preLoaderRoute: typeof AppUsersRouteRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/settings/': {
       id: '/settings/'
       path: '/'
@@ -332,6 +373,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsTaxRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
+    '/app/users/': {
+      id: '/app/users/'
+      path: '/'
+      fullPath: '/app/users/'
+      preLoaderRoute: typeof AppUsersIndexRouteImport
+      parentRoute: typeof AppUsersRouteRoute
+    }
+    '/app/users/$userId': {
+      id: '/app/users/$userId'
+      path: '/$userId'
+      fullPath: '/app/users/$userId'
+      preLoaderRoute: typeof AppUsersUserIdRouteImport
+      parentRoute: typeof AppUsersRouteRoute
+    }
     '/settings/language_/currency': {
       id: '/settings/language_/currency'
       path: '/language/currency'
@@ -342,13 +397,29 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppUsersRouteRouteChildren {
+  AppUsersUserIdRoute: typeof AppUsersUserIdRoute
+  AppUsersIndexRoute: typeof AppUsersIndexRoute
+}
+
+const AppUsersRouteRouteChildren: AppUsersRouteRouteChildren = {
+  AppUsersUserIdRoute: AppUsersUserIdRoute,
+  AppUsersIndexRoute: AppUsersIndexRoute,
+}
+
+const AppUsersRouteRouteWithChildren = AppUsersRouteRoute._addFileChildren(
+  AppUsersRouteRouteChildren,
+)
+
 interface AppRouteRouteChildren {
+  AppUsersRouteRoute: typeof AppUsersRouteRouteWithChildren
   AppSectionRoute: typeof AppSectionRoute
   AppProfileRoute: typeof AppProfileRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
+  AppUsersRouteRoute: AppUsersRouteRouteWithChildren,
   AppSectionRoute: AppSectionRoute,
   AppProfileRoute: AppProfileRoute,
   AppIndexRoute: AppIndexRoute,

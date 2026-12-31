@@ -1,6 +1,7 @@
 import type { StockriloDatabase } from "@/db/database";
 import { db } from "@/db/database";
 import type {
+  LoginSetup,
   ProfileIdentity,
   ProfileResult,
   UsersClientContract,
@@ -15,13 +16,20 @@ import type {
 import { AuthService } from "./internal/auth.service";
 
 export type {
+  LoginSetup,
   ProfileIdentity,
   ProfileResult,
 } from "@/modules/users/users.client";
 
-export type { Session, SessionDetails } from "./internal/auth.model";
+export type {
+  LoginResult,
+  Session,
+  SessionDetails,
+} from "./internal/auth.model";
 
 export interface AuthClientContract {
+  /** Only a verified, active account can request credential setup. No session exists for this login until setup completes. */
+  BeginLogin: AuthServiceContract["BeginLogin"];
   /** Updates the signed-in account at the supplied version after verifying both its current password and PIN. */
   ChangePassword: (
     sessionId: string,
@@ -37,13 +45,15 @@ export interface AuthClientContract {
     currentPin: string,
     newPin: string
   ) => Promise<ProfileResult>;
+  /** Rechecks credentials and saves required credentials and the session atomically. */
+  CompleteLogin: AuthServiceContract["CompleteLogin"];
   /** Reads the current session and account without writing. Returns null if either is unavailable or no longer eligible. */
   GetActiveSession: () => Promise<SessionDetails | null>;
   /** Returns the active session ID or null without removing stale records. */
   GetActiveSessionId: () => Promise<string | null>;
   /** Returns the active session or null. Removes the matching session if its account is missing, disabled, or lacks a PIN. */
   GetSession: () => Promise<SessionDetails | null>;
-  /** Replaces the session only after verifying the password and rechecking the account version. Returns false on mismatch and rejects on storage failure. */
+  /** Returns false for invalid credentials and accounts still requiring credential setup. */
   Login: (username: string, password: string) => Promise<boolean>;
   /** Deletes only the supplied session ID so a later login stays signed in. */
   Logout: (id: string) => Promise<void>;
@@ -132,8 +142,21 @@ export class AuthClient implements AuthClientContract {
     });
   }
 
-  Login(username: string, password: string) {
-    return this.service.Login(username, password);
+  BeginLogin(username: string, password: string) {
+    return this.service.BeginLogin(username, password);
+  }
+
+  CompleteLogin(
+    id: string,
+    username: string,
+    password: string,
+    setup: LoginSetup
+  ) {
+    return this.service.CompleteLogin(id, username, password, setup);
+  }
+
+  async Login(username: string, password: string) {
+    return (await this.BeginLogin(username, password)).status === "signedIn";
   }
 
   GetActiveSession() {

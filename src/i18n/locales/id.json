@@ -317,10 +317,99 @@
       "unavailable": "Akun tidak dapat diakses. Silakan coba lagi.",
       "usernameRequired": "Masukkan nama pengguna Anda.",
       "passwordRequired": "Masukkan kata sandi Anda.",
-      "invalidUsername": "Gunakan huruf A–Z, angka, titik, garis bawah, atau tanda hubung."
+      "invalidUsername": "Gunakan huruf A–Z, angka, titik, garis bawah, atau tanda hubung.",
+      "changeTemporary": "Ganti kata sandi sementara untuk masuk",
+      "reuseTemporary": "Pilih kata sandi yang berbeda.",
+      "pinTitle": "Atur PIN untuk masuk",
+      "finish": "Simpan PIN dan masuk",
+      "expired": "Akun Anda berubah. Masuk kembali untuk melanjutkan."
+    },
+    "users": {
+      "fullName": "Nama lengkap",
+      "role": "Jenis pengguna",
+      "status": "Status",
+      "pin": "Status PIN",
+      "configured": "PIN sudah diatur",
+      "pending": "PIN belum diatur",
+      "active": "Aktif",
+      "inactive": "Nonaktif",
+      "add": "Tambah pengguna",
+      "edit": "Ubah",
+      "editUser": "Ubah pengguna",
+      "confirmEdit": "Konfirmasi perubahan",
+      "approveEdit": "Masukkan PIN Anda untuk menyimpan perubahan pada akun {{username}}.",
+      "save": "Simpan perubahan",
+      "security": "Keamanan",
+      "management": "Pengelolaan akun",
+      "deactivateAccount": "Nonaktifkan akun",
+      "deactivate": "Nonaktifkan",
+      "reactivate": "Aktifkan kembali",
+      "account": "Informasi akun",
+      "back": "Kembali ke daftar pengguna",
+      "search": "Cari nama atau nama pengguna",
+      "empty": "Pengguna tidak ditemukan.",
+      "confirmReactivation": "Aktifkan kembali akun {{name}}?",
+      "reactivationConsequence": "Pengguna ini akan dapat masuk kembali.",
+      "confirm": "Nonaktifkan akun {{name}}?",
+      "consequence": "Pengguna ini tidak dapat masuk sampai akunnya diaktifkan kembali. Nama penggunanya tetap tidak dapat digunakan oleh akun lain.",
+      "confirmPassword": "Konfirmasi kata sandi",
+      "passwordHint": "Gunakan minimal 8 karakter. Pengguna akan mengatur PIN saat pertama kali masuk.",
+      "reset": {
+        "changed": "Akun atau sesi telah berubah. Tutup dialog ini dan coba lagi.",
+        "password": {
+          "action": "Atur ulang kata sandi",
+          "confirm": "Masukkan PIN Anda sendiri untuk mengganti kata sandi {{username}} menjadi “{{password}}”. Pengguna harus menggantinya saat masuk kembali. PIN pengguna tersebut tidak berubah."
+        },
+        "pin": {
+          "action": "Atur ulang PIN",
+          "confirm": "Masukkan PIN Anda sendiri untuk menghapus PIN {{username}}. Pengguna tersebut akan membuat PIN baru saat masuk kembali."
+        }
+      },
+      "roles": {
+        "owner": "Pemilik",
+        "administrator": "Administrator",
+        "manager": "Manajer",
+        "cashier": "Kasir",
+        "employee": "Karyawan"
+      },
+      "errors": {
+        "invalidInput": "Periksa informasi akun dan coba lagi.",
+        "lastOwner": "Harus ada setidaknya satu pemilik aktif. Tetapkan pemilik aktif lain terlebih dahulu.",
+        "selfDeactivation": "Anda tidak dapat menonaktifkan akun sendiri.",
+        "notFound": "Pengguna tidak ditemukan.",
+        "editChanged": "Akun atau sesi telah berubah. Tutup dan buka kembali formulir untuk mencoba lagi.",
+        "stale": "Sesi Anda berubah. Silakan masuk kembali.",
+        "storageError": "Data pengguna tidak dapat diakses. Silakan coba lagi.",
+        "missingName": "Masukkan nama lengkap Anda.",
+        "invalidUsername": "Gunakan huruf A–Z, angka, titik, garis bawah, atau tanda hubung.",
+        "shortPassword": "Masukkan minimal 8 karakter tanpa menghitung spasi di awal dan akhir.",
+        "passwordMismatch": "Kata sandi tidak cocok.",
+        "duplicateUsername": "Nama pengguna ini sudah digunakan."
+      }
     }
   },
   "components": {
+    "actionFeedback": {
+      "signedIn": "Berhasil masuk",
+      "pinCreated": "PIN dibuat",
+      "passwordRecovered": "Kata sandi diatur ulang",
+      "signedOut": "Berhasil keluar",
+      "setupComplete": "Penyiapan selesai",
+      "profileSaved": "Profil disimpan",
+      "changesDiscarded": "Perubahan dibuang",
+      "pinChanged": "PIN diubah",
+      "passwordChanged": "Kata sandi diubah",
+      "userAdded": "Pengguna ditambahkan",
+      "userUpdated": "Pengguna diperbarui",
+      "userDeactivated": "Pengguna dinonaktifkan",
+      "userReactivated": "Pengguna diaktifkan kembali",
+      "pinReset": "PIN diatur ulang",
+      "passwordReset": "Kata sandi diatur ulang",
+      "itemAdded": "Item ditambahkan",
+      "itemRemoved": "Item dihapus",
+      "saleComplete": "Penjualan contoh selesai",
+      "newSale": "Penjualan contoh baru dimulai"
+    },
     "languageSwitcher": {
       "switchLanguage": "Ganti ke bahasa Inggris"
     },
@@ -365,6 +454,16 @@
       "incorrect": "PIN salah. Coba lagi.",
       "unavailable": "PIN tidak dapat diperiksa. Coba lagi.",
       "username": "Nama pengguna"
+    },
+    "dataTable": {
+      "empty": "Tidak ada hasil.",
+      "search": "Cari",
+      "limit": "Baris per halaman",
+      "page": "Halaman {{current}} dari {{total}}",
+      "first": "Halaman pertama",
+      "previous": "Halaman sebelumnya",
+      "next": "Halaman berikutnya",
+      "last": "Halaman terakhir"
     }
   }
 }

@@ -27,6 +27,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SidebarMenuButton, useSidebar } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useActionFeedback } from "@/hooks/use-action-feedback";
+
+import { initials } from "@/lib/initials";
 
 export function SidebarProfileMenu() {
   const { t } = useTranslation();
@@ -40,6 +43,7 @@ export function SidebarProfileMenu() {
   }, [setOpenMobile]);
 
   const logout = useLogout();
+  const notify = useActionFeedback();
   const [failed, setFailed] = useState(false);
   const openLogoutDialog = useCallback(() => {
     setFailed(false);
@@ -49,10 +53,11 @@ export function SidebarProfileMenu() {
   const confirmLogout = useCallback(async () => {
     try {
       await logout();
+      notify("signedOut");
     } catch {
       setFailed(true);
     }
-  }, [logout]);
+  }, [logout, notify]);
 
   return (
     <>
@@ -66,13 +71,13 @@ export function SidebarProfileMenu() {
             />
           }
         >
-          <Avatar className="size-6">
+          <Avatar aria-hidden="true">
             <AvatarFallback>
-              <HugeiconsIcon
-                aria-hidden="true"
-                className="size-3.5"
-                icon={UserIcon}
-              />
+              {name === undefined ? (
+                <Skeleton className="size-full rounded-full" />
+              ) : (
+                initials(label)
+              )}
             </AvatarFallback>
           </Avatar>
           {name === undefined ? (

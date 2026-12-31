@@ -21,6 +21,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useActionFeedback } from "@/hooks/use-action-feedback";
 import type { ChangePasswordValues } from "./credential-model";
 import { validatePasswords } from "./credential-model";
 import { PinDialogStep } from "./pin-step";
@@ -169,6 +170,7 @@ function PasswordForm(props: PasswordFormProps) {
 }
 
 function PasswordWorkflow({ run }: WorkflowProps) {
+  const notify = useActionFeedback();
   const { t } = useTranslation();
   const {
     actions: { changePassword, setEditor },
@@ -198,9 +200,10 @@ function PasswordWorkflow({ run }: WorkflowProps) {
         );
       }
       setEditor("idle");
+      notify("passwordChanged");
       return true;
     },
-    [approval, changePassword, run, setEditor, t]
+    [approval, changePassword, notify, run, setEditor, t]
   );
   if (!approval) {
     return <PasswordForm onVerified={setApproval} run={run} />;

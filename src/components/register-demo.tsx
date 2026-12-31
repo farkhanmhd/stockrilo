@@ -18,8 +18,8 @@ import {
 } from "framer-motion";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-
 import { Button } from "@/components/ui/button";
+import { useActionFeedback } from "@/hooks/use-action-feedback";
 
 const menu = [
   { id: "americano", price: 18_000, icon: Coffee01Icon },
@@ -96,6 +96,7 @@ const Product = ({
 };
 
 export const RegisterDemo = () => {
+  const notify = useActionFeedback();
   const { t, i18n } = useTranslation();
   const rupiah = useMemo(
     () =>
@@ -110,17 +111,22 @@ export const RegisterDemo = () => {
   const [paid, setPaid] = useState(false);
   const reduceMotion = useReducedMotion() ?? true;
 
-  const update = useCallback((id: string, quantity: number) => {
-    setCart((current) => ({ ...current, [id]: quantity }));
-  }, []);
+  const update = useCallback(
+    (id: string, quantity: number) => {
+      notify(quantity > (cart[id] ?? 0) ? "itemAdded" : "itemRemoved");
+      setCart((current) => ({ ...current, [id]: quantity }));
+    },
+    [cart, notify]
+  );
 
   const checkout = useCallback(() => {
     if (paid) {
       setCart({});
     }
 
+    notify(paid ? "newSale" : "saleComplete");
     setPaid(!paid);
-  }, [paid]);
+  }, [paid, notify]);
 
   const items = menu.filter(({ id }) => cart[id] > 0);
 
@@ -159,7 +165,7 @@ export const RegisterDemo = () => {
               className="text-primary"
               icon={paid ? CheckmarkCircle02Icon : ReceiptTextIcon}
             />
-            <h3 aria-live="polite" className="text-xl font-semibold">
+            <h3 className="text-xl font-semibold">
               {paid
                 ? t("components.registerDemo.saleComplete")
                 : t("components.registerDemo.sampleOrder")}
@@ -199,7 +205,6 @@ export const RegisterDemo = () => {
           </LazyMotion>
           <p
             aria-atomic="true"
-            aria-live="polite"
             className="flex justify-between gap-2 border-t border-dashed pt-4 font-bold"
           >
             <span>{t("common.total")}</span>

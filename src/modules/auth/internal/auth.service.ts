@@ -1,10 +1,12 @@
 import type { TransactionRunner } from "@/db/database";
 import type {
+  LoginSetup,
+  LoginSetupResult,
   ProfileOperation,
   ProfileResult,
   UsersClientContract,
 } from "@/modules/users/users.client";
-import type { Session, SessionDetails } from "./auth.model";
+import type { LoginResult, SessionDetails } from "./auth.model";
 import type { AuthRepositoryContract } from "./auth.repository";
 
 export type AccountReader = Pick<
@@ -13,14 +15,19 @@ export type AccountReader = Pick<
 >;
 
 export interface AuthServiceContract {
+  BeginLogin: (username: string, password: string) => Promise<LoginResult>;
+  CompleteLogin: (
+    id: string,
+    username: string,
+    password: string,
+    setup: LoginSetup
+  ) => Promise<LoginSetupResult>;
   /** Reads the current session and account without writing. Returns null if either is unavailable or no longer eligible. */
   GetActiveSession: () => Promise<SessionDetails | null>;
   /** Returns the active session ID or null without removing stale records. */
   GetActiveSessionId: () => Promise<string | null>;
   /** Returns the active session or null. Removes the matching session if its account is missing, disabled, or lacks a PIN. */
   GetSession: () => Promise<SessionDetails | null>;
-  /** Replaces the session only after verifying the password and rechecking the account version. Returns false on mismatch and rejects on storage failure. */
-  Login: (username: string, password: string) => Promise<boolean>;
   /** Deletes only the supplied session ID so a later login stays signed in. */
   Logout: (id: string) => Promise<void>;
   /** Delegates a session-bound profile check or change to the users module. Returns storageError if profile operations are unavailable. */
@@ -56,40 +63,73 @@ export class AuthService implements AuthServiceContract {
     return this.users.RunProfileOperation(sessionId, operation);
   }
 
-  async Login(username: string, password: string) {
+  async BeginLogin(username: string, password: string): Promise<LoginResult> {
     if (!(usernamePattern.test(username.trim()) && password)) {
-      return false;
+      return { status: "invalid" };
     }
     const user = await this.users.FindByUsername(username);
-    if (!(user?.active && user.hasPin)) {
-      return false;
+    if (!user?.active) {
+      return { status: "invalid" };
     }
     if (!(await this.users.VerifyCredential(user.id, "password", password))) {
-      return false;
+      return { status: "invalid" };
     }
-    const session: Session = {
-      id: crypto.randomUUID(),
-      userId: user.id,
-      lastActivity: Date.now(),
-      locked: false,
-    };
     return this.transactions.transaction(
       "rw",
       ["users", "sessions"],
-      async () => {
+      async (): Promise<LoginResult> => {
         // A password reset can complete while the login credential is being verified.
         const current = await this.users.GetUser(user.id);
-        if (
-          !(current?.active && current.hasPin) ||
-          current.updatedAt !== user.updatedAt
-        ) {
-          return false;
+        if (!current?.active || current.updatedAt !== user.updatedAt) {
+          return { status: "invalid" };
         }
-        await this.repository.Clear();
-        await this.repository.Save(session);
-        return true;
+        if (current.mustChangePassword) {
+          return {
+            status: "passwordRequired",
+            userId: current.id,
+            version: current.updatedAt,
+            needsPin: !current.hasPin,
+          };
+        }
+        if (!current.hasPin) {
+          return {
+            status: "pinRequired",
+            userId: current.id,
+            version: current.updatedAt,
+          };
+        }
+        await this.StartSession(current.id);
+        return { status: "signedIn" };
       }
     );
+  }
+
+  CompleteLogin(
+    id: string,
+    username: string,
+    password: string,
+    setup: LoginSetup
+  ): Promise<LoginSetupResult> {
+    if (!("CompleteLoginSetup" in this.users)) {
+      return Promise.resolve({ status: "storageError" });
+    }
+    return this.users.CompleteLoginSetup(
+      id,
+      username,
+      password,
+      setup,
+      (user) => this.StartSession(user.id)
+    );
+  }
+
+  private async StartSession(userId: string) {
+    await this.repository.Clear();
+    await this.repository.Save({
+      id: crypto.randomUUID(),
+      userId,
+      lastActivity: Date.now(),
+      locked: false,
+    });
   }
 
   // Live queries must never attempt a write, even for a disabled account.
@@ -124,7 +164,14 @@ export class AuthService implements AuthServiceContract {
     if (current?.id !== session.id || current.userId !== session.userId) {
       return null;
     }
-    if (!(user?.active && user.hasPin && user.id === session.userId)) {
+    if (
+      !(
+        user?.active &&
+        !user.mustChangePassword &&
+        user.hasPin &&
+        user.id === session.userId
+      )
+    ) {
       return { id: current.id, details: null };
     }
     return {

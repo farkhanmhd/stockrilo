@@ -34,10 +34,19 @@ export const updateIdentitySchema = identitySchema
     (value) => value.fullName !== undefined || value.username !== undefined
   );
 
-const metadataSchema = identitySchema.extend({
-  id: z.string().min(1),
+export const updateUserSchema = identitySchema.extend({
   role: z.enum(USER_TYPES),
+});
+export const createUserSchema = updateUserSchema.extend({
+  password: passwordSchema,
+});
+export type UpdateUserInput = z.infer<typeof updateUserSchema>;
+export type CreateUserInput = z.infer<typeof createUserSchema>;
+
+const metadataSchema = updateUserSchema.extend({
+  id: z.string().min(1),
   active: z.boolean(),
+  mustChangePassword: z.boolean().optional(),
   permissions: z.array(z.string()),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
@@ -51,6 +60,19 @@ export interface UserRecord extends z.infer<typeof metadataSchema> {
 export type InitialOwner = z.infer<typeof ownerSchema>;
 export type UpdateIdentity = z.infer<typeof updateIdentitySchema>;
 export type CredentialKind = "password" | "pin" | "recovery";
+export const USER_RESET_PASSWORD = "password";
+export const replacementPasswordSchema = passwordSchema.refine(
+  (value) => value.trim() !== USER_RESET_PASSWORD
+);
+export interface ResetUserCredentialResult {
+  status:
+    | "ok"
+    | "incorrectPin"
+    | "stale"
+    | "notFound"
+    | "storageError"
+    | "invalidInput";
+}
 
 export function publicUser(record: UserRecord) {
   return {
@@ -59,6 +81,30 @@ export function publicUser(record: UserRecord) {
   };
 }
 export type User = ReturnType<typeof publicUser>;
+
+export type UserChangeResult =
+  | { status: "ok"; user: User }
+  | {
+      status:
+        | "invalidInput"
+        | "duplicateUsername"
+        | "notFound"
+        | "lastOwner"
+        | "selfDeactivation"
+        | "stale"
+        | "storageError";
+    };
+
+export type UpdateUserResult = UserChangeResult | { status: "incorrectPin" };
+
+export interface LoginSetup {
+  newPassword?: string;
+  pin?: string;
+  version: string;
+}
+
+export type LoginSetupResult =
+  { status: "ok"; user: User } | { status: "invalid" | "storageError" };
 
 export type CreateInitialOwnerResult =
   | { status: "created"; user: User; recoveryCode: string }

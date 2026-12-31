@@ -1,6 +1,7 @@
 import { useForm } from "@tanstack/react-form";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSessionDetails } from "@/components/auth/session";
+import { useActionFeedback } from "@/hooks/use-action-feedback";
 import type {
   ProfileIdentity,
   ProfileResult,
@@ -20,6 +21,7 @@ interface Draft {
 }
 
 function useIdentity(sessionId: string, persisted: ProfileIdentity) {
+  const notify = useActionFeedback();
   const form = useForm({ defaultValues: persisted });
   const [draft, setDraft] = useState<Draft | null>(null);
   const [composing, setComposing] = useState(false);
@@ -101,6 +103,7 @@ function useIdentity(sessionId: string, persisted: ProfileIdentity) {
         });
         setDraft(null);
         setResult(null);
+        notify("profileSaved");
       } else {
         setResult(outcome);
       }
@@ -109,7 +112,7 @@ function useIdentity(sessionId: string, persisted: ProfileIdentity) {
     } finally {
       setSaving(false);
     }
-  }, [composing, draft, form, result, saving, sessionId, stale]);
+  }, [composing, draft, form, notify, result, saving, sessionId, stale]);
   return {
     form,
     change,

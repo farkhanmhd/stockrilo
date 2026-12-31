@@ -16,6 +16,7 @@ interface FieldProps {
   name?: string;
   /** Receives edits to the secret input whether the value is masked or visible. */
   onChange: ChangeEventHandler<HTMLInputElement>;
+  size?: "default" | "lg";
   value: string;
 }
 
@@ -36,6 +37,7 @@ function SecretField({
   error,
   id,
   disabled,
+  size = "lg",
   ...props
 }: SecretProps) {
   const generatedId = useId();
@@ -54,7 +56,7 @@ function SecretField({
           aria-describedby={error ? errorId : undefined}
           aria-invalid={Boolean(error)}
           autoCapitalize="none"
-          className="border-input min-h-12 pr-12"
+          className={size === "lg" ? "border-input min-h-12 pr-12" : "pr-10"}
           disabled={disabled}
           id={inputId}
           required
@@ -67,7 +69,7 @@ function SecretField({
           disabled={disabled}
           onClick={toggle}
           onMouseDown={preserveFocus}
-          size="icon"
+          size={size === "lg" ? "icon" : "icon-sm"}
           type="button"
           variant="ghost"
         >

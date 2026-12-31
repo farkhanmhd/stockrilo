@@ -8,19 +8,29 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import type { ChangeEvent, PropsWithChildren, SubmitEvent } from "react";
 import { createContext, use, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { LoginSetupForm } from "@/components/auth/login-setup-form";
 import { requireSignedOut } from "@/components/auth/require-signed-out";
 import { AuthLayout } from "@/components/commons/auth/auth-layout";
 import { PasswordField } from "@/components/commons/auth/password-field";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useActionFeedback } from "@/hooks/use-action-feedback";
+import type { LoginResult } from "@/modules/auth/auth.client";
 import { authClient } from "@/modules/auth/auth.client";
 import { useSettings } from "@/modules/settings/hooks/use-settings";
 import { usernameSchema } from "@/modules/users/users.client";
 
 function useLoginForm() {
   const navigate = useNavigate();
-  const [error, setError] = useState<"invalid" | "unavailable" | null>(null);
+  const notify = useActionFeedback();
+  const [error, setError] = useState<
+    "invalid" | "unavailable" | "expired" | null
+  >(null);
+  const [setup, setSetup] = useState<Extract<
+    LoginResult,
+    { userId: string }
+  > | null>(null);
   const form = useForm({
     defaultValues: { username: "", password: "" },
     validationLogic: revalidateLogic(),
@@ -28,8 +38,15 @@ function useLoginForm() {
     onSubmit: async ({ value }) => {
       setError(null);
       try {
-        if (await authClient.Login(value.username, value.password)) {
+        const result = await authClient.BeginLogin(
+          value.username,
+          value.password
+        );
+        if (result.status === "signedIn") {
           await navigate({ to: "/app", replace: true });
+          notify("signedIn");
+        } else if ("userId" in result) {
+          setSetup(result);
         } else {
           setError("invalid");
         }
@@ -38,6 +55,14 @@ function useLoginForm() {
       }
     },
   });
+  const reset = useCallback(
+    (reason?: "expired" | "unavailable") => {
+      form.reset();
+      setSetup(null);
+      setError(reason ?? null);
+    },
+    [form]
+  );
   const pending = useSelector(form.store, (state) => state.isSubmitting);
   const username = useField({
     form,
@@ -80,6 +105,7 @@ function useLoginForm() {
   );
   return {
     state: {
+      setup,
       values: {
         username: username.state.value,
         password: password.state.value,
@@ -91,6 +117,7 @@ function useLoginForm() {
       error,
     },
     actions: {
+      reset,
       submit,
       changeUsername: username.handleChange,
       changePassword: password.handleChange,
@@ -110,6 +137,15 @@ function useLogin() {
 }
 function Root({ children }: PropsWithChildren) {
   const login = useLoginForm();
+  if (login.state.setup) {
+    return (
+      <LoginSetupForm
+        {...login.state.values}
+        onReset={login.actions.reset}
+        setup={login.state.setup}
+      />
+    );
+  }
   return (
     <LoginContext value={login}>
       <form

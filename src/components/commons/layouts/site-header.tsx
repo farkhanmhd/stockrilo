@@ -12,12 +12,16 @@ import { ThemeToggle } from "../themes/theme-provider";
 export function SiteHeader() {
   const { t } = useTranslation();
   const profile = useMatch({ from: "/app/profile", shouldThrow: false });
+  const users = useMatch({ from: "/app/users", shouldThrow: false });
+  const fallback = profile
+    ? "layouts.sidebar.profile"
+    : "layouts.sidebar.dashboard";
   const titleKey =
     useMatch({
       from: "/app/$section",
       shouldThrow: false,
       select: (match) => match.loaderData,
-    }) ?? (profile ? "layouts.sidebar.profile" : "layouts.sidebar.dashboard");
+    }) ?? (users ? "layouts.sidebar.users" : fallback);
   return (
     <header className="flex shrink-0 items-center justify-between px-3 py-2 md:px-6">
       <div className="flex min-w-0 items-center gap-2">

@@ -4,5 +4,5 @@
     "types": ["bun", "vite/client"],
     "tsBuildInfoFile": "../node_modules/.tmp/tsconfig.scripts.tsbuildinfo"
   },
-  "include": ["users.test.ts"]
+  "include": ["users.test.ts", "user-management.test.ts"]
 }

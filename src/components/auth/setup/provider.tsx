@@ -10,12 +10,14 @@ import {
   useRef,
   useState,
 } from "react";
+import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { useLanguage } from "@/hooks/use-language";
 import type { BusinessSettings } from "@/modules/settings/settings.client";
 import { usersClient } from "@/modules/users/users.client";
 import { initialDraft, settingsPatch, steps, validateStep } from "./model";
 
 function useSetupState(settings: BusinessSettings) {
+  const notify = useActionFeedback();
   const { language, changeLanguage } = useLanguage();
   const navigate = useNavigate();
   const savedLanguage = useRef(language);
@@ -64,6 +66,7 @@ function useSetupState(settings: BusinessSettings) {
           form.reset();
           savedLanguage.current = value.language;
           await changeLanguage(value.language);
+          notify("setupComplete");
         } else if (result.status === "alreadyInitialized") {
           await navigate({ to: "/login", replace: true, ignoreBlocker: true });
         } else {

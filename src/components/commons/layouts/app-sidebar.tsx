@@ -21,13 +21,26 @@ import {
 import { navigationGroups } from "@/lib/app-navigation";
 import { cn } from "@/lib/utils";
 
+function sidebarLink(slug: string) {
+  if (!slug) {
+    return <Link activeOptions={{ exact: true }} to="/app" />;
+  }
+  if (slug === "users") {
+    return <Link to="/app/users" />;
+  }
+  return <Link params={{ section: slug }} to="/app/$section" />;
+}
+
 export function AppSidebar() {
   const { t } = useTranslation();
   const { isMobile, open, setOpenMobile } = useSidebar();
   const closeMobile = useCallback(() => setOpenMobile(false), [setOpenMobile]);
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar
+      className="group-data-[collapsible=icon]:border-none"
+      collapsible="icon"
+    >
       <SidebarHeader className="group/header relative h-12 shrink-0 flex-row items-center justify-between group-data-[collapsible=icon]:justify-center">
         <span className="flex items-center gap-2 pl-1.5 text-sm font-semibold transition-opacity duration-200 group-data-[collapsible=icon]:pl-0 group-data-[collapsible=icon]:group-hover/header:opacity-0">
           <span
@@ -70,16 +83,7 @@ export function AppSidebar() {
                         aria-label={t(labelKey)}
                         className="aria-[current=page]:bg-sidebar-accent gap-2.5 rounded-lg group-data-[collapsible=icon]:justify-center"
                         onClick={closeMobile}
-                        render={
-                          slug ? (
-                            <Link
-                              params={{ section: slug }}
-                              to="/app/$section"
-                            />
-                          ) : (
-                            <Link activeOptions={{ exact: true }} to="/app" />
-                          )
-                        }
+                        render={sidebarLink(slug)}
                         tooltip={t(labelKey)}
                       >
                         <HugeiconsIcon
