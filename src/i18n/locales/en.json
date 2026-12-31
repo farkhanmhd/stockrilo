@@ -90,7 +90,9 @@
         "confirm": "Confirm your new PIN.",
         "update": "Update PIN"
       },
-      "validation": { "duplicateUsername": "This username is already in use." },
+      "validation": {
+        "duplicateUsername": "This username is already in use."
+      },
       "errors": {
         "incorrectPassword": "The current password is incorrect.",
         "stale": "Your account has changed. Cancel and try again.",
@@ -315,10 +317,97 @@
       "unavailable": "Could not access your account. Please try again.",
       "usernameRequired": "Enter your username.",
       "passwordRequired": "Enter your password.",
-      "invalidUsername": "Use letters A–Z, numbers, dots, underscores or hyphens."
+      "invalidUsername": "Use letters A–Z, numbers, dots, underscores or hyphens.",
+      "pinTitle": "Set up your PIN to log in",
+      "finish": "Save PIN and log in",
+      "expired": "Your account changed. Log in again to continue."
+    },
+    "users": {
+      "fullName": "Full name",
+      "role": "User type",
+      "status": "Status",
+      "pin": "PIN status",
+      "configured": "PIN set",
+      "pending": "PIN pending",
+      "active": "Active",
+      "inactive": "Inactive",
+      "add": "Add User",
+      "edit": "Edit",
+      "editUser": "Edit user",
+      "confirmEdit": "Confirm changes",
+      "approveEdit": "Enter your PIN to save changes to the account for {{username}}.",
+      "save": "Save changes",
+      "security": "Security",
+      "management": "Account management",
+      "deactivateAccount": "Deactivate account",
+      "deactivate": "Deactivate",
+      "reactivate": "Reactivate",
+      "account": "Account information",
+      "back": "Back to users",
+      "search": "Search by name or username",
+      "empty": "No users found.",
+      "confirmReactivation": "Reactivate {{name}}?",
+      "reactivationConsequence": "This user will be able to sign in again.",
+      "confirm": "Deactivate {{name}}?",
+      "consequence": "This user won’t be able to log in until you reactivate their account. Their username will stay reserved.",
+      "confirmPassword": "Confirm password",
+      "passwordHint": "Use at least 8 characters. The user will set a PIN at first login.",
+      "reset": {
+        "changed": "The account or session changed. Close this dialog and try again.",
+        "password": {
+          "action": "Reset password",
+          "confirm": "Enter your own PIN to set the password for {{username}} to “{{password}}”. Their PIN will stay the same."
+        },
+        "pin": {
+          "action": "Reset PIN",
+          "confirm": "Enter your own PIN to clear the PIN for {{username}}. They’ll choose a new PIN the next time they sign in."
+        }
+      },
+      "roles": {
+        "owner": "Owner",
+        "administrator": "Administrator",
+        "manager": "Manager",
+        "cashier": "Cashier",
+        "employee": "Employee"
+      },
+      "errors": {
+        "invalidInput": "Check the account details and try again.",
+        "lastOwner": "At least one owner must remain active. Assign another active owner first.",
+        "selfDeactivation": "You can’t deactivate your own account.",
+        "notFound": "User not found.",
+        "editChanged": "The account or session changed. Close the editor and reopen it to try again.",
+        "stale": "Your session has changed. Log in again.",
+        "storageError": "Couldn’t access user data. Please try again.",
+        "missingName": "Enter your full name.",
+        "invalidUsername": "Use letters A–Z, numbers, dots, underscores or hyphens.",
+        "shortPassword": "Enter at least 8 characters, excluding leading and trailing spaces.",
+        "passwordMismatch": "Passwords do not match.",
+        "duplicateUsername": "This username is already in use."
+      }
     }
   },
   "components": {
+    "actionFeedback": {
+      "signedIn": "Signed in",
+      "pinCreated": "PIN created",
+      "passwordRecovered": "Password reset",
+      "signedOut": "Signed out",
+      "setupComplete": "Setup complete",
+      "profileSaved": "Profile saved",
+      "changesDiscarded": "Changes discarded",
+      "pinChanged": "PIN changed",
+      "passwordChanged": "Password changed",
+      "userAdded": "User added",
+      "userUpdated": "User updated",
+      "userDeactivated": "User deactivated",
+      "userReactivated": "User reactivated",
+      "pinReset": "PIN reset",
+      "passwordReset": "Password reset",
+      "itemAdded": "Item added",
+      "itemRemoved": "Item removed",
+      "saleComplete": "Sample sale complete",
+      "newSale": "New sample sale started"
+    },
     "languageSwitcher": {
       "switchLanguage": "Switch to Indonesian"
     },
@@ -363,6 +452,16 @@
       "incorrect": "Incorrect PIN. Try again.",
       "unavailable": "Could not check the PIN. Try again.",
       "username": "Username"
+    },
+    "dataTable": {
+      "empty": "No results found.",
+      "search": "Search",
+      "limit": "Rows per page",
+      "page": "Page {{current}} of {{total}}",
+      "first": "First page",
+      "previous": "Previous page",
+      "next": "Next page",
+      "last": "Last page"
     }
   }
 }

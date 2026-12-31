@@ -12,6 +12,10 @@ export const sessionSchema = z.strictObject({
 });
 export type Session = z.infer<typeof sessionSchema>;
 
+export type LoginResult =
+  | { status: "invalid" | "signedIn" }
+  | { status: "pinRequired"; userId: string };
+
 export interface SessionDetails extends Session {
   name: string;
   username: string;

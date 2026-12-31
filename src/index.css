@@ -129,4 +129,8 @@
   html {
     @apply font-sans;
   }
+
+  .light input {
+    color-scheme: light;
+  }
 }

@@ -7,6 +7,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useActionFeedback } from "@/hooks/use-action-feedback";
 import type { PinStep } from "./credential-model";
 import { selectPin } from "./credential-model";
 import { PinDialogStep } from "./pin-step";
@@ -16,6 +17,7 @@ import { useCredentialEditor } from "./use-credential-editor";
 function PinWorkflow({
   run,
 }: Pick<ReturnType<typeof useCredentialEditor>, "run">) {
+  const notify = useActionFeedback();
   const { t } = useTranslation();
   const {
     actions: { changePin, verifyCredential, setEditor },
@@ -57,9 +59,10 @@ function PinWorkflow({
         );
       }
       setEditor("idle");
+      notify("pinChanged");
       return true;
     },
-    [state, run, verifyCredential, changePin, setEditor, t]
+    [state, run, verifyCredential, changePin, notify, setEditor, t]
   );
 
   return (

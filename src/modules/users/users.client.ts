@@ -7,33 +7,47 @@ import type { ProfileServiceContract } from "./internal/profile.service";
 import { ProfileService } from "./internal/profile.service";
 import type {
   CreateInitialOwnerResult,
+  CreateUserInput,
   CredentialKind,
   InitialOwner,
   UpdateIdentity,
+  UpdateUserInput,
   User,
 } from "./internal/users.model";
 import { UsersRepository } from "./internal/users.repository";
-import type { UsersServiceContract } from "./internal/users.service";
+import type {
+  UserManagementContract,
+  UsersServiceContract,
+} from "./internal/users.service";
 import { UsersService } from "./internal/users.service";
 
 export type {
   CreateInitialOwnerResult,
+  CreateUserInput,
   CredentialKind,
   InitialOwner,
   ProfileIdentity,
   ProfileOperation,
   ProfileResult,
   ResetPasswordResult,
+  ResetUserCredentialResult,
+  SetupInitialPinResult,
   UpdateIdentity,
+  UpdateUserInput,
+  UpdateUserResult,
   User,
+  UserChangeResult,
 } from "./internal/users.model";
 export {
   passwordSchema,
+  USER_RESET_PASSWORD,
   USER_TYPES,
   usernameSchema,
 } from "./internal/users.model";
 
-export interface UsersClientContract extends ProfileServiceContract {
+export interface UsersClientContract
+  extends ProfileServiceContract,
+    UserManagementContract {
   /** Only created returns the Owner and one-time recovery code. Invalid input, an existing account and storage errors return distinct statuses. Web Crypto failures reject. */
   CreateInitialOwner: (
     input: InitialOwner,
@@ -65,18 +79,16 @@ export class UsersClient implements UsersClientContract {
   readonly VerifyRecoveryCode: ProfileServiceContract["VerifyRecoveryCode"];
   constructor(database: StockriloDatabase) {
     const repository = new UsersRepository(database);
-    const profile = new ProfileService(
-      createSessionClient(database),
-      repository,
-      database
-    );
+    const sessions = createSessionClient(database);
+    const profile = new ProfileService(sessions, repository, database);
     this.ResetPassword = profile.ResetPassword.bind(profile);
     this.RunProfileOperation = profile.RunProfileOperation.bind(profile);
     this.VerifyRecoveryCode = profile.VerifyRecoveryCode.bind(profile);
     this.service = new UsersService(
       repository,
       createSettingsClient(database),
-      database
+      database,
+      sessions
     );
   }
 
@@ -89,6 +101,55 @@ export class UsersClient implements UsersClientContract {
 
   GetUser(id: string) {
     return this.service.Get(id);
+  }
+
+  ListUsers() {
+    return this.service.ListUsers();
+  }
+  CreateUser(sessionId: string, input: CreateUserInput) {
+    return this.service.CreateUser(sessionId, input);
+  }
+  UpdateUser(
+    sessionId: string,
+    id: string,
+    input: UpdateUserInput,
+    actorPin: string,
+    version: string
+  ) {
+    return this.service.UpdateUser(sessionId, id, input, actorPin, version);
+  }
+  SetUserActive(sessionId: string, id: string, active: boolean) {
+    return this.service.SetUserActive(sessionId, id, active);
+  }
+  ResetUserCredential(
+    sessionId: string,
+    userId: string,
+    kind: "pin" | "password",
+    actorPin: string,
+    version: string
+  ) {
+    return this.service.ResetUserCredential(
+      sessionId,
+      userId,
+      kind,
+      actorPin,
+      version
+    );
+  }
+  SetupInitialPin(
+    id: string,
+    username: string,
+    password: string,
+    pin: string,
+    startSession: (user: User) => Promise<void>
+  ) {
+    return this.service.SetupInitialPin(
+      id,
+      username,
+      password,
+      pin,
+      startSession
+    );
   }
 
   FindByUsername(username: string) {

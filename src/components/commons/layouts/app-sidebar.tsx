@@ -27,7 +27,10 @@ export function AppSidebar() {
   const closeMobile = useCallback(() => setOpenMobile(false), [setOpenMobile]);
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar
+      className="group-data-[collapsible=icon]:border-none"
+      collapsible="icon"
+    >
       <SidebarHeader className="group/header relative h-12 shrink-0 flex-row items-center justify-between group-data-[collapsible=icon]:justify-center">
         <span className="flex items-center gap-2 pl-1.5 text-sm font-semibold transition-opacity duration-200 group-data-[collapsible=icon]:pl-0 group-data-[collapsible=icon]:group-hover/header:opacity-0">
           <span
