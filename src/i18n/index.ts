@@ -1,8 +1,29 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import { languageKey, resources } from "./catalogs";
+import { landingLanguage, landingPath } from "./landing-language";
+
+import { saveLanguage } from "./language-preference";
+
+function consumeSetupLanguage() {
+  const url = new URL(window.location.href);
+  if (url.pathname !== "/setup") {
+    return;
+  }
+  const language = url.searchParams.get("lang");
+  if (language !== "id" && language !== "en") {
+    return;
+  }
+  saveLanguage(language);
+  url.searchParams.delete("lang");
+  window.history.replaceState(window.history.state, "", url);
+}
 
 function readLanguage() {
+  const locale = landingLanguage(window.location.pathname);
+  if (locale) {
+    return locale;
+  }
   try {
     return localStorage.getItem(languageKey) === "id" ? "id" : "en";
   } catch {
@@ -12,12 +33,9 @@ function readLanguage() {
 
 i18n.on("languageChanged", (language) => {
   document.documentElement.lang = language;
-  document.title = i18n.t("metadata.app.title");
-  document
-    .querySelector('meta[name="description"]')
-    ?.setAttribute("content", i18n.t("metadata.app.description"));
 });
 
+consumeSetupLanguage();
 await i18n.use(initReactI18next).init({
   resources,
   lng: readLanguage(),
@@ -26,9 +44,25 @@ await i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 });
 
-window.addEventListener("pageshow", () => {
+function syncLanguage() {
   const language = readLanguage();
   if (language !== i18n.language) {
     i18n.changeLanguage(language);
   }
-});
+}
+
+window.addEventListener("pageshow", syncLanguage);
+if (landingLanguage(window.location.pathname)) {
+  window.addEventListener("popstate", syncLanguage);
+  i18n.on("languageChanged", (language) => {
+    const { pathname, search, hash } = window.location;
+    const current = landingLanguage(pathname);
+    if (current && current !== language) {
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `${landingPath(language)}${search}${hash}`
+      );
+    }
+  });
+}

@@ -1,0 +1,11 @@
+<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+  <title>Stockrilo</title>
+  <rect fill="#2170e8" height="32" rx="10" width="32" />
+  <path
+    d="M21.5 11C20 6 10.5 7 10.5 12c0 5 11 2 11 8 0 5-10 5.5-11.5.5"
+    fill="none"
+    stroke="white"
+    stroke-linecap="round"
+    stroke-width="3.6"
+  />
+</svg>

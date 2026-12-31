@@ -14,7 +14,6 @@ export function LanguageSwitcher() {
 
   return (
     <Button
-      aria-label={t("components.languageSwitcher.switchLanguage")}
       onClick={switchLanguage}
       size="icon-lg"
       title={t("components.languageSwitcher.switchLanguage")}
@@ -22,6 +21,10 @@ export function LanguageSwitcher() {
       variant="ghost"
     >
       {next.toUpperCase()}
+      <span className="sr-only">
+        {" "}
+        {t("components.languageSwitcher.switchLanguage")}
+      </span>
     </Button>
   );
 }

@@ -174,11 +174,11 @@
       },
       "setup": "Siapkan kasir saya",
       "hero": {
-        "description": "Stockrilo adalah aplikasi kasir untuk usaha kecil. Terima pesanan, pantau stok, dan beri hadiah kepada pelanggan setia tanpa bergantung pada Wi-Fi.",
+        "description": "Aplikasi kasir untuk usaha kecil. Terima pesanan, pantau stok, dan beri hadiah kepada pelanggan setia tanpa bergantung pada Wi-Fi.",
         "tryDemo": "Coba demo",
         "benefits": "Gratis · Tanpa akun · Berjalan langsung di peramban Anda",
         "image": "Seorang barista menerima pesanan lewat tablet di kedai kopi.",
-        "heading": "Tetap jualan,<br/><accent>tanpa <marked>internet.</marked></accent>"
+        "heading": "Tetap jualan. <accent>Tanpa Wi-Fi.</accent>"
       },
       "featureHeading": "Fitur kasir",
       "howItWorks": "Cara kerja",
@@ -188,29 +188,25 @@
       "footer": {
         "ready": "Siap menghadapi jam sibuk? Siapkan kasir Anda dalam waktu kurang dari 2 menit.",
         "author": "Dibuat oleh Farkhan Muhammad",
-        "story": "Saya membuat Stockrilo agar toko kecil dan kafe tetap bisa menerima pesanan saat internet terputus.",
+        "story": "Saya bikin Stockrilo karena hobi ngoding. Semoga aplikasi yang saya buat bisa membantu banyak orang dalam keseharian mereka.",
         "github": "@farkhanmhd di GitHub"
       },
       "storage": "Stockrilo memerlukan ruang penyimpanan di peramban untuk membuka kasir Anda. Izinkan situs ini menyimpan data, pastikan ruang penyimpanan cukup, lalu <reload>muat ulang halaman</reload>. Anda tetap bisa mencoba demo di bawah ini.",
       "features": {
         "sale": {
           "title": "Kasir",
-          "copy": "Sesuaikan pesanan dengan opsi tambahan, simpan keranjang sementara, bagi pembayaran, dan cetak struk.",
           "summary": "Sesuaikan pesanan, bagi pembayaran, dan cetak struk."
         },
         "stock": {
           "title": "Pemantauan stok",
-          "copy": "Stok produk dan bahan baku dalam resep otomatis berkurang setiap kali ada penjualan.",
           "summary": "Pantau stok produk dan bahan baku saat berjualan."
         },
         "loyalty": {
           "title": "Loyalitas pelanggan",
-          "copy": "Pelanggan tetap bisa mengumpulkan dan menukarkan poin saat membayar tanpa aplikasi tambahan.",
           "summary": "Pelanggan tetap bisa mengumpulkan dan menukarkan poin saat membayar."
         },
         "reports": {
           "title": "Laporan penjualan",
-          "copy": "Lihat total penjualan harian, rincian pembayaran, dan produk terlaris dalam sekejap.",
           "summary": "Lihat penjualan harian dan produk terlaris."
         }
       },
@@ -256,6 +252,46 @@
         "return": {
           "question": "Bagaimana cara membuka kembali kasir yang sudah saya siapkan?",
           "answer": "Pilih Mulai di peramban dan perangkat yang sama. Stockrilo akan membuka kembali kasir atau meminta Anda masuk. Ekspor cadangan sebelum menghapus data peramban."
+        }
+      },
+      "highlights": {
+        "heading": "Kenali Stockrilo.",
+        "previous": "Fitur sebelumnya",
+        "next": "Fitur berikutnya",
+        "position": "Fitur {{current}} dari {{total}}",
+        "receipt": "Contoh struk",
+        "modifier": "Sedikit es",
+        "inventory": "Stok setelah penjualan ini",
+        "coffee": "Biji kopi",
+        "grams": "{{amount}} g",
+        "before": "Sebelum",
+        "after": "Sesudah",
+        "balance": "Saldo poin",
+        "points": "{{amount}} poin",
+        "earned": "Poin dari pesanan ini",
+        "reward": "Americano gratis",
+        "sales": "Penjualan hari ini",
+        "hourly": "Penjualan per jam"
+      },
+      "story": {
+        "offline": {
+          "title": "Tetap jualan tanpa Wi-Fi.",
+          "copy": "Buka kasir saat masih terhubung ke internet. Kalau koneksi terputus saat kedai ramai, Anda tetap bisa menerima pesanan dan mencatat pembayaran tunai.",
+          "status": "Luring",
+          "register": "Kasir buka"
+        },
+        "local": {
+          "title": "Data tetap di perangkat Anda.",
+          "copy": "Stockrilo menyimpan setiap transaksi di peramban Anda. Buka kembali peramban yang sama di perangkat tersebut untuk melanjutkan pekerjaan.",
+          "cash": "Pembayaran tunai",
+          "saved": "Tersimpan di perangkat ini"
+        },
+        "transfer": {
+          "title": "Pindahkan kasir ke perangkat baru.",
+          "copy": "Ganti tablet? Ekspor cadangan CSV dari perangkat lama, lalu impor berkas tersebut saat menyiapkan kasir di perangkat baru.",
+          "export": "Ekspor cadangan",
+          "import": "Pulihkan di perangkat baru",
+          "backup": "Cadangan CSV lengkap"
         }
       }
     },

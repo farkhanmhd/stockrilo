@@ -174,11 +174,11 @@
       },
       "setup": "Set up my register",
       "hero": {
-        "description": "Stockrilo is a point of sale for small businesses. Take orders, track stock, and reward regulars without relying on Wi-Fi.",
+        "description": "A point of sale for small businesses. Take orders, track stock, and reward regulars without relying on Wi-Fi.",
         "tryDemo": "Try the demo",
         "benefits": "Free to use · No account required · Runs locally in your browser",
         "image": "A barista taking an order on a tablet at a neighborhood coffee stand.",
-        "heading": "Keep selling,<br/><accent>even <marked>offline.</marked></accent>"
+        "heading": "Keep selling. <accent>Even offline.</accent>"
       },
       "featureHeading": "Register features",
       "howItWorks": "How it works",
@@ -188,29 +188,25 @@
       "footer": {
         "ready": "Ready for your next rush? Set up your register in under 2 minutes.",
         "author": "Built by Farkhan Muhammad",
-        "story": "I built Stockrilo so small shops and cafés can keep taking orders when the internet goes down.",
+        "story": "I built Stockrilo because I love coding. I hope the apps I build make everyday life a little easier for the people who use them.",
         "github": "@farkhanmhd on GitHub"
       },
       "storage": "Stockrilo needs browser storage to open your register. Allow storage for this site, check that you have space available, then <reload>reload the page</reload>. You can still try the demo below.",
       "features": {
         "sale": {
           "title": "Point of sale",
-          "copy": "Customize orders with modifiers, hold carts, split payments, and print receipts.",
           "summary": "Customize orders, split payments, and print receipts."
         },
         "stock": {
           "title": "Stock tracking",
-          "copy": "Deduct products and recipe ingredients automatically as you sell.",
           "summary": "Track products and ingredients as you sell."
         },
         "loyalty": {
           "title": "Customer loyalty",
-          "copy": "Let regulars earn and spend points at checkout—no extra app required.",
           "summary": "Let regulars earn and spend points at checkout."
         },
         "reports": {
           "title": "Sales reports",
-          "copy": "See daily totals, payment breakdowns, and your best-selling items at a glance.",
           "summary": "See daily sales and find your best-selling items."
         }
       },
@@ -256,6 +252,46 @@
         "return": {
           "question": "How do I get back to a register I already set up?",
           "answer": "Select Get Started in the same browser on the same device. Stockrilo will reopen your register or ask you to log in. Export a backup before clearing your browser data."
+        }
+      },
+      "highlights": {
+        "heading": "Get to know Stockrilo.",
+        "previous": "Previous feature",
+        "next": "Next feature",
+        "position": "Feature {{current}} of {{total}}",
+        "receipt": "Sample receipt",
+        "modifier": "Less ice",
+        "inventory": "Stock after this sale",
+        "coffee": "Coffee beans",
+        "grams": "{{amount}} g",
+        "before": "Before",
+        "after": "After",
+        "balance": "Rewards balance",
+        "points": "{{amount}} points",
+        "earned": "Earned on this order",
+        "reward": "Free Americano",
+        "sales": "Today’s sales",
+        "hourly": "Sales by hour"
+      },
+      "story": {
+        "offline": {
+          "title": "Keep selling without Wi-Fi.",
+          "copy": "Open your register while you’re connected. If the signal drops during the morning rush, you can still take orders and record cash sales.",
+          "status": "Offline",
+          "register": "Register open"
+        },
+        "local": {
+          "title": "Your data stays on your device.",
+          "copy": "Stockrilo saves each sale in your browser. Open the same browser on the same device to pick up where you left off.",
+          "cash": "Cash payment",
+          "saved": "Saved on this device"
+        },
+        "transfer": {
+          "title": "Take your register with you.",
+          "copy": "Switching to a new tablet? Export a CSV backup from your old device, then import it during setup on the new one.",
+          "export": "Export backup",
+          "import": "Restore on new device",
+          "backup": "Full CSV backup"
         }
       }
     },

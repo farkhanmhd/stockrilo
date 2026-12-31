@@ -11,6 +11,7 @@ import { SetupProvider, useSetup } from "@/components/auth/setup/provider";
 import { screens } from "@/components/auth/setup/steps";
 import { AuthLayout } from "@/components/commons/auth/auth-layout";
 import { Button } from "@/components/ui/button";
+import { isStorageAvailable } from "@/lib/storage-available";
 import { settingsClient } from "@/modules/settings/settings.client";
 import { usersClient } from "@/modules/users/users.client";
 
@@ -159,6 +160,9 @@ function SetupPage() {
 }
 export const Route = createFileRoute("/setup")({
   loader: async () => {
+    if (!isStorageAvailable()) {
+      return null;
+    }
     const initialized = await usersClient.HasUsers().catch(() => null);
     if (initialized === null) {
       return null;
