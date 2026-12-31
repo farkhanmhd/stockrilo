@@ -14,6 +14,7 @@ interface FieldProps {
   id?: string;
   label?: string;
   name?: string;
+  /** Receives edits to the secret input whether the value is masked or visible. */
   onChange: ChangeEventHandler<HTMLInputElement>;
   value: string;
 }

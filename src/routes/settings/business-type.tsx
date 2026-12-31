@@ -6,7 +6,7 @@ import { SettingsDetailHeader } from "@/components/commons/settings/settings-det
 import { SettingsDetailContent } from "@/components/commons/settings/settings-page";
 
 import { Skeleton } from "@/components/ui/skeleton";
-import { useSettings } from "@/hooks/use-settings";
+import { useSettings } from "@/modules/settings/hooks/use-settings";
 import { BUSINESS_TYPES } from "@/modules/settings/settings.client";
 
 function BusinessTypeSettingsPage() {

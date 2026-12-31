@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SettingsDropdown } from "../src/components/commons/settings/settings-dropdown";
-import { normalizeTaxRate } from "../src/hooks/use-settings";
+import { normalizeTaxRate } from "../src/modules/settings/hooks/use-settings";
 
 function renderDropdown(value: string | undefined, disabled = false) {
   return renderToStaticMarkup(

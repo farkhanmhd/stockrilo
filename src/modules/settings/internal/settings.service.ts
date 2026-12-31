@@ -1,3 +1,4 @@
+import type { TransactionRunner } from "@/db/database";
 import type {
   BusinessSettings,
   UpdateBusinessSettings,
@@ -7,17 +8,23 @@ import {
   updateBusinessSettingsSchema,
 } from "./settings.model";
 import type { SettingsRepositoryContract } from "./settings.repository";
-import { settingsRepository } from "./settings.repository";
 
 export interface SettingsServiceContract {
+  /** Returns stored settings or the defaults without writing a missing record. */
   GetSettings: () => Promise<BusinessSettings>;
+  /** Validates and merges the patch atomically, retaining the current business name when the input is blank. */
   UpdateSettings: (input: UpdateBusinessSettings) => Promise<BusinessSettings>;
 }
 
 export class SettingsService implements SettingsServiceContract {
+  private readonly transactions: TransactionRunner;
   private readonly repository: SettingsRepositoryContract;
 
-  constructor(repository: SettingsRepositoryContract) {
+  constructor(
+    repository: SettingsRepositoryContract,
+    transactions: TransactionRunner
+  ) {
+    this.transactions = transactions;
     this.repository = repository;
   }
 
@@ -30,29 +37,28 @@ export class SettingsService implements SettingsServiceContract {
     return DEFAULT_BUSINESS_SETTINGS;
   }
 
-  async UpdateSettings(
-    input: UpdateBusinessSettings
-  ): Promise<BusinessSettings> {
-    const current = await this.GetSettings();
+  UpdateSettings(input: UpdateBusinessSettings): Promise<BusinessSettings> {
+    // Dexie joins the Owner registration transaction when setup calls this service.
+    return this.transactions.transaction("rw", "settings", async () => {
+      const current = await this.GetSettings();
 
-    const sanitizedInput: UpdateBusinessSettings = { ...input };
+      const sanitizedInput: UpdateBusinessSettings = { ...input };
 
-    if (
-      sanitizedInput.businessName !== undefined &&
-      sanitizedInput.businessName.trim() === ""
-    ) {
-      sanitizedInput.businessName = current.businessName;
-    }
+      if (
+        sanitizedInput.businessName !== undefined &&
+        sanitizedInput.businessName.trim() === ""
+      ) {
+        sanitizedInput.businessName = current.businessName;
+      }
 
-    const parsed = updateBusinessSettingsSchema.parse(sanitizedInput);
-    const next: BusinessSettings = {
-      ...current,
-      ...parsed,
-      updatedAt: new Date().toISOString(),
-    };
+      const parsed = updateBusinessSettingsSchema.parse(sanitizedInput);
+      const next: BusinessSettings = {
+        ...current,
+        ...parsed,
+        updatedAt: new Date().toISOString(),
+      };
 
-    return await this.repository.Save(next);
+      return this.repository.Save(next);
+    });
   }
 }
-
-export const settingsService = new SettingsService(settingsRepository);

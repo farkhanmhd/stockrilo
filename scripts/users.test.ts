@@ -72,34 +72,71 @@ test.each([{ fullName: " " }, { username: "  " }])(
   }
 );
 
-test("upgrades version one without changing settings or seeding accounts", async () => {
+const legacySettings: BusinessSettings = {
+  id: "default",
+  businessName: "Toko",
+  address: "Jl. Merdeka 1",
+  phone: "0215551234",
+  email: "toko@example.com",
+  businessType: "retail",
+  currency: "IDR",
+  timezone: "Asia/Jakarta",
+  receiptFooter: "Terima kasih",
+  taxEnabled: true,
+  taxName: "PPN",
+  taxRate: 11,
+  taxInclusive: false,
+  theme: "dark",
+  autoLockMinutes: 0,
+  updatedAt: new Date(0).toISOString(),
+};
+
+test("version two upgrades without changing accounts or settings and starts signed out", async () => {
   const { db, options } = fixture();
   const legacy = new Dexie(db.name, options);
   databases.push(legacy);
   legacy.version(1).stores({ settings: "id" });
-  const settings: BusinessSettings = {
-    id: "default",
-    businessName: "Toko",
-    address: "Jl. Merdeka 1",
-    phone: "0215551234",
-    email: "toko@example.com",
-    businessType: "retail",
-    currency: "IDR",
-    timezone: "Asia/Jakarta",
-    receiptFooter: "Terima kasih",
-    taxEnabled: true,
-    taxName: "PPN",
-    taxRate: 11,
-    taxInclusive: false,
-    theme: "dark",
-    autoLockMinutes: 0,
-    updatedAt: new Date(0).toISOString(),
-  };
+  legacy.version(2).stores({ users: "id, &username" });
+  await legacy.table("settings").put(legacySettings);
+  await legacy.table("users").put(staff);
+  legacy.close();
+  await db.open();
+  expect(db.verno).toBe(3);
+  expect(await db.sessions.count()).toBe(0);
+  expect(await db.table("users").toArray()).toEqual([staff]);
+  expect(await db.settings.get("default")).toEqual(legacySettings);
+});
+
+test("upgrades version one without changing settings or seeding accounts", async () => {
+  const { db, client, options } = fixture();
+  const legacy = new Dexie(db.name, options);
+  databases.push(legacy);
+  legacy.version(1).stores({ settings: "id" });
+  const settings = legacySettings;
   await legacy.table("settings").put(settings);
   legacy.close();
   expect(await db.table("users").count()).toBe(0);
   expect(await db.settings.get("default")).toEqual(settings);
-  expect(db.verno).toBe(2);
+  expect(db.verno).toBe(3);
+  expect(await db.sessions.count()).toBe(0);
+  expect(await client.HasUsers()).toBe(false);
+  expect(
+    (
+      await client.CreateInitialOwner(owner, {
+        businessName: "Updated",
+        taxRate: 0,
+      })
+    ).status
+  ).toBe("created");
+  db.close();
+  await db.open();
+  expect(await client.HasUsers()).toBe(true);
+  expect(await db.settings.get("default")).toEqual({
+    ...settings,
+    businessName: "Updated",
+    taxRate: 0,
+    updatedAt: expect.any(String),
+  });
 });
 
 test("only one concurrent request can initialize the database across connections", async () => {
@@ -107,12 +144,15 @@ test("only one concurrent request can initialize the database across connections
   const second = new StockriloDatabase(db.name, options);
   databases.push(second);
   const results = await Promise.all([
-    client.CreateInitialOwner(owner),
-    new UsersClient(second).CreateInitialOwner({
-      ...owner,
-      username: "second",
-      password: "longer password",
-    }),
+    client.CreateInitialOwner(owner, { businessName: "first" }),
+    new UsersClient(second).CreateInitialOwner(
+      {
+        ...owner,
+        username: "second",
+        password: "longer password",
+      },
+      { businessName: "second" }
+    ),
   ]);
   expect(results.filter((result) => result.status === "created")).toHaveLength(
     1
@@ -121,6 +161,9 @@ test("only one concurrent request can initialize the database across connections
     [{ status: "alreadyInitialized" }]
   );
   expect(await db.table("users").count()).toBe(1);
+  expect((await db.settings.get("default"))?.businessName).toBe(
+    results[0].status === "created" ? "first" : "second"
+  );
 });
 
 const saltPattern = /^[a-f0-9]{32}$/u;
@@ -379,6 +422,7 @@ test("unavailable storage returns only a storage error and permits retry after r
   const { db, client } = fixture();
   await db.open();
   db.close();
+  await expect(client.HasUsers()).rejects.toThrow();
   expect(await client.CreateInitialOwner(owner)).toStrictEqual({
     status: "storageError",
   });
@@ -387,3 +431,32 @@ test("unavailable storage returns only a storage error and permits retry after r
   const retry = await client.CreateInitialOwner(owner);
   expect(retry.status).toBe("created");
 });
+
+test("failed settings write rolls back the Owner and permits retry", async () => {
+  const { db, client } = fixture();
+  const fail = () => {
+    throw new Error("Write failed");
+  };
+  db.settings.hook("creating", fail);
+  expect(
+    await client.CreateInitialOwner(owner, { taxRate: 100 })
+  ).toStrictEqual({ status: "storageError" });
+  expect(await client.HasUsers()).toBe(false);
+  expect(await db.settings.count()).toBe(0);
+  db.settings.hook("creating").unsubscribe(fail);
+  expect(
+    (await client.CreateInitialOwner(owner, { taxRate: 100 })).status
+  ).toBe("created");
+  expect((await db.settings.get("default"))?.taxRate).toBe(100);
+});
+test.each([{ taxRate: -0.01 }, { taxRate: 100.01 }, { businessName: " " }])(
+  "rejects invalid setup settings %j without writes",
+  async (patch) => {
+    const { db, client } = fixture();
+    expect(await client.CreateInitialOwner(owner, patch)).toStrictEqual({
+      status: "invalidInput",
+    });
+    expect(await client.HasUsers()).toBe(false);
+    expect(await db.settings.count()).toBe(0);
+  }
+);

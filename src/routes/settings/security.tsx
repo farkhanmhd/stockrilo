@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { SettingsDropdown } from "@/components/commons/settings/settings-dropdown";
 import { SettingsGroup } from "@/components/commons/settings/settings-group";
 import { SettingsPage } from "@/components/commons/settings/settings-page";
-import { useSettings } from "@/hooks/use-settings";
+import { useSettings } from "@/modules/settings/hooks/use-settings";
 
 const timeouts = [1, 2, 5, 10, 15, 30, 60, 0];
 

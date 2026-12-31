@@ -1,6 +1,7 @@
 {
   "common": {
     "brand": "Stockrilo",
+    "copyright": "© {{year}} {{brand}}. All rights reserved.",
     "close": "Close",
     "cancel": "Cancel",
     "total": "Total",
@@ -38,7 +39,8 @@
       "profile": "Profile",
       "logout": "Log out",
       "logoutTitle": "Log out of Stockrilo?",
-      "logoutDescription": "You will need to sign in again to access your register."
+      "logoutDescription": "You will need to sign in again to access your register.",
+      "logoutError": "Could not log out. Please try again."
     },
     "mobileDock": {
       "home": "Home",
@@ -46,7 +48,6 @@
       "sales": "Sales"
     },
     "siteHeader": {
-      "pageTitle": "Page Title",
       "cart": "Cart",
       "lock": "Lock"
     },
@@ -61,6 +62,41 @@
     }
   },
   "pages": {
+    "profile": {
+      "account": {
+        "save": "Save changes",
+        "discardTitle": "Discard unsaved changes?",
+        "discardNote": "Your profile changes will be lost.",
+        "discard": "Discard changes",
+        "title": "Account"
+      },
+      "password": {
+        "title": "Password",
+        "action": "Change password",
+        "description": "Enter your current password and choose a new password.",
+        "currentPassword": "Current password",
+        "newPassword": "New password",
+        "approval": {
+          "title": "Confirm password change",
+          "description": "Enter your PIN to continue.",
+          "confirm": "Confirm"
+        }
+      },
+      "pin": {
+        "title": "PIN",
+        "action": "Change PIN",
+        "current": "Enter your current PIN.",
+        "new": "Enter a new four-digit PIN.",
+        "confirm": "Confirm your new PIN.",
+        "update": "Update PIN"
+      },
+      "validation": { "duplicateUsername": "This username is already in use." },
+      "errors": {
+        "incorrectPassword": "The current password is incorrect.",
+        "stale": "Your account has changed. Cancel and try again.",
+        "storageError": "Couldn’t access your account. Please try again."
+      }
+    },
     "settings": {
       "appearance": {
         "theme": "Theme",
@@ -79,7 +115,7 @@
       "tax": {
         "enable": "Enable tax",
         "name": "Tax name",
-        "rate": "Tax percentage",
+        "rate": "Tax Percentage (%)",
         "mode": "Pricing mode",
         "inclusive": "Prices include tax",
         "exclusive": "Add tax at checkout",
@@ -220,6 +256,66 @@
           "answer": "Select Get Started in the same browser on the same device. Stockrilo will reopen your register or ask you to log in. Export a backup before clearing your browser data."
         }
       }
+    },
+    "setup": {
+      "title": "Set up your register",
+      "intro": "Create your owner account, then choose how your register handles receipts and taxes.",
+      "owner": "Create your owner account",
+      "pin": "Set up your PIN",
+      "localization": "Choose your currency and language",
+      "business": "Enter your business details",
+      "taxHeading": "Set your tax preferences",
+      "summary": "Setup summary",
+      "ownerAccount": "Owner account",
+      "tax": "Tax",
+      "progress": "Step {{step}} of {{total}}",
+      "fullName": "Full name",
+      "password": "Password (at least 8 characters)",
+      "confirm": "Confirm password",
+      "choosePin": "Create a four-digit PIN",
+      "confirmPin": "Confirm your PIN",
+      "charge": "Charge tax",
+      "noTax": "No tax",
+      "back": "Back",
+      "finish": "Finish setup",
+      "saveCode": "Save your recovery code",
+      "codeNote": "Keep this code somewhere safe to reset your password offline. It will only be shown once.",
+      "missingName": "Enter your full name.",
+      "invalidUsername": "Use letters A–Z, numbers, dots, underscores or hyphens.",
+      "shortPassword": "Enter at least 8 characters, excluding leading and trailing spaces.",
+      "passwordMismatch": "Passwords do not match.",
+      "pinMismatch": "PINs do not match. Create your PIN again.",
+      "missingBusiness": "Enter a business name.",
+      "invalidRate": "Enter a percentage from 0 to 100 with up to two decimal places.",
+      "invalidInput": "Check your setup details and try again.",
+      "storageError": "Couldn’t access local data. Please try again.",
+      "retry": "Try again"
+    },
+    "forgotPassword": {
+      "verify": "Verify your recovery code",
+      "verifying": "Verifying code…",
+      "account": "Choose a new password for {{username}}.",
+      "title": "Reset your password",
+      "description": "Use this register’s browser and the recovery code you saved during setup or your last password reset.",
+      "codeRequired": "Enter your recovery code.",
+      "newPassword": "New password (at least 8 characters)",
+      "invalid": "The username or recovery code is incorrect.",
+      "unavailable": "Couldn’t reset your password. Please try again.",
+      "submit": "Reset password",
+      "saving": "Resetting password…",
+      "back": "Back to login",
+      "success": "Password reset",
+      "saveCode": "Save your new recovery code somewhere safe. It replaces your previous code and will only be shown once."
+    },
+    "login": {
+      "title": "Log in to your register",
+      "forgotPassword": "Forgot password?",
+      "submit": "Log in",
+      "invalid": "Incorrect username or password.",
+      "unavailable": "Could not access your account. Please try again.",
+      "usernameRequired": "Enter your username.",
+      "passwordRequired": "Enter your password.",
+      "invalidUsername": "Use letters A–Z, numbers, dots, underscores or hyphens."
     }
   },
   "components": {
@@ -254,6 +350,7 @@
     "auth": {
       "password": "Password",
       "recoveryCode": "Recovery code",
+      "codeSaved": "I’ve saved my recovery code.",
       "showPassword": "Show password",
       "hidePassword": "Hide password",
       "showRecoveryCode": "Show recovery code",
@@ -264,7 +361,8 @@
       "backspace": "Delete last digit",
       "continue": "Continue",
       "incorrect": "Incorrect PIN. Try again.",
-      "unavailable": "Could not check the PIN. Try again."
+      "unavailable": "Could not check the PIN. Try again.",
+      "username": "Username"
     }
   }
 }

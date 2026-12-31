@@ -57,7 +57,7 @@ function SettingsRowLabel({
 }: React.ComponentProps<typeof Label>) {
   return (
     <Label
-      className={cn("shrink-0 text-sm font-medium", className)}
+      className={cn("shrink-0 text-sm font-normal", className)}
       htmlFor={htmlFor}
       {...props}
     >
@@ -111,6 +111,31 @@ function SettingsRowSelect({
   );
 }
 
+function SettingsActionRow({
+  children,
+  className,
+  ...props
+}: React.ComponentProps<"button">) {
+  return (
+    <button
+      {...props}
+      className={cn(
+        "hover:bg-accent/50 focus-visible:ring-ring flex min-h-12 w-full items-center justify-between gap-4 rounded-2xl px-4 py-2.5 text-left text-sm font-medium transition-colors focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50",
+        className
+      )}
+      type="button"
+    >
+      {children}
+      <HugeiconsIcon
+        aria-hidden="true"
+        className="text-muted-foreground size-4 shrink-0"
+        icon={ArrowRight01Icon}
+        strokeWidth={1.8}
+      />
+    </button>
+  );
+}
+
 interface SettingsLinkRowProps {
   children: React.ReactNode;
   label: string;
@@ -139,6 +164,7 @@ function SettingsLinkRow({ to, label, children }: SettingsLinkRowProps) {
 }
 
 export {
+  SettingsActionRow,
   SettingsGroup,
   SettingsLinkRow,
   SettingsRow,

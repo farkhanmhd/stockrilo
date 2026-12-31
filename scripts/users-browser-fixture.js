@@ -133,7 +133,8 @@ export async function benchmark() {
     legacy.close();
     await db.open();
     check(
-      db.verno === 2 &&
+      db.verno === 3 &&
+        (await db.sessions.count()) === 0 &&
         JSON.stringify(await db.settings.get("default")) ===
           JSON.stringify(settings),
       "Settings migration failed"

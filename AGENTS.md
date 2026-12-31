@@ -39,12 +39,24 @@ Configuration, presets and upgrades are covered by the `ultracite` skill, if you
 
 Applies to the entire Stockrilo frontend repository.
 
+## Branches and issues
+
+- Use one active branch per module. Reuse that branch for all features in the module until it merges.
+- Track each feature in its own issue. Check for an existing issue before creating one.
+- For example, login and password recovery share the authentication branch and have separate issues.
+
+## Development server and testing
+
+- Focus on coding by default. Only check port 5173 or run tests when the user explicitly requests that action. This applies to every task, including before commits and pull requests.
+- Treat server checks and testing as separate requests. Run only the requested tests. Do not probe the server before a test unless the user explicitly asks for a server check.
+- Never start or restart the app yourself. Use only `http://localhost:5173` for requested browser tests or server checks. If the app is unavailable, pause the dependent work and ask the user to start it. Do not poll unless explicitly requested.
+
 ## Project Context
 
 - **`reference.html` is read-only.** Consult it only to understand the prototype’s design, behavior, and workflows. Implement all features and fixes in the React app. Never edit, format, regenerate, or run auto-fixes on `reference.html`, even when lint or validation reports issues in it.
 - Use Bun for package management and project scripts.
 - Stack: React 19, TypeScript, Vite, Tailwind CSS 4, and shadcn with Base UI (`base-luma`). This is a client-rendered application, not Next.js.
-- Reuse `src/components/ui` components, `src/hooks`, and `src/lib` utilities before adding new ones.
+- Reuse `src/components/ui` components, existing module and shared hooks, and `src/lib` utilities before adding new ones.
 - Follow `components.json` for component aliases (`@/components`, `@/components/ui`, `@/hooks`, `@/lib`, `@/lib/utils`), styling, and Hugeicons. Use existing theme tokens in `src/index.css`.
 - **Design System & Component Variants**: Do not use ad-hoc custom color classes (such as hardcoded `border-amber-500/30`, `bg-blue-500/15`, etc.). Always use design system semantic tokens (`primary`, `secondary`, `muted`, `accent`, `destructive`, `border`, `foreground`, etc.). If styling a shadcn/Base UI component (like `Button`, `Badge`, `Alert`, `Card`), always use the standard component `variant` (e.g., `variant="secondary"`, `variant="destructive"`, `variant="outline"`).
 - **Loading States & Skeletons**: Render loading skeletons (`Skeleton`) only for dynamic data/values — never replace an entire component, card, form, or page with a skeleton. Static content (labels, headings, table headers, layouts, and controls) must always remain visible while data is loading.
@@ -123,7 +135,7 @@ Project rules and explicit user instructions take precedence over general skill 
 
 ## Testing Standards
 
-**Run the full `bun test` suite after the final edit and before completing any code change**, including refactors, configuration changes, and test-only changes. Focused runs are useful during development but do not replace the full run. Documentation-only edits are exempt from this test requirement.
+Apply the following standards when the user explicitly requests test work. Do not automatically add or run tests, open a browser, or capture screenshots. A request for focused tests does not imply a full suite run.
 
 ### Coverage and edge cases
 
@@ -145,9 +157,9 @@ Every test suite must cover relevant edge cases for each behavior it verifies. P
 
 ## Validation
 
-- **Run `bun test` before completing any code change.** Rerun the full suite if code changes after validation.
+- Run `bun test` only when the user requests the full suite. Keep focused tests and reruns within the requested scope.
 - Run `bun run check` and `bun run typecheck` before finishing. Scoped checks do not replace project checks. Run `bun run build` when changes affect compilation or bundling.
-- Run `bun run check:i18n` after catalog changes. Verify changed UI behavior in the browser and perform the visual checks above for UI changes.
+- Run `bun run check:i18n` after catalog changes. Perform browser and visual checks only when explicitly requested.
 - Run `graphify update .` when code files change.
 - Report each failed or blocked check, its cause if known, and what remains unverified. Fix regressions introduced by the change and rerun affected checks. Distinguish pre-existing failures from new ones. Never report incomplete validation as passed.
 - Avoid running whole-project auto-fixes that rewrite unrelated files.
@@ -166,7 +178,7 @@ This project enforces strict code quality and formatting standards using **oxlin
 - **Typecheck**: `bun run typecheck`
 - **Diagnose setup**: `bunx ultracite doctor`
 
-Always run `bun test` and `bun run check` before finishing or committing code.
+Run `bun run check` before finishing or committing code. Test execution requires an explicit user request.
 
 ---
 
@@ -200,6 +212,10 @@ Always run `bun test` and `bun run check` before finishing or committing code.
 
 ### Hooks & Handlers
 
+- **Hook ownership**: Place domain-specific React hooks in `src/modules/<domain>/hooks/`, even when several screens consume them. For example, import `useSettings` from `@/modules/settings/hooks/use-settings`. Reserve `src/hooks/` for shared, domain-independent hooks.
+- Module hooks access domain data through the module’s public client. Keep repositories, services, and direct database queries out of hooks and components. Cross-module business operations must use public clients.
+
+- **TanStack Form subscriptions**: Never use the deprecated `useStore` hook. Import `useSelector` from `@tanstack/react-form` and subscribe to the specific state needed, for example `useSelector(form.store, (state) => state.isSubmitting)`.
 - **Top-level hooks only** (`useHookAtTopLevel`): Never call hooks conditionally or within loops.
 - **Exhaustive dependencies** (`useExhaustiveDependencies`): Correctly declare all dependencies in dependency arrays (`useMemo`, `useCallback`, `useEffect`).
 - **Wrap event handlers in `useCallback`**:
@@ -257,13 +273,13 @@ Always run `bun test` and `bun run check` before finishing or committing code.
 5. [ ] Iterables use unique IDs for `key` (never array indices).
 6. [ ] Buttons have explicit `type` attributes.
 7. [ ] Run `bunx ultracite fix <modified-files>` to auto-format and fix lint issues.
-8. [ ] Cover each changed behavior and its edge cases. Add a regression test for every reproducible bug fix.
-9. [ ] **Run the full `bun test` suite after the final code edit. Mandatory for all code changes.**
+8. [ ] When writing requested tests, cover relevant edge cases and regressions.
+9. [ ] Run only explicitly requested tests.
 10. [ ] Run `bun run check` and `bun run typecheck`.
 11. [ ] Run `bun run build` for compilation or bundling changes and `bun run check:i18n` for catalog changes.
-12. [ ] Verify UI changes in the browser, including the responsive, theme, and language checks in Testing Standards.
+12. [ ] Perform only explicitly requested browser and visual checks.
 13. [ ] Run `graphify update .` if code files were modified.
-14. [ ] Report test results and any failed, blocked, or unverified checks.
+14. [ ] Report requested test results and any failed or blocked checks.
 
 ## Translation rules
 
@@ -276,4 +292,4 @@ Always run `bun test` and `bun run check` before finishing or committing code.
 - Use `useTranslation()` at render time in React. Store stable IDs or translation keys in data, never translated labels. Keep user-entered content and business records out of the catalogs.
 - Translate full messages with matching named `{{placeholders}}` and markup in both languages. Keep quantities, currency and business data independent of language.
 - Never fill a missing translation by copying English. Review identical values for legitimate shared terms or names and check Indonesian meaning in context.
-- Run `bun run check:i18n` after catalog changes and verify both languages in the browser.
+- Run `bun run check:i18n` after catalog changes. Verify both languages in the browser only when explicitly requested.

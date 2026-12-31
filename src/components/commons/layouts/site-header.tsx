@@ -3,6 +3,7 @@ import {
   ShoppingCart02FreeIcons,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { useMatch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -10,11 +11,18 @@ import { ThemeToggle } from "../themes/theme-provider";
 
 export function SiteHeader() {
   const { t } = useTranslation();
+  const profile = useMatch({ from: "/app/profile", shouldThrow: false });
+  const titleKey =
+    useMatch({
+      from: "/app/$section",
+      shouldThrow: false,
+      select: (match) => match.loaderData,
+    }) ?? (profile ? "layouts.sidebar.profile" : "layouts.sidebar.dashboard");
   return (
     <header className="flex shrink-0 items-center justify-between px-3 py-2 md:px-6">
       <div className="flex min-w-0 items-center gap-2">
         <SidebarTrigger className="md:hidden [@media(max-width:600px)]:hidden" />
-        <span className="truncate">{t("layouts.siteHeader.pageTitle")}</span>
+        <span className="truncate">{t(titleKey)}</span>
       </div>
       <div className="flex items-center gap-1">
         <ThemeToggle />

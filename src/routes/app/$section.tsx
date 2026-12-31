@@ -1,11 +1,8 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { navigationGroups, profileItem } from "@/lib/app-navigation";
+import { navigationGroups } from "@/lib/app-navigation";
 
-const sections = [
-  ...navigationGroups.flatMap((group) => [...group.items]),
-  profileItem,
-];
+const sections = navigationGroups.flatMap((group) => [...group.items]);
 
 function SectionPage() {
   const { t } = useTranslation();

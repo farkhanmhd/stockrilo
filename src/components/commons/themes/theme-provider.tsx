@@ -15,6 +15,7 @@ interface ThemeProviderProps {
 }
 
 interface ThemeProviderState {
+  /** Persists the selected theme before applying it. A storage error leaves the current theme unchanged. */
   setTheme: (theme: Theme) => void;
   theme: Theme;
 }

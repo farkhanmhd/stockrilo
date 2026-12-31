@@ -9,6 +9,7 @@ import {
 import { cn } from "@/lib/utils";
 
 interface ChoiceState {
+  /** Receives the selected option's stored value when the user activates a choice. */
   onSelect: (value: string) => void;
   value: string | undefined;
 }

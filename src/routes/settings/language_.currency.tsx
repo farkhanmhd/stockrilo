@@ -6,9 +6,8 @@ import { SettingsChoice } from "@/components/commons/settings/settings-choice";
 import { SettingsDetailHeader } from "@/components/commons/settings/settings-detail-header";
 import { SettingsDetailContent } from "@/components/commons/settings/settings-page";
 import { Input } from "@/components/ui/input";
-
-import { useSettings } from "@/hooks/use-settings";
 import { currencyOptions, filterCurrencyOptions } from "@/lib/localization";
+import { useSettings } from "@/modules/settings/hooks/use-settings";
 
 function CurrencySettingsPage() {
   const { t, i18n } = useTranslation();

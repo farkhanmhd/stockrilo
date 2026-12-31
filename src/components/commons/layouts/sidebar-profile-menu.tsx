@@ -7,6 +7,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useLogout, useSessionName } from "@/components/auth/session";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,10 +26,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SidebarMenuButton, useSidebar } from "@/components/ui/sidebar";
-import { profileItem } from "@/lib/app-navigation";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function SidebarProfileMenu() {
   const { t } = useTranslation();
+  const name = useSessionName();
+  const label = name ?? t("layouts.sidebar.profile");
   const { setOpenMobile } = useSidebar();
   const [logoutOpen, setLogoutOpen] = useState(false);
 
@@ -36,13 +39,20 @@ export function SidebarProfileMenu() {
     setOpenMobile(false);
   }, [setOpenMobile]);
 
+  const logout = useLogout();
+  const [failed, setFailed] = useState(false);
   const openLogoutDialog = useCallback(() => {
+    setFailed(false);
     setLogoutOpen(true);
   }, []);
 
-  const closeLogoutDialog = useCallback(() => {
-    setLogoutOpen(false);
-  }, []);
+  const confirmLogout = useCallback(async () => {
+    try {
+      await logout();
+    } catch {
+      setFailed(true);
+    }
+  }, [logout]);
 
   return (
     <>
@@ -50,10 +60,9 @@ export function SidebarProfileMenu() {
         <DropdownMenuTrigger
           render={
             <SidebarMenuButton
-              aria-label={t(profileItem.labelKey)}
-              className="aria-[current=page]:bg-sidebar-accent h-10 gap-2.5 rounded-lg px-2 font-medium group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!"
-              size="sm"
-              tooltip={t(profileItem.labelKey)}
+              aria-label={label}
+              className="aria-[current=page]:bg-sidebar-accent gap-2.5 rounded-lg px-2 font-normal group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!"
+              tooltip={label}
             />
           }
         >
@@ -66,16 +75,22 @@ export function SidebarProfileMenu() {
               />
             </AvatarFallback>
           </Avatar>
-          <span className="group-data-[collapsible=icon]:hidden">
-            {t(profileItem.labelKey)}
-          </span>
+          {name === undefined ? (
+            <Skeleton className="h-4 w-24 group-data-[collapsible=icon]:hidden" />
+          ) : (
+            <span className="min-w-0 truncate group-data-[collapsible=icon]:hidden">
+              {label}
+            </span>
+          )}
         </DropdownMenuTrigger>
-        <DropdownMenuContent side="top" sideOffset={8}>
+        <DropdownMenuContent
+          className="*:font-normal"
+          side="top"
+          sideOffset={8}
+        >
           <DropdownMenuItem
             onClick={closeMobile}
-            render={
-              <Link params={{ section: profileItem.slug }} to="/app/$section" />
-            }
+            render={<Link to="/app/profile" />}
           >
             <HugeiconsIcon aria-hidden="true" icon={UserIcon} />
             {t("layouts.sidebar.profile")}
@@ -104,12 +119,14 @@ export function SidebarProfileMenu() {
               {t("layouts.sidebar.logoutDescription")}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {failed ? (
+            <p className="text-destructive text-sm" role="alert">
+              {t("layouts.sidebar.logoutError")}
+            </p>
+          ) : null}
           <AlertDialogFooter>
             <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={closeLogoutDialog}
-              variant="destructive"
-            >
+            <AlertDialogAction onClick={confirmLogout} variant="destructive">
               {t("layouts.sidebar.logout")}
             </AlertDialogAction>
           </AlertDialogFooter>

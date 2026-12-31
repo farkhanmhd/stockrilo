@@ -1,3 +1,9 @@
+import type { TransactionRunner } from "@/db/database";
+import type {
+  SettingsClientContract,
+  UpdateBusinessSettings,
+} from "@/modules/settings/settings.client";
+import { updateBusinessSettingsSchema } from "@/modules/settings/settings.client";
 import { hashCredential, verifyCredential } from "./credentials";
 import type {
   CreateInitialOwnerResult,
@@ -8,6 +14,7 @@ import type {
   UserRecord,
 } from "./users.model";
 import {
+  nextUpdatedAt,
   ownerSchema,
   publicUser,
   updateIdentitySchema,
@@ -16,29 +23,50 @@ import {
 import type { UsersRepositoryContract } from "./users.repository";
 
 export interface UsersServiceContract {
+  /** Creates the first owner and optional settings atomically. Only success returns a recovery code. */
   CreateInitialOwner: (
-    input: InitialOwner
+    input: InitialOwner,
+    settings?: UpdateBusinessSettings
   ) => Promise<CreateInitialOwnerResult>;
+  /** Validates and normalizes the username, then returns the public account or undefined. */
   FindByUsername: (username: string) => Promise<User | undefined>;
+  /** Returns the public account by ID or undefined if missing. */
   Get: (id: string) => Promise<User | undefined>;
+  /** Returns whether setup has an existing account to preserve. */
+  HasUsers: () => Promise<boolean>;
+  /** Applies validated identity changes atomically and returns undefined for a missing account. */
   UpdateIdentity: (
     id: string,
     input: UpdateIdentity
   ) => Promise<User | undefined>;
+  /** Checks one stored credential without opening a session. Missing credentials return false. */
   Verify: (id: string, kind: CredentialKind, value: string) => Promise<boolean>;
 }
 
 export class UsersService implements UsersServiceContract {
+  private readonly transactions: TransactionRunner;
   private readonly repository: UsersRepositoryContract;
-  constructor(repository: UsersRepositoryContract) {
+  private readonly settingsClient: SettingsClientContract;
+  HasUsers() {
+    return this.repository.HasUsers();
+  }
+  constructor(
+    repository: UsersRepositoryContract,
+    settingsClient: SettingsClientContract,
+    transactions: TransactionRunner
+  ) {
+    this.settingsClient = settingsClient;
+    this.transactions = transactions;
     this.repository = repository;
   }
 
   async CreateInitialOwner(
-    input: InitialOwner
+    input: InitialOwner,
+    settings?: UpdateBusinessSettings
   ): Promise<CreateInitialOwnerResult> {
     const parsed = ownerSchema.safeParse(input);
-    if (!parsed.success) {
+    const patch = updateBusinessSettingsSchema.optional().safeParse(settings);
+    if (!(parsed.success && patch.success)) {
       return { status: "invalidInput" };
     }
     const { fullName, username, password, pin } = parsed.data;
@@ -65,7 +93,24 @@ export class UsersService implements UsersServiceContract {
     };
     const user = publicUser(owner);
     try {
-      if (!(await this.repository.InsertInitialOwner(owner))) {
+      const created = await this.transactions.transaction(
+        "rw",
+        ["users", "settings"],
+        async () => {
+          if (await this.repository.HasUsers()) {
+            return false;
+          }
+          await this.repository.Insert(owner);
+          if (
+            patch.data &&
+            !(await this.settingsClient.UpdateSettings(patch.data))
+          ) {
+            throw new Error("Settings write failed");
+          }
+          return true;
+        }
+      );
+      if (!created) {
         return { status: "alreadyInitialized" };
       }
     } catch {
@@ -87,10 +132,22 @@ export class UsersService implements UsersServiceContract {
   }
 
   async UpdateIdentity(id: string, input: UpdateIdentity) {
-    return await this.repository.UpdateIdentity(
-      id,
-      updateIdentitySchema.parse(input)
-    );
+    const changes = updateIdentitySchema.parse(input);
+    return await this.transactions.transaction("rw", "users", async () => {
+      const record = await this.repository.Get(id);
+      if (!record) {
+        return;
+      }
+      const updated = {
+        ...record,
+        fullName: changes.fullName ?? record.fullName,
+        username: changes.username ?? record.username,
+        updatedAt: nextUpdatedAt(record),
+      };
+      const user = publicUser(updated);
+      await this.repository.Save(updated);
+      return user;
+    });
   }
 
   async Verify(id: string, kind: CredentialKind, value: string) {
