@@ -62,25 +62,6 @@ function disableTransitionsTemporarily() {
   };
 }
 
-function isEditableTarget(target: EventTarget | null) {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-
-  if (target.isContentEditable) {
-    return true;
-  }
-
-  const editableParent = target.closest(
-    "input, textarea, select, [contenteditable='true']"
-  );
-  if (editableParent) {
-    return true;
-  }
-
-  return false;
-}
-
 export function ThemeProvider({
   children,
   defaultTheme = "system",
@@ -89,12 +70,15 @@ export function ThemeProvider({
   ...props
 }: ThemeProviderProps) {
   const [theme, setThemeState] = React.useState<Theme>(() => {
-    const storedTheme = localStorage.getItem(storageKey);
-    if (isTheme(storedTheme)) {
-      return storedTheme;
+    if (typeof window === "undefined") {
+      return defaultTheme;
     }
-
-    return defaultTheme;
+    try {
+      const storedTheme = window.localStorage.getItem(storageKey);
+      return isTheme(storedTheme) ? storedTheme : defaultTheme;
+    } catch {
+      return defaultTheme;
+    }
   });
 
   const setTheme = React.useCallback(
@@ -142,42 +126,6 @@ export function ThemeProvider({
       mediaQuery.removeEventListener("change", handleChange);
     };
   }, [theme, applyTheme]);
-
-  React.useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.repeat) {
-        return;
-      }
-
-      if (event.metaKey || event.ctrlKey || event.altKey) {
-        return;
-      }
-
-      if (isEditableTarget(event.target)) {
-        return;
-      }
-
-      if (event.key.toLowerCase() !== "d") {
-        return;
-      }
-
-      setThemeState((currentTheme) => {
-        const resolvedTheme =
-          currentTheme === "system" ? getSystemTheme() : currentTheme;
-        const nextTheme: ResolvedTheme =
-          resolvedTheme === "dark" ? "light" : "dark";
-
-        localStorage.setItem(storageKey, nextTheme);
-        return nextTheme;
-      });
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [storageKey]);
 
   React.useEffect(() => {
     const handleStorageChange = (event: StorageEvent) => {
@@ -239,10 +187,24 @@ export function ThemeToggle() {
     );
   }, [setTheme]);
 
+  const handleKeyDown = React.useCallback(
+    (event: React.KeyboardEvent<HTMLButtonElement>) => {
+      if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+      if (event.key.toLowerCase() === "d") {
+        toggle();
+      }
+    },
+    [toggle]
+  );
+
   return (
     <Button
+      aria-keyshortcuts="D"
       className="size-11 rounded-[12px] [&_svg]:size-4.5"
       onClick={toggle}
+      onKeyDown={handleKeyDown}
       size="icon-lg"
       type="button"
       variant="ghost"

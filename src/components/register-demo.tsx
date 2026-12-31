@@ -16,8 +16,9 @@ import {
   m,
   useReducedMotion,
 } from "framer-motion";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useDemoCurrency } from "@/components/landing/use-demo-currency";
 import { Button } from "@/components/ui/button";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 
@@ -57,16 +58,16 @@ const Product = ({
   }, [onChange, id, quantity]);
 
   return (
-    <li className="flex items-center gap-2 py-3 sm:gap-4">
+    <li className="flex items-center gap-1.5 py-3 sm:gap-3 lg:gap-4">
       <HugeiconsIcon
         aria-hidden="true"
-        className="text-primary hidden shrink-0 sm:block"
+        className="text-primary hidden shrink-0 sm:max-md:block lg:block"
         icon={icon}
         size={32}
       />
-      <div className="flex-1">
+      <div className="min-w-0 flex-1 wrap-anywhere">
         <h3 className="font-semibold">{name}</h3>
-        <p className="text-muted-foreground">{formattedPrice}</p>
+        <p className="text-muted-foreground text-sm">{formattedPrice}</p>
       </div>
       <Button
         aria-label={t("components.registerDemo.remove", { name })}
@@ -75,7 +76,7 @@ const Product = ({
         onClick={remove}
         size="icon-lg"
         type="button"
-        variant="outline"
+        variant="secondary"
       >
         <HugeiconsIcon aria-hidden="true" icon={MinusSignIcon} />
       </Button>
@@ -97,16 +98,8 @@ const Product = ({
 
 export const RegisterDemo = () => {
   const notify = useActionFeedback();
-  const { t, i18n } = useTranslation();
-  const rupiah = useMemo(
-    () =>
-      new Intl.NumberFormat(i18n.language, {
-        style: "currency",
-        currency: "IDR",
-        maximumFractionDigits: 0,
-      }),
-    [i18n.language]
-  );
+  const { t } = useTranslation();
+  const rupiah = useDemoCurrency();
   const [cart, setCart] = useState<Record<string, number>>({});
   const [paid, setPaid] = useState(false);
   const reduceMotion = useReducedMotion() ?? true;
@@ -134,14 +127,14 @@ export const RegisterDemo = () => {
 
   return (
     <section
-      className="container mx-auto grid items-center gap-8 px-5 py-16 tabular-nums sm:px-12 md:grid-cols-2 md:py-24 lg:gap-24"
+      className="bg-card text-card-foreground shadow-foreground/10 grid overflow-clip rounded-[20px] border tabular-nums shadow-xl md:grid-cols-[1.2fr_1fr] md:rounded-[32px]"
       id="demo"
     >
-      <div>
-        <h2 className="text-3xl leading-tight font-bold tracking-tight sm:text-4xl lg:text-5xl">
+      <div className="min-w-0 p-4 sm:p-6 lg:p-10 xl:p-12">
+        <h2 className="text-2xl font-semibold tracking-tight lg:text-3xl">
           {t("components.registerDemo.title")}
         </h2>
-        <p className="text-muted-foreground mt-4 max-w-[48ch]">
+        <p className="text-foreground/75 mt-2 max-w-[48ch] text-pretty">
           {t("components.registerDemo.description")}
         </p>
         <ul className="mt-6 divide-y">
@@ -157,8 +150,8 @@ export const RegisterDemo = () => {
           ))}
         </ul>
       </div>
-      <div className="bg-accent rounded-3xl p-4 sm:p-8 md:p-5 lg:p-12">
-        <div className="bg-card text-card-foreground mx-auto flex min-h-88 max-w-sm flex-col gap-5 rounded-xl border p-5 shadow-md sm:p-8 md:p-5 lg:p-8 dark:shadow-none">
+      <div className="bg-muted flex min-w-0 p-4 sm:p-6 lg:p-10 xl:p-12">
+        <div className="bg-card text-card-foreground mx-auto flex min-h-80 w-full min-w-0 flex-col gap-5 rounded-xl p-4 shadow-sm sm:p-6 md:p-4 lg:p-7">
           <div className="flex items-center gap-3 border-b border-dashed pb-4">
             <HugeiconsIcon
               aria-hidden="true"
@@ -182,7 +175,7 @@ export const RegisterDemo = () => {
                 {items.map(({ id, price }) => (
                   <m.li
                     animate={{ opacity: 1, transform: "translateY(0)" }}
-                    className="flex justify-between gap-3"
+                    className="flex flex-wrap justify-between gap-x-3 gap-y-1"
                     exit={{ opacity: 0 }}
                     initial={{ opacity: 0, transform: "translateY(-6px)" }}
                     key={id}
@@ -205,6 +198,7 @@ export const RegisterDemo = () => {
           </LazyMotion>
           <p
             aria-atomic="true"
+            aria-live="polite"
             className="flex justify-between gap-2 border-t border-dashed pt-4 font-bold"
           >
             <span>{t("common.total")}</span>

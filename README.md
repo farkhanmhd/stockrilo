@@ -29,6 +29,14 @@ Open the URL printed by Vite. No backend or API key is required for the demo or 
 
 Business settings are stored in IndexedDB through Dexie. Language and theme preferences use local storage. These settings stay in the current browser profile. Clearing site data removes them.
 
+## Deploy the public pages
+
+Set `VITE_SITE_URL` to the production origin, including the protocol and excluding paths, queries and fragments. Run `bun run build` and publish `dist/`. The build generates English HTML at `/` and Indonesian HTML at `/id/`. Both pages use the café illustration for social previews. Without an origin, local builds omit the sitemap and absolute URLs from the static metadata.
+
+Serve the two public HTML files and static assets directly. The URL determines the language of the landing page, including on back and forward navigation. The app uses the saved language preference.
+
+Rewrite requests for `/login`, `/forgot-password`, `/setup`, `/app`, `/settings` and their subpaths to `/app.html` without changing the browser URL. This shell carries `noindex` before React starts. Keep missing assets and unknown paths as HTTP 404 responses.
+
 ## Development
 
 The app uses React 19, TypeScript, Vite, TanStack Router, Tailwind CSS 4, and shadcn components built on Base UI.
@@ -45,3 +53,7 @@ The app uses React 19, TypeScript, Vite, TanStack Router, Tailwind CSS 4, and sh
 Edit routes under `src/routes/`. The Vite router plugin regenerates `src/routeTree.gen.ts` during development. Commit route tree changes with their routes so TypeScript can resolve them on a fresh checkout.
 
 Shared settings controls live in `src/components/commons/settings/`. Business settings are managed in `src/modules/settings/`. Update both `src/i18n/locales/en.json` and `src/i18n/locales/id.json` when changing interface text.
+
+### Landing regression checks
+
+Run `bun test scripts/landing-metadata.test.tsx` for metadata coverage. For hydration and storage checks, run `bun run build`, open `http://localhost:5173` in Playwright CLI with Vite running, then run `bun scripts/landing-browser.js [session-name]`. The script serves the local build inside an isolated browser context.
