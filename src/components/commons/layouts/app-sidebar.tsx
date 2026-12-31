@@ -99,7 +99,7 @@ export function AppSidebar() {
           </nav>
         </SidebarContent>
       </ScrollArea>
-      <SidebarFooter className="mt-auto h-12 shrink-0 justify-center p-2">
+      <SidebarFooter className="mt-auto shrink-0 justify-center p-2">
         <SidebarProfileMenu />
       </SidebarFooter>
       <SidebarRail />

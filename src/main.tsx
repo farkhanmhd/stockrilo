@@ -6,6 +6,13 @@ import "./index.css";
 
 import { App } from "./app-root";
 
+// Discard pre-v3 sessions without importing them into IndexedDB.
+try {
+  localStorage.removeItem("stockrilo-session-v1");
+} catch {
+  // Legacy storage may be blocked. Only Dexie sessions are accepted.
+}
+
 const root = document.querySelector("#root");
 
 if (!root) {

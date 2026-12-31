@@ -1,6 +1,7 @@
 {
   "common": {
     "brand": "Stockrilo",
+    "copyright": "© {{year}} {{brand}}. Hak cipta dilindungi.",
     "close": "Tutup",
     "cancel": "Batal",
     "total": "Total",
@@ -19,7 +20,7 @@
       "mobileDescription": "Menampilkan bilah samping di perangkat seluler.",
       "main": "Utama",
       "sell": "Penjualan",
-      "dashboard": "Dasbor",
+      "dashboard": "Dashboard",
       "pointOfSale": "Kasir",
       "transactions": "Transaksi",
       "catalog": "Katalog",
@@ -38,7 +39,8 @@
       "profile": "Profil",
       "logout": "Keluar",
       "logoutTitle": "Keluar dari Stockrilo?",
-      "logoutDescription": "Anda perlu masuk kembali untuk mengakses kasir Anda."
+      "logoutDescription": "Anda perlu masuk kembali untuk mengakses kasir Anda.",
+      "logoutError": "Gagal keluar. Silakan coba lagi."
     },
     "mobileDock": {
       "home": "Beranda",
@@ -46,7 +48,6 @@
       "sales": "Penjualan"
     },
     "siteHeader": {
-      "pageTitle": "Judul halaman",
       "cart": "Keranjang",
       "lock": "Kunci"
     },
@@ -61,6 +62,43 @@
     }
   },
   "pages": {
+    "profile": {
+      "account": {
+        "save": "Simpan perubahan",
+        "discardTitle": "Buang perubahan yang belum disimpan?",
+        "discardNote": "Perubahan profil Anda akan hilang.",
+        "discard": "Buang perubahan",
+        "title": "Akun"
+      },
+      "password": {
+        "title": "Kata sandi",
+        "action": "Ubah kata sandi",
+        "description": "Masukkan kata sandi saat ini dan pilih kata sandi baru.",
+        "currentPassword": "Kata sandi saat ini",
+        "newPassword": "Kata sandi baru",
+        "approval": {
+          "title": "Konfirmasi perubahan kata sandi",
+          "description": "Masukkan PIN Anda untuk melanjutkan.",
+          "confirm": "Konfirmasi"
+        }
+      },
+      "pin": {
+        "title": "PIN",
+        "action": "Ubah PIN",
+        "current": "Masukkan PIN Anda saat ini.",
+        "new": "Masukkan PIN baru yang terdiri dari empat digit.",
+        "confirm": "Konfirmasi PIN baru Anda.",
+        "update": "Perbarui PIN"
+      },
+      "validation": {
+        "duplicateUsername": "Nama pengguna ini sudah digunakan."
+      },
+      "errors": {
+        "incorrectPassword": "Kata sandi saat ini salah.",
+        "stale": "Akun Anda telah berubah. Batalkan dan coba lagi.",
+        "storageError": "Akun Anda tidak dapat diakses. Silakan coba lagi."
+      }
+    },
     "settings": {
       "appearance": {
         "theme": "Tema",
@@ -79,7 +117,7 @@
       "tax": {
         "enable": "Aktifkan pajak",
         "name": "Nama pajak",
-        "rate": "Persentase pajak",
+        "rate": "Persentase Pajak (%)",
         "mode": "Mode harga",
         "inclusive": "Harga termasuk pajak",
         "exclusive": "Tambah pajak saat bayar",
@@ -220,6 +258,66 @@
           "answer": "Pilih Mulai di peramban dan perangkat yang sama. Stockrilo akan membuka kembali kasir atau meminta Anda masuk. Ekspor cadangan sebelum menghapus data peramban."
         }
       }
+    },
+    "setup": {
+      "title": "Siapkan kasir Anda",
+      "intro": "Buat akun pemilik, lalu atur informasi pada struk dan cara menghitung pajak.",
+      "owner": "Buat akun pemilik",
+      "pin": "Atur PIN Anda",
+      "localization": "Pilih mata uang dan bahasa",
+      "business": "Masukkan informasi usaha",
+      "taxHeading": "Atur pajak penjualan",
+      "summary": "Ringkasan pengaturan",
+      "ownerAccount": "Akun pemilik",
+      "tax": "Pajak",
+      "progress": "Langkah {{step}} dari {{total}}",
+      "fullName": "Nama lengkap",
+      "password": "Kata sandi (minimal 8 karakter)",
+      "confirm": "Konfirmasi kata sandi",
+      "choosePin": "Buat PIN empat digit",
+      "confirmPin": "Konfirmasi PIN Anda",
+      "charge": "Kenakan pajak",
+      "noTax": "Tanpa pajak",
+      "back": "Kembali",
+      "finish": "Selesaikan penyiapan",
+      "saveCode": "Simpan kode pemulihan Anda",
+      "codeNote": "Simpan kode ini di tempat aman untuk mengatur ulang kata sandi secara luring. Kode hanya ditampilkan sekali.",
+      "missingName": "Masukkan nama lengkap Anda.",
+      "invalidUsername": "Gunakan huruf A–Z, angka, titik, garis bawah, atau tanda hubung.",
+      "shortPassword": "Masukkan minimal 8 karakter tanpa menghitung spasi di awal dan akhir.",
+      "passwordMismatch": "Kata sandi tidak cocok.",
+      "pinMismatch": "PIN tidak cocok. Buat ulang PIN Anda.",
+      "missingBusiness": "Masukkan nama usaha.",
+      "invalidRate": "Masukkan persentase dari 0 hingga 100 dengan maksimal dua angka desimal.",
+      "invalidInput": "Periksa data penyiapan dan coba lagi.",
+      "storageError": "Data lokal tidak dapat diakses. Silakan coba lagi.",
+      "retry": "Coba lagi"
+    },
+    "forgotPassword": {
+      "verify": "Verifikasi kode pemulihan",
+      "verifying": "Memverifikasi kode…",
+      "account": "Buat kata sandi baru untuk {{username}}.",
+      "title": "Atur ulang kata sandi",
+      "description": "Gunakan peramban yang sama dengan yang Anda gunakan untuk kasir ini. Masukkan kode pemulihan yang disimpan saat penyiapan atau pengaturan ulang kata sandi terakhir.",
+      "codeRequired": "Masukkan kode pemulihan Anda.",
+      "newPassword": "Kata sandi baru (minimal 8 karakter)",
+      "invalid": "Nama pengguna atau kode pemulihan salah.",
+      "unavailable": "Kata sandi gagal diatur ulang. Silakan coba lagi.",
+      "submit": "Atur ulang kata sandi",
+      "saving": "Mengatur ulang kata sandi…",
+      "back": "Kembali ke halaman masuk",
+      "success": "Kata sandi berhasil diatur ulang",
+      "saveCode": "Simpan kode pemulihan baru di tempat yang aman. Kode ini menggantikan kode sebelumnya dan hanya ditampilkan sekali."
+    },
+    "login": {
+      "title": "Masuk ke kasir Anda",
+      "forgotPassword": "Lupa kata sandi?",
+      "submit": "Masuk",
+      "invalid": "Nama pengguna atau kata sandi salah.",
+      "unavailable": "Akun tidak dapat diakses. Silakan coba lagi.",
+      "usernameRequired": "Masukkan nama pengguna Anda.",
+      "passwordRequired": "Masukkan kata sandi Anda.",
+      "invalidUsername": "Gunakan huruf A–Z, angka, titik, garis bawah, atau tanda hubung."
     }
   },
   "components": {
@@ -254,6 +352,7 @@
     "auth": {
       "password": "Kata sandi",
       "recoveryCode": "Kode pemulihan",
+      "codeSaved": "Saya sudah menyimpan kode pemulihan.",
       "showPassword": "Tampilkan kata sandi",
       "hidePassword": "Sembunyikan kata sandi",
       "showRecoveryCode": "Tampilkan kode pemulihan",
@@ -264,7 +363,8 @@
       "backspace": "Hapus digit terakhir",
       "continue": "Lanjutkan",
       "incorrect": "PIN salah. Coba lagi.",
-      "unavailable": "PIN tidak dapat diperiksa. Coba lagi."
+      "unavailable": "PIN tidak dapat diperiksa. Coba lagi.",
+      "username": "Nama pengguna"
     }
   }
 }

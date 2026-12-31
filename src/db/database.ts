@@ -1,8 +1,10 @@
 import type { DexieOptions, EntityTable } from "dexie";
 import Dexie from "dexie";
+import type { Session } from "@/modules/auth/auth.client";
 import type { BusinessSettings } from "@/modules/settings/settings.client";
 
 export class StockriloDatabase extends Dexie {
+  sessions!: EntityTable<Session, "id">;
   settings!: EntityTable<BusinessSettings, "id">;
   constructor(name = "stockrilo", options?: DexieOptions) {
     super(name, options);
@@ -11,7 +13,10 @@ export class StockriloDatabase extends Dexie {
       settings: "id",
     });
     this.version(2).stores({ users: "id, &username" });
+    this.version(3).stores({ sessions: "id" });
   }
 }
+
+export type TransactionRunner = Pick<StockriloDatabase, "transaction">;
 
 export const db = new StockriloDatabase();

@@ -20,6 +20,7 @@ import {
 interface DropdownState {
   id: string;
   label: string;
+  /** Receives the newly selected radio option's value so the caller can update the setting. */
   onValueChange: (value: string) => void;
   value: string | undefined;
 }

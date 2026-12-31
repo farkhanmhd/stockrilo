@@ -13,6 +13,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { domAnimation, LazyMotion, m, useReducedMotion } from "framer-motion";
 import { useCallback } from "react";
 import { Trans, useTranslation } from "react-i18next";
+import { Copyright } from "@/components/commons/copyright";
 import { ThemeToggle } from "@/components/commons/themes/theme-provider";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { RegisterDemo } from "@/components/register-demo";
@@ -31,7 +32,7 @@ const prepareRegister = () => {
 };
 
 const storageAvailable = prepareRegister();
-const registerUrl = storageAvailable ? "/app" : "#storage";
+const registerUrl = storageAvailable ? "/setup" : "#storage";
 
 const links = [
   { href: "#features", label: "pages.landing.header.links.features" },
@@ -222,7 +223,7 @@ const SetupLink = () => {
         size: "lg",
         className: "h-14 gap-2.5 px-6 text-base font-semibold max-sm:w-full",
       })}
-      to="/app"
+      to="/setup"
     >
       {t("pages.landing.setup")}
       <HugeiconsIcon
@@ -473,7 +474,7 @@ const LandingPage = () => {
                 </div>
                 <SetupLink />
               </div>
-              <div className="flex flex-col items-center justify-between gap-4 border-t pt-8 text-center sm:flex-row sm:gap-10 sm:text-start">
+              <div className="flex flex-col items-center justify-between gap-4 border-t py-8 text-center sm:flex-row sm:gap-10 sm:text-start">
                 <div className="max-w-lg">
                   <h2 className="text-xl font-semibold tracking-tight">
                     {t("pages.landing.footer.author")}
@@ -489,6 +490,7 @@ const LandingPage = () => {
                   {t("pages.landing.footer.github")}
                 </a>
               </div>
+              <Copyright />
             </div>
           </footer>
         </ScrollFade>

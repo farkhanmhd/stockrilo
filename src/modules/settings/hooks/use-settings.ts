@@ -4,12 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   BusinessSettings,
   UpdateBusinessSettings,
-} from "@/modules/settings/settings.client";
-import { settingsClient } from "@/modules/settings/settings.client";
+} from "../settings.client";
+import { settingsClient } from "../settings.client";
 
 const SAVE_DEBOUNCE_MS = 600;
 
 export interface UseSettingsResult {
+  /** Saves queued changes immediately and sets hasError if the update fails. */
   flushSave: () => Promise<void>;
   hasError: boolean;
   isLoading: boolean;
@@ -23,14 +24,21 @@ export interface UseSettingsResult {
       mode: "inclusive" | "exclusive" | undefined;
     };
     actions: {
+      /** Queues a change to whether the register charges tax. */
       changeEnabled: (enabled: boolean) => void;
+      /** Queues tax-inclusive pricing for "inclusive" and tax-exclusive pricing otherwise. */
       changeMode: (mode: string) => void;
+      /** Keeps the typed name visible and queues its trimmed value, defaulting to VAT when blank. */
       changeName: (event: ChangeEvent<HTMLInputElement>) => void;
+      /** Keeps the typed rate visible and queues the normalized percentage. */
       changeRate: (event: ChangeEvent<HTMLInputElement>) => void;
+      /** Clears the draft so the input displays the current tax name. */
       finishName: () => void;
+      /** Clears the draft so the input displays the normalized rate. */
       finishRate: () => void;
     };
   };
+  /** Applies the patch optimistically and merges it into the next debounced save. */
   updateSettings: (patch: UpdateBusinessSettings) => void;
 }
 

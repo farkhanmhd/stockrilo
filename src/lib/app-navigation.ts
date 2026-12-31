@@ -102,11 +102,6 @@ export const navigationGroups = [
   },
 ] as const;
 
-export const profileItem = {
-  labelKey: "layouts.sidebar.profile",
-  slug: "profile",
-} as const;
-
 export const mobileDestinations = navigationGroups.flatMap((group) =>
   group.items.flatMap((item) =>
     "dockLabel" in item

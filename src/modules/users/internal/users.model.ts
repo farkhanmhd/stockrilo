@@ -14,14 +14,18 @@ export const usernameSchema = z
   .trim()
   .regex(/^[A-Za-z0-9._-]+$/u)
   .toLowerCase();
-const identitySchema = z.object({
+export const identitySchema = z.object({
   fullName: z.string().trim().min(1),
   username: usernameSchema,
 });
 
+export const passwordSchema = z
+  .string()
+  .refine((value) => value.trim().length >= 8);
+export const pinSchema = z.string().regex(/^[0-9]{4}$/u);
 export const ownerSchema = identitySchema.extend({
-  password: z.string().refine((value) => value.trim().length >= 8),
-  pin: z.string().regex(/^[0-9]{4}$/u),
+  password: passwordSchema,
+  pin: pinSchema,
 });
 export const updateIdentitySchema = identitySchema
   .partial()
@@ -59,3 +63,44 @@ export type User = ReturnType<typeof publicUser>;
 export type CreateInitialOwnerResult =
   | { status: "created"; user: User; recoveryCode: string }
   | { status: "alreadyInitialized" | "invalidInput" | "storageError" };
+
+export type ResetPasswordResult =
+  | { status: "reset"; recoveryCode: string }
+  | { status: "invalid" | "invalidPassword" | "unavailable" };
+
+export type ProfileIdentity = z.infer<typeof identitySchema>;
+export type ProfileResult =
+  | { status: "ok"; version: string }
+  | {
+      status:
+        | "invalidInput"
+        | "unchanged"
+        | "duplicateUsername"
+        | "incorrectPassword"
+        | "incorrectPin"
+        | "stale"
+        | "storageError";
+    };
+
+export type ProfileOperation =
+  | { kind: "validate"; identity: ProfileIdentity }
+  | { kind: "verify"; credential: "password" | "pin"; value: string }
+  | {
+      kind: "identity";
+      version: string;
+      identity: ProfileIdentity;
+    }
+  | {
+      kind: "password";
+      version: string;
+      currentPassword: string;
+      newPassword: string;
+      pin: string;
+    }
+  | { kind: "pin"; version: string; currentPin: string; newPin: string };
+
+export function nextUpdatedAt(record: UserRecord) {
+  return new Date(
+    Math.max(Date.now(), Date.parse(record.updatedAt) + 1)
+  ).toISOString();
+}

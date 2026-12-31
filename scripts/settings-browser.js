@@ -16,6 +16,26 @@ async function verifySettings(page) {
     const more = main.getByRole("button", { name: "More", exact: true });
     const settings = main.getByRole("button", { name: "Toggle Sidebar" });
     const dialog = screen.getByRole("dialog");
+    await screen.goto(new URL("/", url).href);
+    await screen.evaluate(async () => {
+      const { usersClient } = await import(
+        "/src/modules/users/users.client.ts"
+      );
+      const { authClient } = await import("/src/modules/auth/auth.client.ts");
+      const owner = {
+        fullName: "Settings Owner",
+        username: "owner",
+        password: "Settings test password",
+        pin: "0000",
+      };
+      const created = await usersClient.CreateInitialOwner(owner);
+      if (
+        created.status !== "created" ||
+        !(await authClient.Login(owner.username, owner.password))
+      ) {
+        throw new Error("Could not sign in for Settings tests");
+      }
+    });
     await screen.goto(url.href);
     await more.click();
     await dialog.getByRole("link", { name: "Dashboard" }).waitFor();

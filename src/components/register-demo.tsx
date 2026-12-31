@@ -30,6 +30,7 @@ const menu = [
 
 interface ProductProps {
   formattedPrice: string;
+  /** Receives the product ID and the new total quantity after a quantity control is pressed. */
   onChange: (id: string, quantity: number) => void;
   paid: boolean;
   product: (typeof menu)[number];

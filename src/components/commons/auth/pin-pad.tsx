@@ -10,20 +10,23 @@ import {
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 
-type SubmitPin = (value: string) => Promise<boolean>;
-type RootProps = PropsWithChildren<
+type SubmitPin = (value: string) => Promise<boolean | string>;
+type Failure = "incorrect" | "unavailable" | { message: string };
+type RootProps = { initialError?: string } & PropsWithChildren<
   | { onComplete: SubmitPin; onSubmit?: never }
   | { onSubmit: SubmitPin; onComplete?: never }
 >;
-type Failure = "incorrect" | "unavailable";
 interface PadContext {
   actions: {
+    /** Handles digit and deletion keys on the keypad, ignoring repeated presses and modified shortcuts. */
     keyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
+    /** Adds a digit, clears the PIN with Delete, or removes the last digit with Backspace. Ignores input during verification. */
     press: (key: string) => void;
+    /** Submits a complete four-digit PIN once and clears the input when verification finishes. */
     submit: () => void;
   };
   meta: { pending: boolean; manual: boolean; labelId: string };
-  state: { length: number; failure?: Failure };
+  state: { length: number; error?: string };
 }
 const Context = createContext<PadContext | null>(null);
 function usePad() {
@@ -50,13 +53,22 @@ const keys = [
   "Backspace",
 ];
 
-function Root({ children, onComplete, onSubmit }: RootProps) {
+function Root({ children, onComplete, onSubmit, initialError }: RootProps) {
+  const { t } = useTranslation();
   const labelId = useId();
   const group = useRef<HTMLFieldSetElement>(null);
   const pin = useRef<string | null>("");
   const [length, setLength] = useState(0);
   const [pending, setPending] = useState(false);
-  const [failure, setFailure] = useState<Failure>();
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const [showInitialError, setShowInitialError] = useState(
+    Boolean(initialError)
+  );
+  const error =
+    typeof failure === "string"
+      ? t(`components.auth.${failure}`)
+      : (failure?.message ?? initialError);
+  const showError = Boolean(failure) || showInitialError;
 
   const submit = useCallback(async () => {
     if (pin.current?.length !== 4) {
@@ -68,8 +80,9 @@ function Root({ children, onComplete, onSubmit }: RootProps) {
     group.current?.querySelector("button")?.focus({ preventScroll: true });
     const verify = onComplete ?? onSubmit;
     try {
-      if (!(await verify(value))) {
-        setFailure("incorrect");
+      const result = await verify(value);
+      if (result !== true) {
+        setFailure(result ? { message: result } : "incorrect");
       }
     } catch {
       setFailure("unavailable");
@@ -94,7 +107,8 @@ function Root({ children, onComplete, onSubmit }: RootProps) {
       } else {
         return;
       }
-      setFailure(undefined);
+      setShowInitialError(false);
+      setFailure(null);
       setLength(pin.current.length);
       if (onComplete && pin.current.length === 4) {
         submit();
@@ -124,15 +138,17 @@ function Root({ children, onComplete, onSubmit }: RootProps) {
   return (
     <Context
       value={{
-        state: { length, failure },
+        state: { length, error: showError ? error : undefined },
         actions: { press, submit, keyDown },
         meta: { pending, manual: Boolean(onSubmit), labelId },
       }}
     >
       <fieldset
         aria-busy={pending}
+        aria-describedby={showError ? `${labelId}-error` : undefined}
+        aria-invalid={showError}
         aria-labelledby={labelId}
-        className="bg-card text-card-foreground w-full min-w-0 rounded-xl border p-4 text-center font-semibold"
+        className="w-full min-w-0 text-center font-semibold"
         ref={group}
       >
         {children}
@@ -172,7 +188,10 @@ function Indicators() {
   );
 }
 
-function PadKey({ value }: { value: string }) {
+interface KeysProps {
+  variant?: "secondary" | "outline";
+}
+function PadKey({ value, variant }: KeysProps & { value: string }) {
   const { t } = useTranslation();
   const { actions, meta } = usePad();
   const { press } = actions;
@@ -189,58 +208,68 @@ function PadKey({ value }: { value: string }) {
   return (
     <Button
       aria-label={label}
-      className="min-h-12 text-lg font-semibold"
+      className="size-14 rounded-full text-lg font-semibold"
       disabled={meta.pending}
       focusableWhenDisabled
       onClick={click}
       onKeyDown={actions.keyDown}
       type="button"
-      variant="ghost"
+      variant={variant}
     >
       {content}
     </Button>
   );
 }
-function Keys() {
+function Keys({ variant = "secondary" }: KeysProps) {
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="mx-auto grid max-w-64 grid-cols-3 justify-items-center gap-2">
       {keys.map((value) => (
-        <PadKey key={value} value={value} />
+        <PadKey key={value} value={value} variant={variant} />
       ))}
     </div>
   );
 }
-function Continue() {
+function useSubmit() {
   const { state, actions, meta } = usePad();
+  return {
+    manual: meta.manual,
+    pending: meta.pending,
+    button: {
+      disabled: state.length !== 4 || meta.pending,
+      onClick: actions.submit,
+      onKeyDown: actions.keyDown,
+    },
+  };
+}
+function Continue() {
+  const { manual, button } = useSubmit();
   const { t } = useTranslation();
-  if (!meta.manual) {
+  if (!manual) {
     return null;
   }
   return (
-    <Button
-      className="mt-4 w-full"
-      disabled={state.length !== 4 || meta.pending}
-      onClick={actions.submit}
-      onKeyDown={actions.keyDown}
-      type="button"
-    >
+    <Button className="mt-4 min-h-12 w-full" {...button} type="button">
       {t("components.auth.continue")}
     </Button>
   );
 }
 function PinError() {
-  const { state } = usePad();
-  const { t } = useTranslation();
-  if (!state.failure) {
+  const { state, meta } = usePad();
+  if (!state.error) {
     return null;
   }
   return (
-    <p className="text-destructive mt-2 text-sm" role="alert">
-      {t(`components.auth.${state.failure}`)}
+    <p
+      className="text-destructive mt-2 text-sm"
+      id={`${meta.labelId}-error`}
+      role="alert"
+    >
+      {state.error}
     </p>
   );
 }
 export const PinPad = {
+  useSubmit,
   Root,
   Legend,
   Indicators,

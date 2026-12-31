@@ -15,7 +15,7 @@ import {
 } from "@/components/commons/settings/settings-group";
 import { SettingsPage } from "@/components/commons/settings/settings-page";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useSettings } from "@/hooks/use-settings";
+import { useSettings } from "@/modules/settings/hooks/use-settings";
 
 function useGeneralForm() {
   const { settings, isLoading, updateSettings } = useSettings();

@@ -9,8 +9,8 @@ import {
 } from "@/components/commons/settings/settings-group";
 import { SettingsPage } from "@/components/commons/settings/settings-page";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useSettings } from "@/hooks/use-settings";
 import { currencyLabel } from "@/lib/localization";
+import { useSettings } from "@/modules/settings/hooks/use-settings";
 
 function LocalizationSettingsPage() {
   const { t, i18n } = useTranslation();

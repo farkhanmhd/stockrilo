@@ -1,16 +1,17 @@
 import type { StockriloDatabase } from "@/db/database";
-import type { UpdateIdentity, User, UserRecord } from "./users.model";
-
-import { publicUser } from "./users.model";
+import type { UserRecord } from "./users.model";
 
 export interface UsersRepositoryContract {
+  /** Looks up the exact username index key and returns undefined if absent. */
   FindByUsername: (username: string) => Promise<UserRecord | undefined>;
+  /** Reads the complete stored record by ID or returns undefined if missing. */
   Get: (id: string) => Promise<UserRecord | undefined>;
-  InsertInitialOwner: (owner: UserRecord) => Promise<boolean>;
-  UpdateIdentity: (
-    id: string,
-    changes: UpdateIdentity
-  ) => Promise<User | undefined>;
+  /** Returns whether any account exists, including inactive accounts. */
+  HasUsers: () => Promise<boolean>;
+  /** Adds an owner and rejects duplicate IDs or usernames. */
+  Insert: (owner: UserRecord) => Promise<void>;
+  /** Replaces the full record by ID or inserts it if absent. */
+  Save: (record: UserRecord) => Promise<void>;
 }
 
 export class UsersRepository implements UsersRepositoryContract {
@@ -27,30 +28,13 @@ export class UsersRepository implements UsersRepositoryContract {
   FindByUsername(username: string) {
     return this.users.get({ username });
   }
-  async InsertInitialOwner(owner: UserRecord) {
-    return await this.database.transaction("rw", this.users, async () => {
-      if ((await this.users.count()) !== 0) {
-        return false;
-      }
-      await this.users.add(owner);
-      return true;
-    });
+  async HasUsers() {
+    return (await this.users.count()) > 0;
   }
-  async UpdateIdentity(id: string, changes: UpdateIdentity) {
-    return await this.database.transaction("rw", this.users, async () => {
-      const record = await this.Get(id);
-      if (!record) {
-        return;
-      }
-      const updated = {
-        ...record,
-        fullName: changes.fullName ?? record.fullName,
-        username: changes.username ?? record.username,
-        updatedAt: new Date().toISOString(),
-      };
-      const user = publicUser(updated);
-      await this.users.put(updated);
-      return user;
-    });
+  async Insert(owner: UserRecord) {
+    await this.users.add(owner);
+  }
+  async Save(record: UserRecord) {
+    await this.users.put(record);
   }
 }

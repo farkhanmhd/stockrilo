@@ -66,10 +66,9 @@ export function SettingsSidebar() {
     <Sidebar>
       <SidebarHeader className="h-12 shrink-0 justify-center px-2">
         <SidebarMenuButton
-          className="gap-2 rounded-lg font-medium"
+          className="gap-2 rounded-lg font-normal"
           onClick={closeMobile}
           render={<Link to="/app" />}
-          size="sm"
         >
           <HugeiconsIcon
             aria-hidden="true"
@@ -96,7 +95,6 @@ export function SettingsSidebar() {
                           to={to}
                         />
                       }
-                      size="sm"
                     >
                       <HugeiconsIcon
                         aria-hidden="true"
