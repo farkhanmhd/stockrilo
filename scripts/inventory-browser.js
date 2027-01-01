@@ -36,11 +36,64 @@ async function verifyInventory(page) {
     const tabs = screen
       .getByRole("tab")
       .and(screen.locator("[data-slot=tabs-trigger]"));
-    const grid = screen.locator("[data-slot=data-table-grid]");
+    const list = screen.getByRole("list", { name: "Stock levels" });
+    const rows = list.getByRole("listitem");
+    const add = screen.getByRole("button", { name: "Add inventory" });
+    const dialog = screen.getByRole("dialog");
+    const itemName = dialog.getByRole("textbox", { name: "Item name" });
+    const initial = dialog.getByRole("textbox", { name: "Initial stock" });
+    const minimum = dialog.getByRole("textbox", { name: "Minimum stock" });
+    const slotControl = dialog.getByRole("combobox", {
+      name: "Default BOM slot",
+    });
+    const save = dialog.getByRole("button", { name: "Add inventory" });
+    async function choose(control, label) {
+      await control.click();
+      await screen.getByRole("option", { name: label, exact: true }).click();
+    }
     await screen.goto(inventory);
     await screen.getByText("No ingredients or materials yet.").waitFor();
+    // Match the exact Vite module used by the UI, including its HMR timestamp.
+    const clientUrl = await screen.evaluate(
+      () =>
+        performance
+          .getEntriesByType("resource")
+          .find(
+            (entry) =>
+              new URL(entry.name).pathname ===
+              "/src/modules/inventory/inventory.client.ts"
+          )?.name
+    );
+    if (!clientUrl) {
+      throw new Error("Inventory client not loaded");
+    }
+    await add.press("Enter");
+    await itemName.fill("Cancelled");
+    await screen.keyboard.press("Escape");
+    await add.and(screen.locator(":focus")).waitFor();
+    await add.click();
+    if (await itemName.inputValue()) {
+      throw new Error("Cancelled draft retained");
+    }
+    await save.click();
+    await dialog.getByText("Enter an item name.").waitFor();
+    await itemName.fill("Cups");
+    await initial.fill("1.5");
+    await minimum.fill("-1");
+    await save.click();
+    const wholeError = dialog.getByText(
+      "Enter a whole number of zero or more."
+    );
+    await wholeError.nth(1).waitFor();
+    await initial.fill("0");
+    await minimum.fill("0");
+    await save.click();
+    await rows.filter({ hasText: "Cups" }).getByText("Out of stock").waitFor();
+    if ((await rows.count()) !== 1) {
+      throw new Error("Cancelled or invalid item saved");
+    }
     async function checkMessage(text) {
-      const message = grid.getByRole("status").filter({ hasText: text });
+      const message = screen.getByRole("status").filter({ hasText: text });
       await message.waitFor();
       if (
         !(await message.evaluate((element) => {
@@ -90,10 +143,8 @@ async function verifyInventory(page) {
       if (!(await link.isVisible())) {
         await screen.keyboard.press("Control+b");
       }
-      await screen.evaluate(async () => {
-        const { inventoryClient } = await import(
-          "/src/modules/inventory/inventory.client.ts"
-        );
+      await screen.evaluate(async (url) => {
+        const { inventoryClient } = await import(url);
         const read = inventoryClient.ListInventoryItems;
         inventoryClient.ListInventoryItems = () =>
           new Promise((resolve) => {
@@ -105,10 +156,10 @@ async function verifyInventory(page) {
         window.restoreInventoryRead = () => {
           inventoryClient.ListInventoryItems = read;
         };
-      });
+      }, clientUrl);
       await link.click();
-      await grid.getByRole("table", { name: "Stock levels" }).waitFor();
-      await grid.getByRole("columnheader", { name: "On hand" }).waitFor();
+      await list.waitFor();
+      await add.waitFor();
       await screen.locator("[data-slot=skeleton]").first().waitFor();
       await screen.getByPlaceholder("Search by name or category").waitFor();
       await screen.evaluate(() => window.failInventoryRead());
@@ -116,13 +167,17 @@ async function verifyInventory(page) {
       await retry.waitFor();
       await screen.evaluate(() => window.restoreInventoryRead());
       await retry.click();
-      const row = grid.getByRole("row").filter({ has: milk });
-      await row.getByRole("rowheader", { name: "Milk" }).waitFor();
+      const row = rows.filter({ has: milk });
       await row.getByText("0.5 L").waitFor();
-      await row.getByText("500 ml").waitFor();
+      await row.getByText("In stock").waitFor();
+      const rowText = await row.innerText();
+      if (
+        ["500 ml", "Minimum", "0.1 L"].some((text) => rowText.includes(text))
+      ) {
+        throw new Error("Stock list exposes conversion or minimum");
+      }
       await milk.waitFor();
-      const rows = grid.locator("tbody").getByRole("row");
-      if ((await rows.count()) !== 22) {
+      if ((await rows.count()) !== 23) {
         throw new Error("Expected every inventory item on one page");
       }
       const search = screen.getByPlaceholder("Search by name or category");
@@ -141,13 +196,13 @@ async function verifyInventory(page) {
       await tabs.first().press("ArrowRight");
       await tabs.nth(1).and(screen.locator(":focus")).waitFor();
       await screen.keyboard.press("Enter");
-      await grid.waitFor({ state: "hidden" });
+      await list.waitFor({ state: "hidden" });
       await tabs.nth(1).press("ArrowRight");
       await tabs.nth(2).and(screen.locator(":focus")).waitFor();
       await screen.keyboard.press("Enter");
       await screen.getByRole("tabpanel", { name: "BOM slots" }).waitFor();
       await tabs.first().click();
-      await grid.getByText("Cream", { exact: true }).waitFor();
+      await list.getByText("Cream", { exact: true }).waitFor();
       if (
         (await search.inputValue()) !== "dairy" ||
         (await status.innerText()) !== "Out of stock" ||
@@ -161,14 +216,14 @@ async function verifyInventory(page) {
         throw new Error("Unexpected clear filters button");
       }
       await search.fill("");
-      await grid.getByText("Cream", { exact: true }).waitFor();
+      await list.getByText("Cream", { exact: true }).waitFor();
       await milk.waitFor({ state: "hidden" });
       await status.click();
       await screen.getByRole("option", { name: "All statuses" }).click();
       await milk.waitFor();
       await screen.reload();
       await milk.waitFor();
-      const last = screen.getByRole("cell").last();
+      const last = rows.last();
       await last.scrollIntoViewIfNeeded();
       if (
         !(await last.evaluate((element) => {
@@ -181,7 +236,7 @@ async function verifyInventory(page) {
           );
         }))
       ) {
-        throw new Error("Last cell unreachable");
+        throw new Error("Last item unreachable");
       }
       await milk.waitFor();
       await screen.goBack();
@@ -189,6 +244,111 @@ async function verifyInventory(page) {
     }
     await workflow(1280);
     await workflow(375);
+    await screen.goto(inventory);
+    const search = screen.getByPlaceholder("Search by name or category");
+    await search.fill("Flour");
+    await choose(
+      screen.getByRole("combobox", { name: "Stock status" }),
+      "Low stock"
+    );
+    await checkMessage("No items match your filters.");
+    const temporaryId = await screen.evaluate(async () => {
+      const { inventoryClient } = await import(
+        "/src/modules/inventory/inventory.client.ts"
+      );
+      const { authClient } = await import("/src/modules/auth/auth.client.ts");
+      const id = await authClient.GetActiveSessionId();
+      const created = await inventoryClient.CreateBomSlot(id, "temporary");
+      return created.data.id;
+    });
+    await add.click();
+    await itemName.fill("Flour");
+    await choose(dialog.getByRole("combobox", { name: "Unit" }), "kg");
+    await initial.fill("0,25");
+    await minimum.fill("0.5");
+    await choose(slotControl, "temporary");
+    await screen.evaluate(
+      async ({ slotId, url }) => {
+        const { inventoryClient } = await import(url);
+        const { authClient } = await import("/src/modules/auth/auth.client.ts");
+        const id = await authClient.GetActiveSessionId();
+        if (
+          (await inventoryClient.DeleteBomSlot(id, slotId)).status !== "success"
+        ) {
+          throw new Error("Slot fixture delete failed");
+        }
+        const create = inventoryClient.CreateInventoryItem;
+        inventoryClient.CreateInventoryItem = () => {
+          inventoryClient.CreateInventoryItem = create;
+          return Promise.resolve({ status: "storageError" });
+        };
+      },
+      { slotId: temporaryId, url: clientUrl }
+    );
+    await dialog.getByText("This slot is no longer available").waitFor();
+    if ((await dialog.innerText()).includes(temporaryId)) {
+      throw new Error("Missing slot exposes internal ID");
+    }
+    await choose(slotControl, "No slot");
+    await choose(slotControl, "milk_base");
+    await save.click();
+    await dialog.getByText("Couldn’t save this item. Try again.").waitFor();
+    if (
+      (await itemName.inputValue()) !== "Flour" ||
+      (await initial.inputValue()) !== "0,25" ||
+      (await minimum.inputValue()) !== "0.5"
+    ) {
+      throw new Error("Save error cleared draft");
+    }
+    await save.evaluate((button) => {
+      button.click();
+      button.form.requestSubmit();
+    });
+    const flour = rows.filter({ hasText: "Flour" });
+    await flour.getByText("0.25 kg").waitFor();
+    await flour.getByText("Low stock").waitFor();
+    await flour.getByText("milk_base").waitFor();
+    if (
+      (await rows.count()) !== 1 ||
+      (await search.inputValue()) !== "Flour" ||
+      (await screen
+        .getByRole("combobox", { name: "Stock status" })
+        .innerText()) !== "Low stock"
+    ) {
+      throw new Error("Create changed filters");
+    }
+    await tabs.nth(1).click();
+    await screen.getByRole("tabpanel").getByText("Flour").waitFor();
+    await screen.reload();
+    await flour.getByText("0.25 kg").waitFor();
+    await screen.evaluate(async () => {
+      const { inventoryClient } = await import(
+        "/src/modules/inventory/inventory.client.ts"
+      );
+      const { authClient } = await import("/src/modules/auth/auth.client.ts");
+      const id = await authClient.GetActiveSessionId();
+      const items = await inventoryClient.ListInventoryItems(id);
+      const movements = await inventoryClient.ListStockMovements(id);
+      const slots = await inventoryClient.ListBomSlots(id);
+      const item = items.data.find((entry) => entry.name === "Flour");
+      const cups = items.data.find((entry) => entry.name === "Cups");
+      const movement = movements.data.find(
+        (entry) => entry.inventoryItemId === item.id
+      );
+      if (
+        items.data.length !== 24 ||
+        movements.data.length !== 24 ||
+        item.quantityOnHand !== 250 ||
+        item.minimumStock !== 500 ||
+        item.defaultSlotId !== slots.data[0].id ||
+        cups.defaultSlotId !== null ||
+        cups.quantityOnHand !== 0 ||
+        movement.type !== "initial" ||
+        movement.balance !== 250
+      ) {
+        throw new Error("Incorrect saved balances, slot or initial movements");
+      }
+    });
     async function captureLanguage(language) {
       await screen.evaluate(
         (value) => localStorage.setItem("stockrilo-language-v1", value),
@@ -196,6 +356,14 @@ async function verifyInventory(page) {
       );
       await screen.goto(inventory);
       await milk.waitFor();
+      if (language === "id") {
+        await screen.getByRole("button", { name: "Tambah inventaris" }).click();
+        await dialog.getByRole("textbox", { name: "Nama barang" }).waitFor();
+        await dialog.getByRole("button", { name: "Tambah inventaris" }).click();
+        await dialog.getByText("Masukkan nama barang.").waitFor();
+        await screen.keyboard.press("Escape");
+        await dialog.waitFor({ state: "hidden" });
+      }
       async function captureTheme(colorScheme) {
         await screen.emulateMedia({ colorScheme });
         await screen.waitForFunction(

@@ -1,9 +1,19 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useCallback, useState } from "react";
-import type { BomSlot, InventoryItem, StockStatus } from "../inventory.client";
+import type {
+  BomSlot,
+  CreateInventoryItemInput,
+  InventoryItem,
+  StockStatus,
+} from "../inventory.client";
 import { getStockStatus, inventoryClient } from "../inventory.client";
 
 export function useInventory(sessionId: string) {
+  const createItem = useCallback(
+    (input: CreateInventoryItemInput) =>
+      inventoryClient.CreateInventoryItem(sessionId, input),
+    [sessionId]
+  );
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt((previous) => previous + 1), []);
   const snapshot = useLiveQuery(async () => {
@@ -31,6 +41,7 @@ export function useInventory(sessionId: string) {
     isLoading: data === undefined,
     isError: data === null,
     retry,
+    createItem,
   };
 }
 

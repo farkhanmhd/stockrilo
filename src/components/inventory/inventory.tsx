@@ -1,12 +1,6 @@
-import type { ColumnDef } from "@tanstack/react-table";
-import { useTable } from "@tanstack/react-table";
 import type { ChangeEvent, PropsWithChildren } from "react";
 import { createContext, use, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { DataTableProvider } from "@/components/table/context";
-import { DataTable } from "@/components/table/data-table";
-import type { DataTableFeatures } from "@/components/table/data-table-features";
-import { features } from "@/components/table/data-table-features";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -48,27 +42,17 @@ function useQuantity() {
     }
     return t(`pages.inventory.${unit}`);
   }
-  return (item: InventoryItem, value: number) => {
-    const { baseUnit, displayUnit } = item;
-    const canonical = `${numbers.format(value)} ${unitLabel(baseUnit)}`;
-    if (baseUnit === displayUnit) {
-      return canonical;
+  return ({ baseUnit, displayUnit, quantityOnHand }: InventoryItem) => {
+    const balance = convertQuantity(quantityOnHand, baseUnit, displayUnit);
+    if (balance === null) {
+      return `${numbers.format(quantityOnHand)} ${unitLabel(baseUnit)}`;
     }
-    const converted = convertQuantity(value, baseUnit, displayUnit);
-    if (converted === null) {
-      return canonical;
-    }
-    return (
-      <>
-        {numbers.format(converted)} {unitLabel(displayUnit)}
-        <span className="text-muted-foreground block text-xs">{canonical}</span>
-      </>
-    );
+    return `${numbers.format(balance)} ${unitLabel(displayUnit)}`;
   };
 }
 
 function useWorkspace(data: InventoryState) {
-  const { items, slots, retry, ...snapshot } = data;
+  const { items, slots, retry, createItem, ...snapshot } = data;
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<(typeof statuses)[number]>("all");
   const onSearch = useCallback(
@@ -91,13 +75,13 @@ function useWorkspace(data: InventoryState) {
       counts: { ...summary, movements: data.movements.length },
       hasStock: items.some((item) => item.kind !== "finishedGood"),
     },
-    actions: { onSearch, onStatus, retry },
+    actions: { onSearch, onStatus, retry, createItem },
   };
 }
 const InventoryContext = createContext<ReturnType<typeof useWorkspace> | null>(
   null
 );
-function useWorkspaceContext() {
+export function useWorkspaceContext() {
   const value = use(InventoryContext);
   if (!value) {
     throw new Error("Inventory requires Inventory.Root");
@@ -114,7 +98,7 @@ function Root({ children, data }: PropsWithChildren<{ data: InventoryState }>) {
     </InventoryContext>
   );
 }
-function Filters() {
+function Filters({ children }: PropsWithChildren) {
   const { t } = useTranslation();
   const {
     state: { search, status },
@@ -148,94 +132,67 @@ function Filters() {
           </SelectGroup>
         </SelectContent>
       </Select>
+      {children}
     </div>
   );
 }
-type StockRow = ReturnType<typeof getStockLevels>["rows"][number];
-function getRowId(item: StockRow) {
-  return item.id;
-}
-function StockTable() {
+
+function StockList() {
   const {
     state: { rows, isLoading, isError, hasStock },
   } = useWorkspaceContext();
   const { t } = useTranslation();
   const quantity = useQuantity();
-  const columns: ColumnDef<DataTableFeatures, StockRow>[] = [
-    {
-      accessorKey: "name",
-      meta: { rowHeader: true },
-      header: t("pages.inventory.item"),
-      cell: ({ row }) => (
-        <span className="block max-w-48 min-w-28 font-medium wrap-anywhere whitespace-normal">
-          {row.original.name}
-        </span>
-      ),
-    },
-    {
-      accessorKey: "quantityOnHand",
-      header: t("pages.inventory.balance"),
-      cell: ({ row }) => quantity(row.original, row.original.quantityOnHand),
-    },
-    {
-      accessorKey: "minimumStock",
-      header: t("pages.inventory.minimum"),
-      cell: ({ row }) => quantity(row.original, row.original.minimumStock),
-    },
-    {
-      accessorKey: "status",
-      header: t("pages.inventory.status"),
-      cell: ({ row }) => (
-        <Badge variant={variants[row.original.status]}>
-          {t(`pages.inventory.${row.original.status}`)}
-        </Badge>
-      ),
-    },
-    {
-      accessorKey: "category",
-      header: t("pages.inventory.category"),
-      cell: ({ row }) => (
-        <span className="block max-w-48 wrap-anywhere whitespace-normal">
-          {row.original.category || "—"}
-        </span>
-      ),
-    },
-    {
-      accessorKey: "slotName",
-      header: t("pages.inventory.slot"),
-      cell: ({ row }) => (
-        <span className="block max-w-48 wrap-anywhere whitespace-normal">
-          {row.original.slotName ?? "—"}
-        </span>
-      ),
-    },
-  ];
-  const table = useTable({
-    columns,
-    data: rows,
-    features,
-    getRowId,
-    manualPagination: true,
-    enableSorting: false,
-  });
+  if (isError) {
+    return null;
+  }
+  if (!isLoading && rows.length === 0) {
+    return (
+      <p
+        className="text-muted-foreground rounded-2xl border p-5 text-center text-sm"
+        role="status"
+      >
+        {t(hasStock ? "pages.inventory.noResults" : "pages.inventory.empty")}
+      </p>
+    );
+  }
   return (
-    <DataTableProvider isLoading={isLoading} table={table}>
-      <DataTable.Grid className="tabular-nums max-sm:[&_td]:px-2 max-sm:[&_th]:px-2">
-        <caption className="sr-only">{t("pages.inventory.levels")}</caption>
-        <DataTable.Header className="bg-muted" />
-        <DataTable.Body>
-          <DataTable.Skeleton />
-          <DataTable.Rows />
-          {isError ? null : (
-            <DataTable.Empty
-              message={t(
-                hasStock ? "pages.inventory.noResults" : "pages.inventory.empty"
-              )}
-            />
-          )}
-        </DataTable.Body>
-      </DataTable.Grid>
-    </DataTableProvider>
+    <ul
+      aria-busy={isLoading}
+      aria-label={t("pages.inventory.levels")}
+      className="bg-accent text-card-foreground divide-y rounded-2xl text-sm"
+    >
+      {isLoading ? (
+        <li className="flex items-center justify-between gap-4 p-4">
+          <Skeleton className="h-5 w-32" />
+          <Skeleton className="h-5 w-20" />
+        </li>
+      ) : null}
+      {rows.map((item) => (
+        <li
+          className="flex items-center justify-between gap-4 p-4 wrap-anywhere"
+          key={item.id}
+        >
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p className="font-medium">{item.name}</p>
+              <Badge variant={variants[item.status]}>
+                {t(`pages.inventory.${item.status}`)}
+              </Badge>
+            </div>
+            {item.slotName ? (
+              <p className="text-muted-foreground text-xs">
+                {t("pages.inventory.slot")} · {item.slotName}
+              </p>
+            ) : null}
+          </div>
+          <p className="max-w-1/2 text-right font-medium tabular-nums">
+            <span className="sr-only">{t("pages.inventory.balance")} </span>
+            {quantity(item)}
+          </p>
+        </li>
+      ))}
+    </ul>
   );
 }
 function Summary() {
@@ -357,7 +314,7 @@ export const Inventory = {
   ReadError,
   Navigation,
   Filters,
-  StockTable,
+  StockList,
   History,
   Slots,
 };
