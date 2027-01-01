@@ -1,107 +1,161 @@
-import { useField, useForm } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
-import type { ChangeEvent } from "react";
-import { createContext, memo, use, useCallback, useId, useMemo } from "react";
+import type { PropsWithChildren } from "react";
+import { createContext, use } from "react";
 import { useTranslation } from "react-i18next";
 import {
   SettingsGroup,
   SettingsLinkRow,
   SettingsRow,
   SettingsRowInput,
-  SettingsRowLabel,
   SettingsRowValue,
   SettingsSection,
   SettingsSectionTitle,
 } from "@/components/commons/settings/settings-group";
 import { SettingsPage } from "@/components/commons/settings/settings-page";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useSettings } from "@/modules/settings/hooks/use-settings";
+import { useFieldOnChange } from "@/hooks/use-field-on-change";
+import { useGeneralSettingsForm } from "@/modules/settings/hooks/use-settings-forms";
 
-function useGeneralForm() {
-  const { settings, isLoading, updateSettings } = useSettings();
-  const form = useForm({
-    defaultValues: {
-      businessName: settings?.businessName ?? "",
-      address: settings?.address ?? "",
-      phone: settings?.phone ?? "",
-      email: settings?.email ?? "",
-      receiptFooter: settings?.receiptFooter ?? "",
-    },
-  });
-  const fields = useMemo(
-    () => ({ form, isLoading, updateSettings }),
-    [form, isLoading, updateSettings]
-  );
-  return { fields, businessType: settings?.businessType };
+type GeneralForm = ReturnType<typeof useGeneralSettingsForm>;
+const Context = createContext<GeneralForm | null>(null);
+
+function Root({ children }: PropsWithChildren) {
+  const general = useGeneralSettingsForm();
+  return <Context value={general}>{children}</Context>;
 }
-
-type GeneralFields = ReturnType<typeof useGeneralForm>["fields"];
-type GeneralFieldName = keyof GeneralFields["form"]["state"]["values"];
-const GeneralFormContext = createContext<GeneralFields | null>(null);
-
-function useGeneralInput(name: GeneralFieldName) {
-  const context = use(GeneralFormContext);
-  if (!context) {
-    throw new Error("GeneralField requires GeneralFormContext");
+function useGeneral() {
+  const general = use(Context);
+  if (!general) {
+    throw new Error("General fields require General.Root");
   }
-  const { form, updateSettings, isLoading } = context;
-  const field = useField({ form, name });
-  const onChange = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      const { value } = event.currentTarget;
-      field.handleChange(value);
-      updateSettings({ [name]: value });
-    },
-    [field, name, updateSettings]
-  );
-  return {
-    isLoading,
-    input: { onChange, onBlur: field.handleBlur, value: field.state.value },
-  };
+  return general;
 }
 
-interface GeneralFieldProps {
-  label: string;
-  name: GeneralFieldName;
-  placeholder: string;
-  type?: "text" | "email";
-}
-
-const GeneralField = memo(function GeneralInputRow({
+function TextField({
   name,
-  label,
-  placeholder,
-  type = "text",
-}: GeneralFieldProps) {
-  const { input, isLoading } = useGeneralInput(name);
-  const id = useId();
+}: {
+  name: keyof GeneralForm["state"]["form"]["state"]["values"];
+}) {
+  const {
+    state: { form, isLoading },
+    actions: { updateSettings },
+  } = useGeneral();
+  const { onFieldChange } = useFieldOnChange();
+  const { t } = useTranslation();
   return (
-    <SettingsRow>
-      <SettingsRowLabel htmlFor={id}>{label}</SettingsRowLabel>
-      <SettingsRowValue>
-        {isLoading ? (
-          <Skeleton
-            className={name === "receiptFooter" ? "h-5 w-44" : "h-5 w-36"}
-          />
-        ) : (
-          <SettingsRowInput
-            id={id}
-            name={name}
-            {...input}
-            placeholder={placeholder}
-            type={type}
-          />
-        )}
-      </SettingsRowValue>
-    </SettingsRow>
+    <form.Field
+      listeners={{
+        onChange: ({ value }) => {
+          if (name !== "businessName" || value.trim()) {
+            updateSettings({ [name]: value });
+          }
+        },
+      }}
+      name={name}
+      validators={{
+        onChange: ({ value }) =>
+          name === "businessName" && !value.trim()
+            ? t("pages.setup.missingBusiness")
+            : undefined,
+      }}
+    >
+      {(field) => {
+        const isInvalid =
+          field.state.meta.isTouched && !field.state.meta.isValid;
+        return (
+          <Field data-invalid={isInvalid}>
+            <SettingsRow>
+              <FieldLabel
+                className="shrink-0 text-sm font-normal"
+                htmlFor={name}
+              >
+                {t(`pages.settings.general.${name}`)}
+              </FieldLabel>
+              <SettingsRowValue className="flex-col items-end gap-1">
+                {isLoading ? (
+                  <Skeleton
+                    className={
+                      name === "receiptFooter" ? "h-5 w-44" : "h-5 w-36"
+                    }
+                  />
+                ) : (
+                  <SettingsRowInput
+                    aria-describedby={isInvalid ? `${name}-error` : undefined}
+                    aria-invalid={isInvalid}
+                    id={name}
+                    name={field.name}
+                    onBlur={field.handleBlur}
+                    onChange={onFieldChange(field.handleChange)}
+                    placeholder={t(`pages.settings.general.${name}Placeholder`)}
+                    type={name === "email" ? "email" : "text"}
+                    value={field.state.value}
+                  />
+                )}
+                <FieldError
+                  errors={field.state.meta.errors}
+                  id={`${name}-error`}
+                />
+              </SettingsRowValue>
+            </SettingsRow>
+          </Field>
+        );
+      }}
+    </form.Field>
   );
-});
+}
+
+function BusinessName() {
+  return <TextField name="businessName" />;
+}
+function Address() {
+  return <TextField name="address" />;
+}
+function Phone() {
+  return <TextField name="phone" />;
+}
+function Email() {
+  return <TextField name="email" />;
+}
+function ReceiptFooter() {
+  return <TextField name="receiptFooter" />;
+}
+function BusinessType() {
+  const {
+    state: { businessType, isLoading },
+  } = useGeneral();
+  const { t } = useTranslation();
+  return (
+    <SettingsLinkRow
+      label={t("pages.settings.general.businessType")}
+      to="/settings/business-type"
+    >
+      {isLoading ? (
+        <Skeleton className="h-5 w-24" />
+      ) : (
+        <span>
+          {t(
+            `pages.settings.general.businessTypes.${businessType ?? "general"}`
+          )}
+        </span>
+      )}
+    </SettingsLinkRow>
+  );
+}
+const General = {
+  Root,
+  BusinessName,
+  Address,
+  Phone,
+  Email,
+  ReceiptFooter,
+  BusinessType,
+};
 
 function GeneralSettingsPage() {
   const { t } = useTranslation();
-  const general = useGeneralForm();
   return (
-    <GeneralFormContext value={general.fields}>
+    <General.Root>
       <SettingsPage>
         <h1 className="text-xl font-semibold">
           {t("layouts.settingsSidebar.general")}
@@ -111,41 +165,11 @@ function GeneralSettingsPage() {
             {t("pages.settings.general.businessInfo")}
           </SettingsSectionTitle>
           <SettingsGroup>
-            <GeneralField
-              label={t("pages.settings.general.businessName")}
-              name="businessName"
-              placeholder={t("pages.settings.general.businessNamePlaceholder")}
-            />
-            <GeneralField
-              label={t("pages.settings.general.address")}
-              name="address"
-              placeholder={t("pages.settings.general.addressPlaceholder")}
-            />
-            <GeneralField
-              label={t("pages.settings.general.phone")}
-              name="phone"
-              placeholder={t("pages.settings.general.phonePlaceholder")}
-            />
-            <GeneralField
-              label={t("pages.settings.general.email")}
-              name="email"
-              placeholder={t("pages.settings.general.emailPlaceholder")}
-              type="email"
-            />
-            <SettingsLinkRow
-              label={t("pages.settings.general.businessType")}
-              to="/settings/business-type"
-            >
-              {general.fields.isLoading ? (
-                <Skeleton className="h-5 w-24" />
-              ) : (
-                <span>
-                  {t(
-                    `pages.settings.general.businessTypes.${general.businessType ?? "general"}`
-                  )}
-                </span>
-              )}
-            </SettingsLinkRow>
+            <General.BusinessName />
+            <General.Address />
+            <General.Phone />
+            <General.Email />
+            <General.BusinessType />
           </SettingsGroup>
         </SettingsSection>
         <SettingsSection>
@@ -153,15 +177,11 @@ function GeneralSettingsPage() {
             {t("pages.settings.general.receipt")}
           </SettingsSectionTitle>
           <SettingsGroup>
-            <GeneralField
-              label={t("pages.settings.general.receiptFooter")}
-              name="receiptFooter"
-              placeholder={t("pages.settings.general.receiptFooterPlaceholder")}
-            />
+            <General.ReceiptFooter />
           </SettingsGroup>
         </SettingsSection>
       </SettingsPage>
-    </GeneralFormContext>
+    </General.Root>
   );
 }
 

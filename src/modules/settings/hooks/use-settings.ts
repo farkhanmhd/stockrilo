@@ -1,5 +1,4 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import type { ChangeEvent } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   BusinessSettings,
@@ -16,28 +15,6 @@ export interface UseSettingsResult {
   isLoading: boolean;
   isSaving: boolean;
   settings: BusinessSettings | undefined;
-  tax: {
-    state: {
-      enabled: boolean;
-      name: string;
-      rate: string | number;
-      mode: "inclusive" | "exclusive" | undefined;
-    };
-    actions: {
-      /** Queues a change to whether the register charges tax. */
-      changeEnabled: (enabled: boolean) => void;
-      /** Queues tax-inclusive pricing for "inclusive" and tax-exclusive pricing otherwise. */
-      changeMode: (mode: string) => void;
-      /** Keeps the typed name visible and queues its trimmed value, defaulting to VAT when blank. */
-      changeName: (event: ChangeEvent<HTMLInputElement>) => void;
-      /** Keeps the typed rate visible and queues the normalized percentage. */
-      changeRate: (event: ChangeEvent<HTMLInputElement>) => void;
-      /** Clears the draft so the input displays the current tax name. */
-      finishName: () => void;
-      /** Clears the draft so the input displays the normalized rate. */
-      finishRate: () => void;
-    };
-  };
   /** Applies the patch optimistically and merges it into the next debounced save. */
   updateSettings: (patch: UpdateBusinessSettings) => void;
 }
@@ -135,45 +112,6 @@ export function useSettings(): UseSettingsResult {
     };
   }, [persistedSettings, optimisticPatch]);
 
-  const { taxName = "", taxRate = "" } = settings ?? {};
-  const [name, setName] = useState<string | undefined>(undefined);
-  const [rate, setRate] = useState<string | undefined>(undefined);
-  const changeEnabled = useCallback(
-    (taxEnabled: boolean) => {
-      updateSettings({ taxEnabled });
-    },
-    [updateSettings]
-  );
-  const changeName = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      const { value } = event.target;
-      setName(value);
-      updateSettings({ taxName: value.trim() || "VAT" });
-    },
-    [updateSettings]
-  );
-  const changeRate = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      const { value } = event.target;
-      setRate(value);
-      updateSettings({ taxRate: normalizeTaxRate(value) });
-    },
-    [updateSettings]
-  );
-  const finishName = useCallback(() => {
-    setName(undefined);
-  }, []);
-  const finishRate = useCallback(() => {
-    setRate(undefined);
-  }, []);
-  const mode = settings?.taxInclusive ? "inclusive" : "exclusive";
-  const changeMode = useCallback(
-    (value: string) => {
-      updateSettings({ taxInclusive: value === "inclusive" });
-    },
-    [updateSettings]
-  );
-
   return {
     settings,
     isLoading: persistedSettings === undefined,
@@ -181,22 +119,6 @@ export function useSettings(): UseSettingsResult {
     hasError,
     updateSettings,
     flushSave,
-    tax: {
-      state: {
-        enabled: settings?.taxEnabled ?? false,
-        name: name ?? taxName,
-        rate: rate ?? taxRate,
-        mode: settings ? mode : undefined,
-      },
-      actions: {
-        changeEnabled,
-        changeName,
-        changeRate,
-        finishName,
-        finishRate,
-        changeMode,
-      },
-    },
   };
 }
 

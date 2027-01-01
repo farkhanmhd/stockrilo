@@ -38,7 +38,12 @@ function useSetupState(settings: BusinessSettings) {
   const form = useForm({
     defaultValues: initialDraft(settings, language),
     validationLogic: revalidateLogic(),
-    validators: { onDynamic: ({ value }) => validateStep(step, value) },
+    validators: {
+      onDynamic: ({ value }) => {
+        const fields = validateStep(step, value);
+        return fields ? { fields } : undefined;
+      },
+    },
     onSubmit: async ({ value }) => {
       setError(null);
       if (step === "pin") {
@@ -78,7 +83,7 @@ function useSetupState(settings: BusinessSettings) {
     },
   });
   const values = useSelector(form.store, (state) => state.values);
-  const errors = useSelector(form.store, (state) => state.errorMap.onDynamic);
+
   const pending = useSelector(form.store, (state) => state.isSubmitting);
   const formRef = useRef<HTMLFormElement>(null);
   const attempts = useSelector(form.store, (state) => state.submissionAttempts);
@@ -128,8 +133,8 @@ function useSetupState(settings: BusinessSettings) {
     [form, index, values.pin]
   );
   return {
-    state: { values, code, step, index, error, errors },
-    actions: { submit, back, enterPin, change: form.setFieldValue },
+    state: { values, code, step, index, error, form },
+    actions: { submit, back, enterPin },
     meta: { pending, formRef },
   };
 }

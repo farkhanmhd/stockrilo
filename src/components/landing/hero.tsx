@@ -4,12 +4,12 @@ import { m, useTransform } from "framer-motion";
 import { useCallback, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { RegisterDemo } from "@/components/register-demo";
-import type { SetupProps } from "./navigation";
+
 import { SetupLink } from "./navigation";
 import { Reveal } from "./reveal";
 import { useLandingScroll } from "./use-landing-scroll";
 
-export function LandingHero({ storageAvailable }: SetupProps) {
+export function LandingHero() {
   const { t } = useTranslation();
   return (
     <section
@@ -35,7 +35,7 @@ export function LandingHero({ storageAvailable }: SetupProps) {
       </Reveal>
       <Reveal delay={0.24} distance={12} duration={0.5}>
         <div className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 md:mt-8 md:gap-x-8">
-          <SetupLink placement="hero" storageAvailable={storageAvailable} />
+          <SetupLink placement="hero" />
           <a
             className="text-primary inline-flex min-h-12 items-center gap-1.5 font-medium underline-offset-4 hover:underline active:underline md:text-lg"
             href="#demo"

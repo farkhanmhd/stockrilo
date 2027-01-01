@@ -1,7 +1,7 @@
 import { GithubIcon, Menu01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useInView } from "framer-motion";
-import { useCallback, useRef } from "react";
+import { createContext, use, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Copyright } from "@/components/commons/copyright";
 import { ThemeToggle } from "@/components/commons/themes/theme-provider";
@@ -15,14 +15,13 @@ const links = [
   { href: "#faq", label: "pages.landing.header.links.faq" },
 ] as const;
 
-export interface SetupProps {
-  storageAvailable: boolean | null;
-}
-
+export const StorageContext = createContext<boolean | null>(null);
 export function SetupLink({
-  storageAvailable,
   placement,
-}: SetupProps & { placement: "header" | "hero" | "closing" }) {
+}: {
+  placement: "header" | "hero" | "closing";
+}) {
+  const storageAvailable = use(StorageContext);
   const { t, i18n } = useTranslation();
   const label =
     placement === "closing"
@@ -77,7 +76,8 @@ function PageLinks() {
   ));
 }
 
-export function LandingHeader({ storageAvailable }: SetupProps) {
+export function LandingHeader() {
+  const storageAvailable = use(StorageContext);
   const { t } = useTranslation();
   const top = useRef<HTMLSpanElement>(null);
   const atTop = useInView(top);
@@ -116,7 +116,7 @@ export function LandingHeader({ storageAvailable }: SetupProps) {
               <LanguageSwitcher />
               {storageAvailable ? <ThemeToggle /> : null}
             </div>
-            <SetupLink placement="header" storageAvailable={storageAvailable} />
+            <SetupLink placement="header" />
             <Button
               aria-label={t("pages.landing.header.openNavigation")}
               className="size-11 md:hidden"

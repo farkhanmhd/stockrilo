@@ -17,6 +17,7 @@ import { Route as SettingsRouteRouteImport } from './routes/settings/route'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppSectionRouteImport } from './routes/app/$section'
+import { Route as AppCategoriesRouteImport } from './routes/app/categories'
 import { Route as AppProfileRouteImport } from './routes/app/profile'
 import { Route as AppUsersRouteRouteImport } from './routes/app/users/route'
 import { Route as SettingsIndexRouteImport } from './routes/settings/index'
@@ -67,6 +68,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppSectionRoute = AppSectionRouteImport.update({
   id: '/$section',
   path: '/$section',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppCategoriesRoute = AppCategoriesRouteImport.update({
+  id: '/categories',
+  path: '/categories',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppProfileRoute = AppProfileRouteImport.update({
@@ -135,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/setup': typeof SetupRoute
   '/app/users': typeof AppUsersRouteRouteWithChildren
   '/app/$section': typeof AppSectionRoute
+  '/app/categories': typeof AppCategoriesRoute
   '/app/profile': typeof AppProfileRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/business-type': typeof SettingsBusinessTypeRoute
@@ -153,6 +160,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
   '/app/$section': typeof AppSectionRoute
+  '/app/categories': typeof AppCategoriesRoute
   '/app/profile': typeof AppProfileRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/business-type': typeof SettingsBusinessTypeRoute
@@ -175,6 +183,7 @@ export interface FileRoutesById {
   '/setup': typeof SetupRoute
   '/app/users': typeof AppUsersRouteRouteWithChildren
   '/app/$section': typeof AppSectionRoute
+  '/app/categories': typeof AppCategoriesRoute
   '/app/profile': typeof AppProfileRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/business-type': typeof SettingsBusinessTypeRoute
@@ -198,6 +207,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/app/users'
     | '/app/$section'
+    | '/app/categories'
     | '/app/profile'
     | '/settings/appearance'
     | '/settings/business-type'
@@ -216,6 +226,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/setup'
     | '/app/$section'
+    | '/app/categories'
     | '/app/profile'
     | '/settings/appearance'
     | '/settings/business-type'
@@ -237,6 +248,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/app/users'
     | '/app/$section'
+    | '/app/categories'
     | '/app/profile'
     | '/settings/appearance'
     | '/settings/business-type'
@@ -315,6 +327,13 @@ declare module '@tanstack/react-router' {
       path: '/$section'
       fullPath: '/app/$section'
       preLoaderRoute: typeof AppSectionRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/categories': {
+      id: '/app/categories'
+      path: '/categories'
+      fullPath: '/app/categories'
+      preLoaderRoute: typeof AppCategoriesRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/app/profile': {
@@ -414,6 +433,7 @@ const AppUsersRouteRouteWithChildren = AppUsersRouteRoute._addFileChildren(
 interface AppRouteRouteChildren {
   AppUsersRouteRoute: typeof AppUsersRouteRouteWithChildren
   AppSectionRoute: typeof AppSectionRoute
+  AppCategoriesRoute: typeof AppCategoriesRoute
   AppProfileRoute: typeof AppProfileRoute
   AppIndexRoute: typeof AppIndexRoute
 }
@@ -421,6 +441,7 @@ interface AppRouteRouteChildren {
 const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppUsersRouteRoute: AppUsersRouteRouteWithChildren,
   AppSectionRoute: AppSectionRoute,
+  AppCategoriesRoute: AppCategoriesRoute,
   AppProfileRoute: AppProfileRoute,
   AppIndexRoute: AppIndexRoute,
 }

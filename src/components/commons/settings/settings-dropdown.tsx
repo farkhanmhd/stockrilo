@@ -10,12 +10,9 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  SettingsRow,
-  SettingsRowLabel,
-  SettingsRowValue,
-} from "./settings-group";
+import { SettingsRow, SettingsRowValue } from "./settings-group";
 
 interface DropdownState {
   id: string;
@@ -43,7 +40,9 @@ function Root(props: DropdownState & DropdownChildren) {
   return (
     <DropdownContext value={props}>
       <SettingsRow className="flex-wrap">
-        <SettingsRowLabel htmlFor={props.id}>{props.label}</SettingsRowLabel>
+        <FieldLabel className="shrink-0 text-sm font-normal" htmlFor={props.id}>
+          {props.label}
+        </FieldLabel>
         <SettingsRowValue className="ml-auto max-w-full flex-none">
           <DropdownMenu>{props.children}</DropdownMenu>
         </SettingsRowValue>
@@ -55,15 +54,25 @@ function Root(props: DropdownState & DropdownChildren) {
 interface TriggerProps extends DropdownChildren {
   descriptionId?: string;
   disabled?: boolean;
+  invalid?: boolean;
+  onBlur?: () => void;
 }
 
-function Trigger({ children, descriptionId, disabled }: TriggerProps) {
+function Trigger({
+  children,
+  descriptionId,
+  disabled,
+  invalid,
+  onBlur,
+}: TriggerProps) {
   const { id, label, value } = useDropdown();
   return (
     <DropdownMenuTrigger
       aria-describedby={descriptionId}
+      aria-invalid={invalid}
       disabled={disabled || value === undefined}
       id={id}
+      onBlur={onBlur}
       render={<Button size="sm" type="button" variant="ghost" />}
     >
       <span className="sr-only">{label}</span>

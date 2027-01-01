@@ -2,7 +2,7 @@ import { Add01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import type { SetupProps } from "./navigation";
+
 import { SetupLink } from "./navigation";
 import { Reveal } from "./reveal";
 
@@ -147,7 +147,7 @@ export function LandingFAQ() {
   );
 }
 
-export function LandingCTA({ storageAvailable }: SetupProps) {
+export function LandingCTA() {
   const { t } = useTranslation();
   return (
     <section className="landing-section bg-muted text-center">
@@ -156,7 +156,7 @@ export function LandingCTA({ storageAvailable }: SetupProps) {
           <h2 className="landing-heading mx-auto mb-8 max-w-[24ch]">
             {t("pages.landing.footer.ready")}
           </h2>
-          <SetupLink placement="closing" storageAvailable={storageAvailable} />
+          <SetupLink placement="closing" />
           <p className="text-foreground/75 mt-5 text-balance">
             {t("pages.landing.hero.benefits")}
           </p>

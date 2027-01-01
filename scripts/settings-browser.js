@@ -37,6 +37,30 @@ async function verifySettings(page) {
       }
     });
     await screen.goto(url.href);
+    const business = screen.getByRole("textbox", { name: "Business name" });
+    const address = screen.getByRole("textbox", { name: "Address" });
+    const originalName = await business.inputValue();
+    await business.fill("   ");
+    const required = screen.getByText("Enter a business name.", {
+      exact: true,
+    });
+    await required.waitFor();
+    if ((await business.getAttribute("aria-invalid")) !== "true") {
+      throw new Error("A blank business name was accepted");
+    }
+    await address.fill("42 Main Street");
+    await screen.waitForFunction(async (name) => {
+      const { settingsClient } = await import(
+        "/src/modules/settings/settings.client.ts"
+      );
+      const saved = await settingsClient.GetSettings();
+      return saved?.address === "42 Main Street" && saved.businessName === name;
+    }, originalName);
+    await business.fill("Settings Store");
+    await required.waitFor({ state: "hidden" });
+    if ((await business.getAttribute("aria-invalid")) !== "false") {
+      throw new Error("Business name stayed invalid after correction");
+    }
     await more.click();
     await dialog.getByRole("link", { name: "Dashboard" }).waitFor();
     await screen.keyboard.press("Escape");
@@ -91,7 +115,12 @@ async function verifySettings(page) {
     await mode.filter({ hasText: "Add tax at checkout" }).waitFor();
     await settings.click();
     await dialog.getByRole("link", { name: "General" }).click();
-    await screen.getByRole("textbox", { name: "Business name" }).waitFor();
+    if (
+      (await business.inputValue()) !== "Settings Store" ||
+      (await address.inputValue()) !== "42 Main Street"
+    ) {
+      throw new Error("General settings did not survive navigation");
+    }
     await screen.goto(new URL("/settings/tax", url).href);
     await mode.filter({ hasText: "Add tax at checkout" }).waitFor();
     await screen.reload();

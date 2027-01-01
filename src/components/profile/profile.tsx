@@ -1,13 +1,10 @@
-import { useField } from "@tanstack/react-form";
 import { useBlocker } from "@tanstack/react-router";
-import type { ChangeEvent, PropsWithChildren } from "react";
+import type { PropsWithChildren } from "react";
 import { useCallback, useEffect, useId } from "react";
 import { useTranslation } from "react-i18next";
 import {
   SettingsGroup,
-  SettingsRow,
   SettingsRowInput,
-  SettingsRowLabel,
   SettingsRowValue,
   SettingsSection,
   SettingsSectionTitle,
@@ -23,8 +20,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { useFieldOnChange } from "@/hooks/use-field-on-change";
 import { useProfile } from "@/modules/users/hooks/use-profile";
 import { ChangePasswordDialog } from "./change-password";
 import { ChangePinDialog } from "./change-pin";
@@ -52,51 +51,51 @@ function IdentityField({
   } = useProfileContext();
   const { t } = useTranslation();
   const id = useId();
-  const field = useField({ form: identity.form, name });
-  const error = identity.errors[name];
-  const { change } = identity;
-  const onChange = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      field.handleChange(event.currentTarget.value);
-      change();
-    },
-    [field, change]
-  );
+  const { form } = identity;
+  const { onFieldChange } = useFieldOnChange();
   return (
-    <SettingsRow>
-      <SettingsRowLabel htmlFor={id}>{label}</SettingsRowLabel>
-      <SettingsRowValue className="flex-col items-end gap-1">
-        {meta.loading ? (
-          <Skeleton className="h-5 w-36 max-w-full" />
-        ) : (
-          <SettingsRowInput
-            aria-describedby={error ? `${id}-error` : undefined}
-            aria-invalid={Boolean(error)}
-            autoComplete={name === "fullName" ? "name" : "username"}
-            id={id}
-            name={name}
-            onBlur={field.handleBlur}
-            onChange={onChange}
-            onCompositionEnd={identity.endComposition}
-            onCompositionStart={identity.startComposition}
-            readOnly={identity.saving}
-            value={field.state.value}
-          />
-        )}
-        {error ? (
-          <p
-            className="text-destructive text-xs"
-            id={`${id}-error`}
-            role="alert"
+    <form.Field name={name}>
+      {(field) => {
+        const error = identity.errors[name];
+        const invalid = field.state.meta.isTouched && !field.state.meta.isValid;
+        return (
+          <Field
+            className="min-h-12 flex-row items-center justify-between gap-4 px-4 py-2.5"
+            data-invalid={invalid}
           >
-            {t(error)}
-          </p>
-        ) : null}
-      </SettingsRowValue>
-    </SettingsRow>
+            <FieldLabel className="shrink-0 text-sm font-normal" htmlFor={id}>
+              {label}
+            </FieldLabel>
+            <SettingsRowValue className="flex-col items-end gap-1">
+              {meta.loading ? (
+                <Skeleton className="h-5 w-36 max-w-full" />
+              ) : (
+                <SettingsRowInput
+                  aria-describedby={invalid ? `${id}-error` : undefined}
+                  aria-invalid={invalid}
+                  autoComplete={name === "fullName" ? "name" : "username"}
+                  id={id}
+                  name={name}
+                  onBlur={field.handleBlur}
+                  onChange={onFieldChange(field.handleChange)}
+                  onCompositionEnd={identity.endComposition}
+                  onCompositionStart={identity.startComposition}
+                  readOnly={identity.saving}
+                  value={field.state.value}
+                />
+              )}
+              <FieldError
+                className="text-xs"
+                errors={[invalid && error ? t(error) : undefined]}
+                id={`${id}-error`}
+              />
+            </SettingsRowValue>
+          </Field>
+        );
+      }}
+    </form.Field>
   );
 }
-
 function IdentityActions() {
   const notify = useActionFeedback();
   const {

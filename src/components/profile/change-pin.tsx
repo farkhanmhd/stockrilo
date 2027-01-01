@@ -1,22 +1,15 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { SettingsActionRow } from "@/components/commons/settings/settings-group";
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
+
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { CredentialDialog, useCredentialDialog } from "./credential-dialog";
 import type { PinStep } from "./credential-model";
 import { selectPin } from "./credential-model";
 import { PinDialogStep } from "./pin-step";
 import { useProfileContext } from "./profile-context";
-import { useCredentialEditor } from "./use-credential-editor";
 
-function PinWorkflow({
-  run,
-}: Pick<ReturnType<typeof useCredentialEditor>, "run">) {
+function PinWorkflow() {
+  const { run } = useCredentialDialog();
   const notify = useActionFeedback();
   const { t } = useTranslation();
   const {
@@ -87,27 +80,14 @@ function PinWorkflow({
 
 export function ChangePinDialog() {
   const { t } = useTranslation();
-  const editor = useCredentialEditor("pin");
   return (
-    <AlertDialog onOpenChange={editor.onOpenChange} open={editor.open}>
-      <AlertDialogTrigger
-        disabled={editor.disabled}
-        render={<SettingsActionRow />}
-      >
+    <CredentialDialog.Root name="pin">
+      <CredentialDialog.Trigger>
         {t("pages.profile.pin.action")}
-      </AlertDialogTrigger>
-      <AlertDialogContent
-        aria-busy={editor.pending}
-        className="p-0"
-        initialFocus={editor.initialFocus}
-        ref={editor.content}
-      >
-        <ScrollArea className="max-h-[calc(100dvh-2rem)] [&_[data-slot=scroll-area-viewport]]:max-h-[inherit]">
-          <div className="p-6">
-            {editor.open ? <PinWorkflow run={editor.run} /> : null}
-          </div>
-        </ScrollArea>
-      </AlertDialogContent>
-    </AlertDialog>
+      </CredentialDialog.Trigger>
+      <CredentialDialog.Content>
+        <PinWorkflow />
+      </CredentialDialog.Content>
+    </CredentialDialog.Root>
   );
 }

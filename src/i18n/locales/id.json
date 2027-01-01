@@ -422,6 +422,35 @@
         "passwordMismatch": "Kata sandi tidak cocok.",
         "duplicateUsername": "Nama pengguna ini sudah digunakan."
       }
+    },
+    "categories": {
+      "title": "Kategori",
+      "hint": "Gunakan panah untuk mengatur urutan kategori di kasir. Kategori tersembunyi tidak muncul di layar kasir.",
+      "name": "Nama kategori",
+      "add": "Tambah kategori",
+      "empty": "Belum ada kategori",
+      "loadError": "Gagal memuat kategori.",
+      "retry": "Coba lagi",
+      "product": "{{count}} produk",
+      "products": "{{count}} produk",
+      "up": "Pindahkan {{name}} ke atas",
+      "down": "Pindahkan {{name}} ke bawah",
+      "hide": "Aktif — Sembunyikan {{name}}",
+      "show": "Tersembunyi — Tampilkan {{name}}",
+      "active": "Aktif",
+      "hidden": "Tersembunyi",
+      "delete": "Hapus",
+      "remove": "Hapus {{name}}",
+      "confirm": "Hapus kategori?",
+      "description": "Kategori “{{name}}” akan dihapus secara permanen. Tindakan ini tidak dapat dibatalkan.",
+      "errors": {
+        "invalid": "Masukkan nama kategori.",
+        "duplicate": "Kategori dengan nama ini sudah ada.",
+        "missing": "Kategori ini sudah tidak ada.",
+        "signedOut": "Masuk kembali untuk mengelola kategori.",
+        "inUse": "Pindahkan semua produk ke kategori lain sebelum menghapus kategori ini.",
+        "storageError": "Gagal menyimpan perubahan. Coba lagi."
+      }
     }
   },
   "components": {
@@ -444,7 +473,11 @@
       "itemAdded": "Item ditambahkan",
       "itemRemoved": "Item dihapus",
       "saleComplete": "Penjualan contoh selesai",
-      "newSale": "Penjualan contoh baru dimulai"
+      "newSale": "Penjualan contoh baru dimulai",
+      "categoryAdded": "Kategori ditambahkan",
+      "categoryHidden": "Kategori disembunyikan",
+      "categoryShown": "Kategori aktif",
+      "categoryDeleted": "Kategori dihapus"
     },
     "languageSwitcher": {
       "switchLanguage": "Ganti ke bahasa Inggris"

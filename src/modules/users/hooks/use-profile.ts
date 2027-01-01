@@ -1,4 +1,4 @@
-import { useForm } from "@tanstack/react-form";
+import { useForm, useSelector } from "@tanstack/react-form";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSessionDetails } from "@/components/auth/session";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
@@ -22,38 +22,82 @@ interface Draft {
 
 function useIdentity(sessionId: string, persisted: ProfileIdentity) {
   const notify = useActionFeedback();
-  const form = useForm({ defaultValues: persisted });
+
   const [draft, setDraft] = useState<Draft | null>(null);
   const [composing, setComposing] = useState(false);
   const [result, setResult] = useState<ProfileResult | null>(null);
-  const [saving, setSaving] = useState(false);
-  const change = useCallback(() => {
-    setResult(null);
-    setDraft((previous) => ({
-      identity: form.state.values,
-      original: previous?.original ?? persisted,
-    }));
-  }, [form, persisted]);
+
+  const staleDraft = Boolean(
+    draft &&
+      (draft.original.fullName !== persisted.fullName ||
+        draft.original.username !== persisted.username)
+  );
+  const change = useCallback(
+    (identity: ProfileIdentity) => {
+      setResult(null);
+      setDraft((previous) => ({
+        identity,
+        original: previous?.original ?? persisted,
+      }));
+    },
+    [persisted]
+  );
+  const form = useForm({
+    defaultValues: persisted,
+    listeners: { onChange: ({ formApi }) => change(formApi.state.values) },
+    validators: {
+      onSubmit: ({ value }) => {
+        const fields = identityErrors(value);
+        return fields.username || fields.fullName ? { fields } : undefined;
+      },
+    },
+    onSubmit: async ({ value, formApi }) => {
+      if (!draft || composing || staleDraft || result?.status !== "ok") {
+        return;
+      }
+      try {
+        const outcome = await authClient.UpdateProfile(
+          sessionId,
+          result.version,
+          value
+        );
+        if (outcome.status === "ok" || outcome.status === "unchanged") {
+          formApi.reset({
+            fullName: value.fullName.trim(),
+            username: value.username.trim().toLowerCase(),
+          });
+          setDraft(null);
+          setResult(null);
+          notify("profileSaved");
+        } else {
+          setResult(outcome);
+        }
+      } catch {
+        setResult({ status: "storageError" });
+      }
+    },
+  });
+  const saving = useSelector(form.store, (state) => state.isSubmitting);
+  const save = useCallback(async () => {
+    if (!form.state.isSubmitting) {
+      await form.handleSubmit();
+    }
+  }, [form]);
   const startComposition = useCallback(() => {
     setComposing(true);
     setResult(null);
   }, []);
   const endComposition = useCallback(() => {
     setComposing(false);
-    change();
-  }, [change]);
+    change(form.state.values);
+  }, [change, form]);
   const cancel = useCallback(() => {
     setDraft(null);
     setResult(null);
     form.reset(persisted);
   }, [form, persisted]);
 
-  const stale = Boolean(
-    draft &&
-      !saving &&
-      (draft.original.fullName !== persisted.fullName ||
-        draft.original.username !== persisted.username)
-  );
+  const stale = staleDraft && !saving;
   const dirty = Boolean(
     draft && hasIdentityChanges(draft.identity, draft.original)
   );
@@ -85,37 +129,13 @@ function useIdentity(sessionId: string, persisted: ProfileIdentity) {
       }
     );
   }, [cancel, composing, draft, persisted, result, saving, sessionId, stale]);
-  const save = useCallback(async () => {
-    if (!draft || composing || stale || saving || result?.status !== "ok") {
-      return;
-    }
-    setSaving(true);
-    try {
-      const outcome = await authClient.UpdateProfile(
-        sessionId,
-        result.version,
-        draft.identity
-      );
-      if (outcome.status === "ok" || outcome.status === "unchanged") {
-        form.reset({
-          fullName: draft.identity.fullName.trim(),
-          username: draft.identity.username.trim().toLowerCase(),
-        });
-        setDraft(null);
-        setResult(null);
-        notify("profileSaved");
-      } else {
-        setResult(outcome);
-      }
-    } catch {
-      setResult({ status: "storageError" });
-    } finally {
-      setSaving(false);
-    }
-  }, [composing, draft, form, notify, result, saving, sessionId, stale]);
+
+  const { fullName, username } = errors;
+  useEffect(() => {
+    form.setErrorMap({ onChange: { fields: { fullName, username } } });
+  }, [form, fullName, username]);
   return {
     form,
-    change,
     startComposition,
     endComposition,
     cancel,

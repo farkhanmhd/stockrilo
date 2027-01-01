@@ -10,6 +10,8 @@ import {
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 
+import { Field, FieldError } from "@/components/ui/field";
+
 type SubmitPin = (value: string) => Promise<boolean | string>;
 type Failure = "incorrect" | "unavailable" | { message: string };
 type RootProps = { initialError?: string } & PropsWithChildren<
@@ -143,16 +145,18 @@ function Root({ children, onComplete, onSubmit, initialError }: RootProps) {
         meta: { pending, manual: Boolean(onSubmit), labelId },
       }}
     >
-      <fieldset
-        aria-busy={pending}
-        aria-describedby={showError ? `${labelId}-error` : undefined}
-        aria-invalid={showError}
-        aria-labelledby={labelId}
-        className="w-full min-w-0 text-center font-semibold"
-        ref={group}
-      >
-        {children}
-      </fieldset>
+      <Field className="w-full gap-0" data-invalid={showError}>
+        <fieldset
+          aria-busy={pending}
+          aria-describedby={showError ? `${labelId}-error` : undefined}
+          aria-invalid={showError}
+          aria-labelledby={labelId}
+          className="w-full min-w-0 text-center font-semibold"
+          ref={group}
+        >
+          {children}
+        </fieldset>
+      </Field>
     </Context>
   );
 }
@@ -161,7 +165,9 @@ function Legend({ children }: PropsWithChildren) {
   const { meta } = usePad();
   const { t } = useTranslation();
   return (
-    <div id={meta.labelId}>{children ?? t("components.auth.enterPin")}</div>
+    <legend className="w-full" id={meta.labelId}>
+      {children ?? t("components.auth.enterPin")}
+    </legend>
   );
 }
 function Indicators() {
@@ -255,17 +261,12 @@ function Continue() {
 }
 function PinError() {
   const { state, meta } = usePad();
-  if (!state.error) {
-    return null;
-  }
   return (
-    <p
-      className="text-destructive mt-2 text-sm"
+    <FieldError
+      className="mt-2"
+      errors={[state.error]}
       id={`${meta.labelId}-error`}
-      role="alert"
-    >
-      {state.error}
-    </p>
+    />
   );
 }
 export const PinPad = {
