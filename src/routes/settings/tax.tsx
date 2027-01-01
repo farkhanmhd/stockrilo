@@ -7,7 +7,6 @@ import {
   SettingsGroup,
   SettingsRow,
   SettingsRowInput,
-  SettingsRowLabel,
   SettingsRowValue,
 } from "@/components/commons/settings/settings-group";
 import { SettingsPage } from "@/components/commons/settings/settings-page";
@@ -36,19 +35,36 @@ function Enabled() {
   const { t } = useTranslation();
   return (
     <form.Field name="enabled">
-      {(field) => (
-        <SettingsRow>
-          <SettingsRowLabel htmlFor="tax-enabled">
-            {t("pages.settings.tax.enable")}
-          </SettingsRowLabel>
-          <Switch
-            checked={field.state.value}
-            disabled={isLoading}
-            id="tax-enabled"
-            onCheckedChange={field.handleChange}
-          />
-        </SettingsRow>
-      )}
+      {(field) => {
+        const isInvalid =
+          field.state.meta.isTouched && !field.state.meta.isValid;
+        return (
+          <Field data-invalid={isInvalid}>
+            <SettingsRow>
+              <FieldLabel
+                className="shrink-0 text-sm font-normal"
+                htmlFor="tax-enabled"
+              >
+                {t("pages.settings.tax.enable")}
+              </FieldLabel>
+              <Switch
+                aria-describedby={isInvalid ? "tax-enabled-error" : undefined}
+                aria-invalid={isInvalid}
+                checked={field.state.value}
+                disabled={isLoading}
+                id="tax-enabled"
+                onBlur={field.handleBlur}
+                onCheckedChange={field.handleChange}
+              />
+            </SettingsRow>
+            <FieldError
+              className="px-4"
+              errors={field.state.meta.errors}
+              id="tax-enabled-error"
+            />
+          </Field>
+        );
+      }}
     </form.Field>
   );
 }
@@ -73,6 +89,7 @@ function TaxInput({ name }: { name: "name" | "rate" }) {
                   <Skeleton className="h-5 w-36" />
                 ) : (
                   <SettingsRowInput
+                    aria-describedby={isInvalid ? `${id}-error` : undefined}
                     aria-invalid={isInvalid}
                     className="disabled:cursor-not-allowed disabled:opacity-50"
                     disabled={!enabled}
@@ -89,7 +106,10 @@ function TaxInput({ name }: { name: "name" | "rate" }) {
                     value={field.state.value}
                   />
                 )}
-                <FieldError errors={field.state.meta.errors} />
+                <FieldError
+                  errors={field.state.meta.errors}
+                  id={`${id}-error`}
+                />
               </SettingsRowValue>
             </SettingsRow>
           </Field>
@@ -114,25 +134,39 @@ function Mode() {
   return (
     <form.Field name="mode">
       {(field) => {
+        const isInvalid =
+          field.state.meta.isTouched && !field.state.meta.isValid;
         const mode = isLoading ? undefined : field.state.value;
         return (
-          <SettingsDropdown.Root
-            id="tax-mode"
-            label={t("pages.settings.tax.mode")}
-            onValueChange={field.handleChange}
-            value={mode}
-          >
-            <SettingsDropdown.Trigger disabled={!enabled}>
-              {modes.find((option) => option.value === mode)?.label}
-            </SettingsDropdown.Trigger>
-            <SettingsDropdown.Content>
-              {modes.map(({ value, label }) => (
-                <SettingsDropdown.Option key={value} value={value}>
-                  {label}
-                </SettingsDropdown.Option>
-              ))}
-            </SettingsDropdown.Content>
-          </SettingsDropdown.Root>
+          <Field data-invalid={isInvalid}>
+            <SettingsDropdown.Root
+              id="tax-mode"
+              label={t("pages.settings.tax.mode")}
+              onValueChange={field.handleChange}
+              value={mode}
+            >
+              <SettingsDropdown.Trigger
+                descriptionId={isInvalid ? "tax-mode-error" : undefined}
+                disabled={!enabled}
+                invalid={isInvalid}
+                onBlur={field.handleBlur}
+              >
+                {modes.find((option) => option.value === mode)?.label}
+              </SettingsDropdown.Trigger>
+              <SettingsDropdown.Content>
+                {modes.map(({ value, label }) => (
+                  <SettingsDropdown.Option key={value} value={value}>
+                    {label}
+                  </SettingsDropdown.Option>
+                ))}
+              </SettingsDropdown.Content>
+            </SettingsDropdown.Root>
+            <FieldError
+              className="px-4"
+              errors={field.state.meta.errors}
+              id="tax-mode-error"
+            />
+          </Field>
         );
       }}
     </form.Field>

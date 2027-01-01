@@ -8,5 +8,14 @@ export function useFieldOnChange() {
       },
     []
   );
-  return { onFieldChange };
+  const onSelectChange = useCallback(
+    <Value extends string>(change: (value: Value) => void) =>
+      (value: Value | null) => {
+        if (value !== null) {
+          change(value);
+        }
+      },
+    []
+  );
+  return { onFieldChange, onSelectChange };
 }

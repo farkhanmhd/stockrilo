@@ -3,7 +3,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { SettingsDropdown } from "../src/components/commons/settings/settings-dropdown";
 import { normalizeTaxRate } from "../src/modules/settings/hooks/use-settings";
 
-function renderDropdown(value: string | undefined, disabled = false) {
+function renderDropdown(
+  value: string | undefined,
+  disabled = false,
+  invalid?: boolean
+) {
   return renderToStaticMarkup(
     <SettingsDropdown.Root
       id="mode"
@@ -11,7 +15,11 @@ function renderDropdown(value: string | undefined, disabled = false) {
       onValueChange={String}
       value={value}
     >
-      <SettingsDropdown.Trigger descriptionId="mode-help" disabled={disabled}>
+      <SettingsDropdown.Trigger
+        descriptionId={invalid ? "mode-error" : "mode-help"}
+        disabled={disabled}
+        invalid={invalid}
+      >
         {value}
       </SettingsDropdown.Trigger>
       <SettingsDropdown.Content>
@@ -38,6 +46,16 @@ test("disabling a dropdown preserves its current selection", () => {
   expect(markup).toContain("inclusive");
   expect(markup).not.toContain('data-slot="skeleton"');
   expect(renderDropdown("inclusive")).not.toContain('disabled=""');
+});
+
+test("an invalid dropdown describes the error and restores help after correction", () => {
+  const invalid = renderDropdown("inclusive", false, true);
+  expect(invalid).toContain('aria-invalid="true"');
+  expect(invalid).toContain('aria-describedby="mode-error"');
+  const valid = renderDropdown("exclusive", false, false);
+  expect(valid).toContain('aria-invalid="false"');
+  expect(valid).toContain('aria-describedby="mode-help"');
+  expect(valid).not.toContain("mode-error");
 });
 
 test("tax rates accept comma and point decimal separators", () => {

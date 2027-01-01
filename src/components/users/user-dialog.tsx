@@ -1,11 +1,6 @@
 import { Add01Icon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  revalidateLogic,
-  useField,
-  useForm,
-  useSelector,
-} from "@tanstack/react-form";
+import { revalidateLogic, useForm, useSelector } from "@tanstack/react-form";
 import type { PropsWithChildren, ReactElement, SubmitEvent } from "react";
 import { createContext, use, useCallback, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -374,42 +369,59 @@ function Role() {
   } = useEditor();
   const { t } = useTranslation();
   const id = useId();
-  const role = useField({ form, name: "role" });
-  const change = useCallback(
-    (value: User["role"] | null) => {
-      if (value) {
-        role.handleChange(value);
-      }
-    },
-    [role]
-  );
+  const { onSelectChange } = useFieldOnChange();
   const roles = USER_TYPES.map((value) => ({
     value,
     label: t(`pages.users.roles.${value}`),
   }));
   return (
-    <div className="grid gap-2">
-      <FieldLabel htmlFor={id}>{t("pages.users.role")}</FieldLabel>
-      <Select
-        disabled={pending}
-        items={roles}
-        name="role"
-        onValueChange={change}
-        required
-        value={role.state.value}
-      >
-        <SelectTrigger className="w-full" id={id}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {roles.map(({ value, label }) => (
-            <SelectItem key={value} value={value}>
-              {label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
+    <form.Field
+      name="role"
+      validators={{
+        onDynamic: ({ value }) =>
+          USER_TYPES.includes(value) ? undefined : "invalidInput",
+      }}
+    >
+      {(field) => {
+        const invalid = field.state.meta.isTouched && !field.state.meta.isValid;
+        return (
+          <Field className="gap-2" data-invalid={invalid}>
+            <FieldLabel htmlFor={id}>{t("pages.users.role")}</FieldLabel>
+            <Select
+              disabled={pending}
+              items={roles}
+              name="role"
+              onValueChange={onSelectChange<User["role"]>(field.handleChange)}
+              required
+              value={field.state.value}
+            >
+              <SelectTrigger
+                aria-describedby={invalid ? `${id}-error` : undefined}
+                aria-invalid={invalid}
+                className="w-full"
+                id={id}
+                onBlur={field.handleBlur}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {roles.map(({ value, label }) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <FieldError
+              errors={[
+                invalid ? t("pages.users.errors.invalidInput") : undefined,
+              ]}
+              id={`${id}-error`}
+            />
+          </Field>
+        );
+      }}
+    </form.Field>
   );
 }
 function Password() {

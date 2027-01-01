@@ -43,6 +43,8 @@ Applies to the entire Stockrilo frontend repository.
 
 - Use one active branch per module. Reuse that branch for all features in the module until it merges.
 - Track each feature in its own issue. Check for an existing issue before creating one.
+- After each issue passes the required checks and review, stage only that issue's changes, commit them with the issue number in the message, and push the module branch before starting the next issue. Do not batch multiple issues into one commit or push.
+- Verify that the remote branch contains the commit and report the issue number and commit link.
 - For example, login and password recovery share the authentication branch and have separate issues.
 
 ## Plan mode
@@ -236,7 +238,11 @@ Run `bun run check` before finishing or committing code. Test execution requires
   - To prevent re-rendering and avoid JSX prop rebinds (`noJsxPropsBind`), always memoize event handlers with `useCallback`.
   - Pass stable handlers to child components instead of inline arrow functions whenever passing down props.
 
-### TanStack Form text fields
+### TanStack Form fields
+
+Use `form.Field` and the shared components from `@/components/ui/field` for text inputs, selects, switches, dropdowns, and grouped controls. Each control should render a `Field`, an associated `FieldLabel`, and a `FieldError` slot, directly or through a shared wrapper. For a group such as a PIN keypad, use a native `fieldset` and `legend` in place of a single input label. Keep partial PIN digits inside the keypad and pass only complete entries to the form.
+
+Use the same invalid state for the wrapper and control. Link visible errors with `aria-describedby`. Use the control's value callback for non-text inputs and preserve its keyboard and focus behavior.
 
 Write each text field as a separate component. Read shared state from the form hook and use `useFieldOnChange()` to adapt `field.handleChange`. Inside `form.Field`, use the same touched-and-invalid check for `data-invalid` and `aria-invalid`. While the initial value loads, replace only the input with a skeleton. Keep the label and error slot in place.
 

@@ -7,13 +7,13 @@ import {
   UserIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useCallback, useId } from "react";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { PasswordField } from "@/components/commons/auth/password-field";
 import { PinPad } from "@/components/commons/auth/pin-pad";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+
 import {
   Select,
   SelectContent,
@@ -127,26 +127,33 @@ function OwnerStep() {
   );
 }
 function PinStep() {
-  const { state, actions } = useSetup();
+  const {
+    state: { form, error },
+    actions,
+  } = useSetup();
   const { t } = useTranslation();
   return (
-    <PinPad.Root
-      initialError={
-        state.error === "pinMismatch" ? t("pages.setup.pinMismatch") : undefined
-      }
-      key={state.values.pin ? "confirm" : "choose"}
-      onSubmit={actions.enterPin}
-    >
-      <PinPad.Legend>
-        {state.values.pin
-          ? t("pages.setup.confirmPin")
-          : t("pages.setup.choosePin")}
-      </PinPad.Legend>
-      <PinPad.Indicators />
-      <PinPad.Keys />
-      <PinPad.Error />
-      <PinPad.Continue />
-    </PinPad.Root>
+    <form.Field name="pin">
+      {(field) => (
+        <PinPad.Root
+          initialError={
+            error === "pinMismatch" ? t("pages.setup.pinMismatch") : undefined
+          }
+          key={field.state.value ? "confirm" : "choose"}
+          onSubmit={actions.enterPin}
+        >
+          <PinPad.Legend>
+            {field.state.value
+              ? t("pages.setup.confirmPin")
+              : t("pages.setup.choosePin")}
+          </PinPad.Legend>
+          <PinPad.Indicators />
+          <PinPad.Keys />
+          <PinPad.Error />
+          <PinPad.Continue />
+        </PinPad.Root>
+      )}
+    </form.Field>
   );
 }
 const languages = Object.keys(resources).map((value) => ({
@@ -204,57 +211,64 @@ interface ChoiceProps {
   name: keyof typeof choiceIcons;
 }
 function Choice({ name, label, items }: ChoiceProps) {
-  const { state, actions, meta } = useSetup();
-  const onValueChange = useCallback(
-    (value: string | null) => {
-      if (value !== null) {
-        actions.change(name, value);
-      }
-    },
-    [actions.change, name]
-  );
+  const {
+    state: { form },
+    meta,
+  } = useSetup();
+  const { onSelectChange } = useFieldOnChange();
   return (
-    <div className="grid min-w-0 gap-2">
-      <Label htmlFor={name}>{label}</Label>
-      <Select
-        disabled={meta.pending}
-        items={items}
-        name={name}
-        onValueChange={onValueChange}
-        value={state.values[name]}
-      >
-        <SelectTrigger
-          className="group border-border bg-card hover:border-primary/50 data-popup-open:border-primary data-popup-open:bg-primary/5 min-h-16 w-full gap-3 rounded-2xl px-3 data-[size=default]:h-auto"
-          id={name}
-        >
-          <span
-            aria-hidden="true"
-            className="bg-primary/10 text-primary group-data-popup-open:bg-primary group-data-popup-open:text-primary-foreground grid size-10 shrink-0 place-items-center rounded-xl"
-          >
-            <HugeiconsIcon
-              className="size-5"
-              icon={choiceIcons[name]}
-              strokeWidth={2}
-            />
-          </span>
-          <SelectValue className="min-w-0 wrap-anywhere whitespace-normal" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            {items.map(({ label: option, value, lang }) => (
-              <SelectItem
-                className="data-selected:bg-primary/10 min-h-11 [&>span]:whitespace-normal"
-                key={value}
-                lang={lang}
-                value={value}
+    <form.Field name={name}>
+      {(field) => {
+        const invalid = field.state.meta.isTouched && !field.state.meta.isValid;
+        return (
+          <Field className="gap-2" data-invalid={invalid}>
+            <FieldLabel htmlFor={name}>{label}</FieldLabel>
+            <Select
+              disabled={meta.pending}
+              items={items}
+              name={name}
+              onValueChange={onSelectChange<string>(field.handleChange)}
+              value={field.state.value}
+            >
+              <SelectTrigger
+                aria-describedby={invalid ? `${name}-error` : undefined}
+                aria-invalid={invalid}
+                className="group border-border bg-card hover:border-primary/50 data-popup-open:border-primary data-popup-open:bg-primary/5 min-h-16 w-full gap-3 rounded-2xl px-3 data-[size=default]:h-auto"
+                id={name}
+                onBlur={field.handleBlur}
               >
-                {option}
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        </SelectContent>
-      </Select>
-    </div>
+                <span
+                  aria-hidden="true"
+                  className="bg-primary/10 text-primary group-data-popup-open:bg-primary group-data-popup-open:text-primary-foreground grid size-10 shrink-0 place-items-center rounded-xl"
+                >
+                  <HugeiconsIcon
+                    className="size-5"
+                    icon={choiceIcons[name]}
+                    strokeWidth={2}
+                  />
+                </span>
+                <SelectValue className="min-w-0 wrap-anywhere whitespace-normal" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {items.map(({ label: option, value, lang }) => (
+                    <SelectItem
+                      className="data-selected:bg-primary/10 min-h-11 [&>span]:whitespace-normal"
+                      key={value}
+                      lang={lang}
+                      value={value}
+                    >
+                      {option}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+            <FieldError errors={field.state.meta.errors} id={`${name}-error`} />
+          </Field>
+        );
+      }}
+    </form.Field>
   );
 }
 function SetupSummary() {

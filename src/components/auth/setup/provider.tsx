@@ -134,7 +134,7 @@ function useSetupState(settings: BusinessSettings) {
   );
   return {
     state: { values, code, step, index, error, form },
-    actions: { submit, back, enterPin, change: form.setFieldValue },
+    actions: { submit, back, enterPin },
     meta: { pending, formRef },
   };
 }

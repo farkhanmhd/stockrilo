@@ -76,3 +76,21 @@ test("credential fields start masked and associate disabled controls and validat
   expect(html).toContain('role="alert"');
   expect(html).toContain("Invalid code");
 });
+
+const describedBy = /aria-describedby="(?<id>[^"]+)"/u;
+test("PIN group links the initial error", async () => {
+  const html = await render(
+    <PinPad.Root initialError="PIN mismatch" onSubmit={verify}>
+      <PinPad.Legend>Retry PIN</PinPad.Legend>
+      <PinPad.Error />
+    </PinPad.Root>
+  );
+  expect(html).toContain("<legend");
+  expect(html).toContain('data-invalid="true"');
+  expect(html).toContain('aria-invalid="true"');
+  const errorId = html.match(describedBy)?.groups?.id;
+  expect(errorId).toBeDefined();
+  expect(html).toContain(`id="${errorId}"`);
+  expect(html).toContain('role="alert"');
+  expect(html).toContain("PIN mismatch");
+});
