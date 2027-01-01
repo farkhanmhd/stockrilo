@@ -18,9 +18,13 @@ export {
   productPriceSchema,
 } from "./internal/products.model";
 
+/** Public catalog operations for the Products UI and other modules. */
 export interface ProductsClientContract {
+  /** Returns product counts for category protection. A missing entry means zero products. */
   CountByCategory: (ids: string[]) => Promise<ReadonlyMap<string, number>>;
+  /** Creates a product in an active category. Returns a status for invalid input, an unavailable category, an expired session or a storage failure. */
   CreateProduct: ProductsServiceContract["CreateProduct"];
+  /** Lists all products for a valid session newest first. Rejects on session or storage errors. */
   ListProducts: ProductsServiceContract["ListProducts"];
 }
 

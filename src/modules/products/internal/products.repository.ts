@@ -1,9 +1,13 @@
 import type { StockriloDatabase } from "@/db/database";
 import type { Product } from "./products.model";
 
+/** Persists product records and reads category usage within the caller’s transaction. */
 export interface ProductsRepositoryContract {
+  /** Counts products for the requested category IDs. The map omits IDs with no products. */
   CountByCategory: (ids: string[]) => Promise<ReadonlyMap<string, number>>;
+  /** Adds a product and rejects an existing ID without overwriting the record. */
   Insert: (product: Product) => Promise<void>;
+  /** Lists all products in descending order of creation time. */
   List: () => Promise<Product[]>;
 }
 

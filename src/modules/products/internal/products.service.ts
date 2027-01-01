@@ -10,11 +10,14 @@ import type {
 import { productSchema } from "./products.model";
 import type { ProductsRepositoryContract } from "./products.repository";
 
+/** Coordinates product reads and writes with session and business rule checks. */
 export interface ProductsServiceContract {
+  /** Checks the session, input, currency precision and active category in the same transaction as the insert. Returns a status on failure. */
   CreateProduct: (
     sessionId: string,
     input: ProductInput
   ) => Promise<ProductChangeResult>;
+  /** Returns products newest first. Rejects if the session is invalid or the read fails. */
   ListProducts: (sessionId: string) => Promise<Product[]>;
 }
 
