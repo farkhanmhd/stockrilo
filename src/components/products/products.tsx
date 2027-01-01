@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { createContext, use } from "react";
+import type { ChangeEvent } from "react";
+import { createContext, use, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Input } from "@/components/ui/input";
 import type { ProductsState } from "@/modules/products/hooks/use-products";
 import { ProductImage } from "./product-image";
 
@@ -47,16 +48,23 @@ function Notice() {
   return null;
 }
 
-function Toolbar() {
-  const { data, failed } = useProductsState();
+interface ToolbarProps {
+  onSearch: (event: ChangeEvent<HTMLInputElement>) => void;
+}
+
+function Toolbar({ onSearch }: ToolbarProps) {
+  const { data } = useProductsState();
   const { t } = useTranslation();
+  const label = t("pages.products.search");
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <p className="text-muted-foreground flex items-center gap-1 text-sm">
-        {t("common.total")}{" "}
-        {data ? <span>({data.products.length})</span> : null}
-        {data || failed ? null : <Skeleton className="h-5 w-8" />}
-      </p>
+    <div className="flex items-center gap-2">
+      <Input
+        aria-label={label}
+        className="h-10 min-w-0 flex-1 rounded-full"
+        onChange={onSearch}
+        placeholder={label}
+        type="search"
+      />
       {data?.active.length ? (
         <Link className={buttonVariants({ size: "lg" })} to="/app/products/new">
           {t("pages.products.add")}
@@ -70,7 +78,10 @@ function Toolbar() {
   );
 }
 
-function Rows() {
+interface RowsProps {
+  query: string;
+}
+function Rows({ query }: RowsProps) {
   const { data } = useProductsState();
   const { t, i18n } = useTranslation();
   if (!data) {
@@ -83,6 +94,23 @@ function Rows() {
       </p>
     ) : null;
   }
+  const products = query
+    ? data.products.filter(
+        (product) =>
+          product.name.toLowerCase().includes(query) ||
+          product.sku?.toLowerCase().includes(query)
+      )
+    : data.products;
+  if (products.length === 0) {
+    return (
+      <p
+        className="text-muted-foreground rounded-2xl border p-5 text-center text-sm"
+        role="status"
+      >
+        {t("pages.products.noResults")}
+      </p>
+    );
+  }
   const names = new Map(
     data.categories.map((category) => [category.id, category.name])
   );
@@ -92,7 +120,7 @@ function Rows() {
   });
   return (
     <ul className="bg-accent text-card-foreground divide-y rounded-2xl">
-      {data.products.map((product) => (
+      {products.map((product) => (
         <li
           className="first:*:rounded-t-2xl last:*:rounded-b-2xl"
           key={product.id}
@@ -131,12 +159,16 @@ function Rows() {
 export const Products = { Provider: ProductsContext, Toolbar, Notice, Rows };
 
 export function ProductsView(state: ProductsState) {
+  const [query, setQuery] = useState("");
+  const onSearch = useCallback((event: ChangeEvent<HTMLInputElement>) => {
+    setQuery(event.currentTarget.value.trim().toLowerCase());
+  }, []);
   return (
     <Products.Provider value={state}>
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 py-4 md:px-6">
-        <Products.Toolbar />
+        <Products.Toolbar onSearch={onSearch} />
         <Products.Notice />
-        <Products.Rows />
+        <Products.Rows query={query} />
       </div>
     </Products.Provider>
   );

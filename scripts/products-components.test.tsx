@@ -13,9 +13,9 @@ import { ProductsView } from "../src/components/products/products";
 import { resources } from "../src/i18n/catalogs";
 import type { ProductsState } from "../src/modules/products/hooks/use-products";
 
-const elementTags = /<[^>]+>/gu;
-const disabledSave = /<button [^>]*disabled[^>]*>Save/u;
-const disabledAdd = /<button [^>]*disabled[^>]*>Add Product/u;
+const searchInput = /<input [^>]*type="search"[^>]*>/u;
+const disabledSave = /<button[^>]* disabled=""[^>]*>Save/u;
+const disabledAdd = /<button[^>]* disabled=""[^>]*>Add Product/u;
 const category = {
   id: "a",
   name: "Tea",
@@ -60,10 +60,25 @@ async function render(
   );
 }
 
+test.each([
+  ["loading", undefined, false],
+  ["failed", undefined, true],
+  ["empty", empty, false],
+] as const)(
+  "%s catalog shows a named search field in place of the total",
+  async (_, data, failed) => {
+    const html = await render(data, failed);
+    const input = html.match(searchInput)?.[0];
+    expect(input).toContain('aria-label="Search by name or SKU"');
+    expect(input).toContain('placeholder="Search by name or SKU"');
+    expect(html).not.toContain("Total");
+  }
+);
+
 test("loading keeps product labels and disabled actions visible", async () => {
   const html = await render(undefined);
+  expect(html).toMatch(disabledAdd);
   for (const label of [
-    "Total",
     "Add Product",
     "Product name",
     "Selling price",
@@ -89,7 +104,7 @@ test("failed loads expose retry without reporting an empty catalog", async () =>
 test("empty catalog links to creation with an active category", async () => {
   const html = await render(empty);
   expect(html).toContain("No products yet");
-  expect(html.replace(elementTags, "")).toContain("Total (0)");
+  expect(html).not.toContain("No products match your search.");
   expect(html).toContain('href="/app/products/new"');
 });
 

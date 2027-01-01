@@ -452,6 +452,8 @@
       }
     },
     "products": {
+      "search": "Cari nama atau SKU",
+      "noResults": "Tidak ada produk yang cocok dengan pencarian Anda.",
       "add": "Tambah Produk",
       "edit": "Edit Produk",
       "name": "Nama produk",
