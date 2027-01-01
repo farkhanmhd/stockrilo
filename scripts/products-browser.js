@@ -242,9 +242,13 @@ async function suite(page) {
         english ? "Keep current image" : "Pertahankan foto saat ini"
       ).click();
       await main.locator("#image-error").waitFor({ state: "hidden" });
+      const preview = main.locator("form img");
+      await preview.waitFor();
       check(
-        (await main.locator("form img").count()) === 0,
-        "Unexpected form preview"
+        await preview.evaluate(
+          (image) => image.naturalWidth === 480 && image.naturalHeight === 240
+        ),
+        "Failed replacement lost the selected image preview"
       );
     }
     async function createProduct() {
@@ -318,6 +322,60 @@ async function suite(page) {
         "Image size or aspect ratio changed"
       );
     }
+    async function checkEdit() {
+      await item("Latte").click();
+      await checkTitle(english ? "Edit Product" : "Edit Produk");
+      await productName.waitFor();
+      check(
+        (await productName.inputValue()) === "Latte" &&
+          (await price.inputValue()) === "15000",
+        "Incorrect edit defaults"
+      );
+      await main.locator("form img").waitFor();
+      await productName.fill("Mocha");
+      await tab.evaluate(() => {
+        const { put } = IDBObjectStore.prototype;
+        IDBObjectStore.prototype.put = function failOnce(...args) {
+          if (this.name === "products") {
+            IDBObjectStore.prototype.put = put;
+            throw new Error("Simulated update failure");
+          }
+          return put.apply(this, args);
+        };
+      });
+      await save.click();
+      await main.getByRole("alert").waitFor();
+      check(
+        (await productName.inputValue()) === "Mocha",
+        "Failed update discarded draft"
+      );
+      await save.click();
+      await tab.waitForURL(catalog);
+      await item("Mocha").waitFor();
+      await tab.reload();
+      await item("Mocha").waitFor();
+      await item("001-LT").waitFor();
+      await main.getByRole("img", { name: "Mocha" }).waitFor();
+      await item("Water").waitFor();
+      check(
+        (await main.getByRole("listitem").count()) === 2,
+        "Editing changed product count"
+      );
+      await item("Mocha").click();
+      await productName.fill("Discard");
+      await tab.goBack();
+      await item("Mocha").waitFor();
+      check(
+        (await main.getByRole("listitem").count()) === 2,
+        "Editing changed product count"
+      );
+      await tab.goto(`${catalog}/missing`);
+      await item(
+        english ? "Product not found." : "Produk tidak ditemukan."
+      ).waitFor();
+      check(await save.isDisabled(), "Missing product can be saved");
+    }
+
     async function createWithoutExtras() {
       await add.click();
       await productName.fill("Water");
@@ -366,6 +424,7 @@ async function suite(page) {
       await checkProtection();
       await tab.goto(catalog);
       await createWithoutExtras();
+      await checkEdit();
       check(errors.length === 0, errors.join("\n"));
     } catch (error) {
       throw new Error(

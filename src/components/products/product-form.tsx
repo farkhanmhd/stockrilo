@@ -42,6 +42,7 @@ import {
   productsClient,
 } from "@/modules/products/products.client";
 import { prepareProductImage } from "./prepare-product-image";
+import { ProductImage } from "./product-image";
 import { Products } from "./products";
 
 interface ImageDraft {
@@ -61,34 +62,43 @@ function useProductFormState({ sessionId, data, failed }: Props) {
     useState<Exclude<ProductChangeResult["status"], "success">>();
   const clearError = useCallback(() => setError(undefined), []);
   const busy = useRef(false);
+  const product = data?.product;
+  const [image] = useState<ImageDraft>(() =>
+    product?.image
+      ? { file: product.image, fileName: product.image.name }
+      : emptyImage
+  );
   const form = useForm({
     defaultValues: {
-      image: emptyImage,
-      name: "",
-      sku: "",
-      price: "",
-      categoryId: "",
+      image,
+      name: product?.name ?? "",
+      sku: product?.sku ?? "",
+      price: product?.price.toString() ?? "",
+      categoryId: product?.categoryId ?? "",
     },
     onSubmit: async ({ value }) => {
       clearError();
-      const result = await productsClient.CreateProduct(sessionId, {
+      const input = {
         ...value,
         image: value.image.file,
-      });
+      };
+      const result = product
+        ? await productsClient.UpdateProduct(sessionId, product.id, input)
+        : await productsClient.CreateProduct(sessionId, input);
       if (result.status !== "success") {
         setError(result.status);
         return;
       }
-      notify("productAdded");
+      notify(product ? "productUpdated" : "productAdded");
       await navigate({ to: "/app/products", replace: true });
     },
   });
   const first = data?.active[0]?.id;
   useEffect(() => {
-    if (first && !form.getFieldValue("categoryId")) {
+    if (!product && first && !form.getFieldValue("categoryId")) {
       form.setFieldValue("categoryId", first, { dontUpdateMeta: true });
     }
-  }, [first, form]);
+  }, [first, form, product]);
   const pending = useSelector(form.store, (state) => state.isSubmitting);
   const processing = useSelector(
     form.store,
@@ -278,11 +288,19 @@ function Root({ children, ...props }: PropsWithChildren<Props>) {
 }
 
 function Toolbar() {
-  const { disabled, processing } = useProductForm();
+  const { data, disabled, processing } = useProductForm();
   const { t } = useTranslation();
   return (
     <div className="flex items-center justify-between gap-3">
       <BackButton aria-label={t("pages.products.back")} to="/app/products" />
+      {data?.product ? (
+        <span
+          className="min-w-0 flex-1 truncate font-medium"
+          title={data.product.name}
+        >
+          {data.product.name}
+        </span>
+      ) : null}
       <Button disabled={disabled || processing} size="lg" type="submit">
         {t("pages.products.save")}
       </Button>
@@ -291,7 +309,7 @@ function Toolbar() {
 }
 
 function ImageField() {
-  const { form, disabled, processing, clearError } = useProductForm();
+  const { form, disabled, processing, clearError, loading } = useProductForm();
   const { t } = useTranslation();
   const pickerDisabled = disabled || processing;
   const picker = useRef<HTMLInputElement>(null);
@@ -372,6 +390,9 @@ function ImageField() {
               {t("pages.products.image.label")}
             </FieldLabel>
             <div className="flex min-w-0 items-center gap-2">
+              {loading ? (
+                <Skeleton className="size-10 shrink-0 rounded-xl" />
+              ) : null}
               <Input
                 accept={productImageTypes.join(",")}
                 aria-describedby={description}
@@ -391,6 +412,11 @@ function ImageField() {
               />
               {file ? (
                 <>
+                  <ProductImage
+                    alt={t("pages.products.image.label")}
+                    className="size-10"
+                    image={file}
+                  />
                   <span
                     aria-live="polite"
                     className="min-w-0 flex-1 truncate text-sm"
@@ -401,6 +427,7 @@ function ImageField() {
                   <Button
                     aria-describedby={description}
                     aria-label={changeLabel}
+                    className="size-11"
                     disabled={pickerDisabled}
                     onClick={change}
                     ref={changeButton}
@@ -416,6 +443,7 @@ function ImageField() {
               {file || error ? (
                 <Button
                   aria-label={resetLabel}
+                  className="size-11"
                   disabled={pickerDisabled}
                   onClick={reset}
                   size="icon"
@@ -498,7 +526,7 @@ export const ProductEditor = {
 
 export function ProductForm(props: Props) {
   return (
-    <ProductEditor.Root {...props}>
+    <ProductEditor.Root key={props.data?.product?.id} {...props}>
       <ProductEditor.Toolbar />
       <Products.Notice />
       <div className="bg-accent grid gap-4 rounded-2xl p-5">

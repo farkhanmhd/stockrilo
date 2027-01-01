@@ -16,8 +16,11 @@ function useProductsState() {
 }
 
 function Notice() {
-  const { data, failed, retry } = useProductsState();
+  const { data, failed, retry, readError } = useProductsState();
   const { t } = useTranslation();
+  if (readError === "notFound" || readError === "signedOut") {
+    return <p role="alert">{t(`pages.products.errors.${readError}`)}</p>;
+  }
   if (failed) {
     return (
       <div className="flex flex-wrap items-center gap-3">
@@ -91,28 +94,34 @@ function Rows() {
     <ul className="bg-accent text-card-foreground divide-y rounded-2xl">
       {data.products.map((product) => (
         <li
-          className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm wrap-anywhere"
+          className="first:*:rounded-t-2xl last:*:rounded-b-2xl"
           key={product.id}
         >
-          {product.image ? (
-            <ProductImage
-              alt={product.name}
-              className="size-10"
-              image={product.image}
-            />
-          ) : null}
-          <div className="min-w-0 flex-1 basis-32">
-            <p className="font-medium">{product.name}</p>
-            <div className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-xs">
-              <span>{names.get(product.categoryId)}</span>
-              {product.sku ? (
-                <span className="font-mono">{product.sku}</span>
-              ) : null}
+          <Link
+            className="hover:bg-foreground/5 focus-visible:inset-ring-ring active:bg-foreground/10 flex cursor-pointer flex-wrap items-center justify-between gap-2 p-4 text-sm wrap-anywhere focus-visible:inset-ring-2"
+            params={{ productId: product.id }}
+            to="/app/products/$productId"
+          >
+            {product.image ? (
+              <ProductImage
+                alt={product.name}
+                className="size-10"
+                image={product.image}
+              />
+            ) : null}
+            <div className="min-w-0 flex-1 basis-32">
+              <p className="font-medium">{product.name}</p>
+              <div className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                <span>{names.get(product.categoryId)}</span>
+                {product.sku ? (
+                  <span className="font-mono">{product.sku}</span>
+                ) : null}
+              </div>
             </div>
-          </div>
-          <span className="font-medium tabular-nums">
-            {prices.format(product.price)}
-          </span>
+            <span className="font-medium tabular-nums">
+              {prices.format(product.price)}
+            </span>
+          </Link>
         </li>
       ))}
     </ul>

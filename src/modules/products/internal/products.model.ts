@@ -19,9 +19,14 @@ export interface ProductInput {
   sku?: string;
 }
 
+export type ProductReadResult =
+  | { status: "success"; product: Product }
+  | { status: "notFound" | "signedOut" | "storageError" };
+
 export interface ProductChangeResult {
   status:
     | "success"
+    | "notFound"
     | "invalid"
     | "categoryUnavailable"
     | "signedOut"

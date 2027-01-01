@@ -11,6 +11,7 @@ export type {
   Product,
   ProductChangeResult,
   ProductInput,
+  ProductReadResult,
 } from "./internal/products.model";
 export {
   currencyPrecision,
@@ -26,8 +27,12 @@ export interface ProductsClientContract {
   CountByCategory: (ids: string[]) => Promise<ReadonlyMap<string, number>>;
   /** Creates a product in an active category. Returns a status for invalid input, an unavailable category, an expired session or a storage failure. */
   CreateProduct: ProductsServiceContract["CreateProduct"];
+  /** Returns a product by ID or a status for a missing product, expired session or storage failure. */
+  GetProductById: ProductsServiceContract["GetProductById"];
   /** Lists all products for a valid session newest first. Rejects on session or storage errors. */
   ListProducts: ProductsServiceContract["ListProducts"];
+  /** Updates an existing product in an active category. Omit optional fields to keep them or pass an empty SKU or undefined image to clear them. Returns a status on failure. */
+  UpdateProduct: ProductsServiceContract["UpdateProduct"];
 }
 
 export function createProductsClient(
@@ -45,7 +50,11 @@ export function createProductsClient(
     CountByCategory: (ids) => repository.CountByCategory(ids),
     CreateProduct: (sessionId, input) =>
       service.CreateProduct(sessionId, input),
+    GetProductById: (sessionId, productId) =>
+      service.GetProductById(sessionId, productId),
     ListProducts: (sessionId) => service.ListProducts(sessionId),
+    UpdateProduct: (sessionId, productId, input) =>
+      service.UpdateProduct(sessionId, productId, input),
   };
 }
 
