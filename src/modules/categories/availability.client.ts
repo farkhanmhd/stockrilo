@@ -4,6 +4,7 @@ import { CategoriesRepository } from "./internal/categories.repository";
 
 // Used inside product writes without depending on product counts.
 export interface CategoryAvailabilityClientContract {
+  /** Returns false for a missing or hidden category. */
   IsActive: (categoryId: string) => Promise<boolean>;
 }
 

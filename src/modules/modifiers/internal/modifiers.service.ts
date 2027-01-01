@@ -9,10 +9,12 @@ import { createModifierGroupSchema } from "./modifiers.model";
 import type { ModifiersRepositoryContract } from "./modifiers.repository";
 
 export interface ModifiersServiceContract {
+  /** Validates and trims the input before attempting a write. */
   CreateModifierGroup: (
     sessionId: string,
     input: CreateModifierGroupInput
   ) => Promise<CreateModifierGroupResult>;
+  /** Reads groups in creation order and rejects if the session is no longer active. */
   ListModifierGroups: (sessionId: string) => Promise<ModifierGroup[]>;
 }
 

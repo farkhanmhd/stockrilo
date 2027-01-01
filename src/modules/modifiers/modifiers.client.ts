@@ -14,7 +14,9 @@ export type {
 export { modifierGroupNameSchema } from "./internal/modifiers.model";
 
 export interface ModifiersClientContract {
+  /** Creates a group and returns a status the caller can use for feedback. */
   CreateModifierGroup: ModifiersServiceContract["CreateModifierGroup"];
+  /** Returns groups from oldest to newest. Rejects on session or storage failure. */
   ListModifierGroups: ModifiersServiceContract["ListModifierGroups"];
 }
 

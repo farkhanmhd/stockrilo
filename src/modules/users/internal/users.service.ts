@@ -61,10 +61,12 @@ export interface UserManagementContract {
     setup: LoginSetup,
     startSession: (user: User) => Promise<void>
   ) => Promise<LoginSetupResult>;
+  /** Creates an account for a signed-in actor after validating the identity, role and password. */
   CreateUser: (
     sessionId: string,
     input: CreateUserInput
   ) => Promise<UserChangeResult>;
+  /** Returns public details for active and inactive accounts. */
   ListUsers: () => Promise<User[]>;
   /** Verify the signed-in user's PIN before resetting another account at its displayed version. */
   ResetUserCredential: (
@@ -74,6 +76,7 @@ export interface UserManagementContract {
     actorPin: string,
     version: string
   ) => Promise<ResetUserCredentialResult>;
+  /** Changes account access only if the displayed version is still current. */
   SetUserActive: (
     sessionId: string,
     id: string,

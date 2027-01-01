@@ -9,7 +9,9 @@ interface ModifierGroupRecord extends ModifierGroup {
 }
 
 export interface ModifiersRepositoryContract {
+  /** Inserts a validated group unless its normalized name is already taken. */
   Insert: (input: CreateModifierGroupInput) => Promise<"success" | "duplicate">;
+  /** Returns groups in creation order without their normalized names. */
   List: () => Promise<ModifierGroup[]>;
 }
 
