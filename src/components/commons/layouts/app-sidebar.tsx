@@ -25,6 +25,9 @@ function sidebarLink(slug: string) {
   if (!slug) {
     return <Link activeOptions={{ exact: true }} to="/app" />;
   }
+  if (slug === "categories") {
+    return <Link to="/app/categories" />;
+  }
   if (slug === "users") {
     return <Link to="/app/users" />;
   }

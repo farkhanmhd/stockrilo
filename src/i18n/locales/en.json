@@ -422,6 +422,35 @@
         "passwordMismatch": "Passwords do not match.",
         "duplicateUsername": "This username is already in use."
       }
+    },
+    "categories": {
+      "title": "Categories",
+      "hint": "Use the arrows to set the order at checkout. Hidden categories stay off the checkout screen.",
+      "name": "Category name",
+      "add": "Add category",
+      "empty": "No categories yet",
+      "loadError": "Couldn’t load categories.",
+      "retry": "Try again",
+      "product": "{{count}} product",
+      "products": "{{count}} products",
+      "up": "Move {{name}} up",
+      "down": "Move {{name}} down",
+      "hide": "Active — Hide {{name}}",
+      "show": "Hidden — Show {{name}}",
+      "active": "Active",
+      "hidden": "Hidden",
+      "delete": "Delete",
+      "remove": "Delete {{name}}",
+      "confirm": "Delete category?",
+      "description": "This will permanently delete “{{name}}”. You can’t undo this.",
+      "errors": {
+        "invalid": "Enter a category name.",
+        "duplicate": "A category with this name already exists.",
+        "missing": "This category no longer exists.",
+        "signedOut": "Sign in again to manage categories.",
+        "inUse": "Move all products to another category before deleting this one.",
+        "storageError": "Couldn’t save the change. Try again."
+      }
     }
   },
   "components": {
@@ -444,7 +473,11 @@
       "itemAdded": "Item added",
       "itemRemoved": "Item removed",
       "saleComplete": "Sample sale complete",
-      "newSale": "New sample sale started"
+      "newSale": "New sample sale started",
+      "categoryAdded": "Category added",
+      "categoryHidden": "Category hidden",
+      "categoryShown": "Category active",
+      "categoryDeleted": "Category deleted"
     },
     "languageSwitcher": {
       "switchLanguage": "Switch to Indonesian"

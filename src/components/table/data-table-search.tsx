@@ -36,7 +36,7 @@ export function DataTableSearch({
       />
       <Input
         aria-label={label}
-        className="border-border h-11 rounded-xl bg-transparent pl-9"
+        className="h-10 pl-9"
         onChange={applySearch}
         placeholder={label}
         type="search"

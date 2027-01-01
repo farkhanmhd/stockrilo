@@ -5,6 +5,8 @@
     "tsBuildInfoFile": "../node_modules/.tmp/tsconfig.scripts.tsbuildinfo"
   },
   "include": [
+    "categories*.test.ts",
+    "categories*.test.tsx",
     "landing-metadata.test.tsx",
     "users.test.ts",
     "user-management.test.ts",

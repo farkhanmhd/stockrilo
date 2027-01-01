@@ -45,6 +45,17 @@ Applies to the entire Stockrilo frontend repository.
 - Track each feature in its own issue. Check for an existing issue before creating one.
 - For example, login and password recovery share the authentication branch and have separate issues.
 
+## Plan mode
+
+Include the following steps in every implementation plan. List `$code-reviewer` under **Skills to Use** and name the affected workflows and tests. Execute these steps during implementation.
+
+1. Run focused automated tests and exercise changed app workflows in the browser with `$playwright-cli`. Cover the main path and relevant failure and recovery cases.
+2. Use `$code-reviewer` to review the full implementation diff against the request, project rules, and test results.
+3. Fix failures and valid findings. Explain any dismissed findings with evidence. Rerun affected tests and checks after each fix, then review the full diff again. Repeat until all required checks and tests pass and review finds no unresolved issues.
+4. Report results and any blockers. Never claim a clean result while required verification is blocked.
+
+Throughout this file, implementing a plan counts as an explicit request for the focused tests and browser interactions above, including necessary regression tests. Separate server probes, visual comparisons, and the full suite still require an explicit user request.
+
 ## Development server and testing
 
 - Focus on coding by default. Only check port 5173 or run tests when the user explicitly requests that action. This applies to every task, including before commits and pull requests.
@@ -116,18 +127,19 @@ User instructions and higher-priority instructions take precedence over skill gu
 
 Read the relevant `SKILL.md` before applying a skill. Global paths below are relative to the current user's home directory; expand `~` when reading them. These are references to installed skills, not copies. If a global skill is unavailable on another machine, report that and continue using the project rules and available local skills.
 
-| Skill                       | When to use                                                                                                                                           | Location                                                                                               |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| ponytail                    | Coding, fixes, refactoring, and dependency decisions; choose the smallest complete solution.                                                          | `~/.agents/skills/ponytail/SKILL.md`                                                                   |
-| karpathy-guidelines         | Writing or reviewing code; keep assumptions explicit and changes verifiable.                                                                          | `~/.agents/skills/karpathy-guidelines/SKILL.md`                                                        |
-| ultracite                   | TypeScript/React changes, formatting, linting, and oxlint/oxfmt configuration.                                                                        | `~/.agents/skills/ultracite/SKILL.md`                                                                  |
-| shadcn                      | Adding, composing, styling, or debugging shadcn/Base UI components.                                                                                   | `~/.agents/skills/shadcn/SKILL.md`                                                                     |
-| ui-taste                    | Building, restyling, or reviewing user-facing interfaces; respect the existing product design.                                                        | `~/.agents/skills/ui-taste/SKILL.md`                                                                   |
-| antislop                    | UI generation and review; follow the skill's mode-selection instructions.                                                                             | `~/.agents/skills/antislop/SKILL.md`                                                                   |
-| design-auditor              | Requested UI/accessibility audits, contrast, responsive behavior, forms, and interaction reviews.                                                     | `~/.agents/skills/design-auditor/SKILL.md`                                                             |
-| vercel-composition-patterns | Reusable React APIs, compound components, prop drilling, or excessive boolean props. Also consult the project-local composition skill when available. | `~/.agents/skills/vercel-composition-patterns/SKILL.md`; `.agents/skills/composition-pattern/SKILL.md` |
-| animation-performance       | Adding or troubleshooting animation performance.                                                                                                      | `~/.agents/skills/animation-performance/SKILL.md`                                                      |
-| playwright-cli              | Browser interaction and verification of frontend flows.                                                                                               | `~/.agents/skills/playwright-cli/SKILL.md`                                                             |
+| Skill                       | When to use                                                                                                               | Location                                                                                               |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| ponytail                    | Coding, fixes, refactoring, and dependency decisions; choose the smallest complete solution.                              | `~/.agents/skills/ponytail/SKILL.md`                                                                   |
+| karpathy-guidelines         | Writing or reviewing code; keep assumptions explicit and changes verifiable.                                              | `~/.agents/skills/karpathy-guidelines/SKILL.md`                                                        |
+| ultracite                   | TypeScript/React changes, formatting, linting, and oxlint/oxfmt configuration.                                            | `~/.agents/skills/ultracite/SKILL.md`                                                                  |
+| shadcn                      | Adding, composing, styling, or debugging shadcn/Base UI components.                                                       | `~/.agents/skills/shadcn/SKILL.md`                                                                     |
+| ui-taste                    | Building, restyling, or reviewing user-facing interfaces; respect the existing product design.                            | `~/.agents/skills/ui-taste/SKILL.md`                                                                   |
+| antislop                    | UI generation and review; follow the skill's mode-selection instructions.                                                 | `~/.agents/skills/antislop/SKILL.md`                                                                   |
+| design-auditor              | Requested UI/accessibility audits, contrast, responsive behavior, forms, and interaction reviews.                         | `~/.agents/skills/design-auditor/SKILL.md`                                                             |
+| vercel-composition-patterns | Required whenever writing or modifying React components. Also consult the project-local composition skill when available. | `~/.agents/skills/vercel-composition-patterns/SKILL.md`; `.agents/skills/composition-pattern/SKILL.md` |
+| animation-performance       | Adding or troubleshooting animation performance.                                                                          | `~/.agents/skills/animation-performance/SKILL.md`                                                      |
+| code-reviewer               | Required for each plan implementation review and follow-up review.                                                        | `~/.agents/skills/code-reviewer/SKILL.md`                                                              |
+| playwright-cli              | Browser interaction and verification of frontend flows.                                                                   | `~/.agents/skills/playwright-cli/SKILL.md`                                                             |
 
 Load skills according to the task, rather than reading every skill for every change. Use `framer-motion-react` only when working with Framer Motion; it is not currently a project dependency. Use `react-seo-skills` only for explicit public-page SEO work. Both are available under `~/.agents/skills/<skill-name>/SKILL.md`.
 
@@ -215,6 +227,8 @@ Run `bun run check` before finishing or committing code. Test execution requires
 - **Hook ownership**: Place domain-specific React hooks in `src/modules/<domain>/hooks/`, even when several screens consume them. For example, import `useSettings` from `@/modules/settings/hooks/use-settings`. Reserve `src/hooks/` for shared, domain-independent hooks.
 - Module hooks access domain data through the module’s public client. Keep repositories, services, and direct database queries out of hooks and components. Cross-module business operations must use public clients.
 
+- **Forms**: Use TanStack Form (`@tanstack/react-form`) for every new or modified form, including dialogs and inline editors. Manage field values, validation, and submission through the form API.
+- **Components**: Read and apply `$vercel-composition-patterns` before writing or modifying any React component.
 - **TanStack Form subscriptions**: Never use the deprecated `useStore` hook. Import `useSelector` from `@tanstack/react-form` and subscribe to the specific state needed, for example `useSelector(form.store, (state) => state.isSubmitting)`.
 - **Top-level hooks only** (`useHookAtTopLevel`): Never call hooks conditionally or within loops.
 - **Exhaustive dependencies** (`useExhaustiveDependencies`): Correctly declare all dependencies in dependency arrays (`useMemo`, `useCallback`, `useEffect`).

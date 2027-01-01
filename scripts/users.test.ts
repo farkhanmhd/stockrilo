@@ -101,7 +101,7 @@ test("version two upgrades without changing accounts or settings and starts sign
   await legacy.table("users").put(staff);
   legacy.close();
   await db.open();
-  expect(db.verno).toBe(3);
+  expect(db.verno).toBe(5);
   expect(await db.sessions.count()).toBe(0);
   expect(await db.table("users").toArray()).toEqual([staff]);
   expect(await db.settings.get("default")).toEqual(legacySettings);
@@ -117,7 +117,7 @@ test("upgrades version one without changing settings or seeding accounts", async
   legacy.close();
   expect(await db.table("users").count()).toBe(0);
   expect(await db.settings.get("default")).toEqual(settings);
-  expect(db.verno).toBe(3);
+  expect(db.verno).toBe(5);
   expect(await db.sessions.count()).toBe(0);
   expect(await client.HasUsers()).toBe(false);
   expect(
