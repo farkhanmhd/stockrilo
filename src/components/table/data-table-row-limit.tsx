@@ -11,23 +11,46 @@ import {
 import { useDataTable } from "./table-context";
 export function DataTableRowLimit() {
   const { t } = useTranslation();
-  const { table, page } = useDataTable();
+  const {
+    controlsDisabled,
+    table,
+    page,
+    manualPagination,
+    searchQuery,
+    onSearchQueryChange,
+  } = useDataTable();
   const onLimitChange = useCallback(
     (value: number | null) => {
-      if (value !== null) {
+      if (value === null) {
+        return;
+      }
+      if (manualPagination) {
+        onSearchQueryChange?.({
+          query: searchQuery?.query ?? "",
+          page: 1,
+          limit: value,
+        });
+      } else {
         table.setPageSize(value);
         table.firstPage();
       }
     },
-    [table]
+    [table, manualPagination, searchQuery?.query, onSearchQueryChange]
   );
   return (
     <div className="flex items-center gap-2">
       <span className="text-muted-foreground hidden text-sm sm:inline">
         {t("components.dataTable.limit")}
       </span>
-      <Select onValueChange={onLimitChange} value={page.pageSize}>
-        <SelectTrigger aria-label={t("components.dataTable.limit")}>
+      <Select
+        disabled={controlsDisabled}
+        onValueChange={onLimitChange}
+        value={page.pageSize}
+      >
+        <SelectTrigger
+          aria-label={t("components.dataTable.limit")}
+          className="h-8"
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent align="end">

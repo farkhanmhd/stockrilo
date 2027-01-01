@@ -14,12 +14,18 @@ export function DataTableEmpty({ className, message }: DataTableEmptyProps) {
     return null;
   }
   return (
-    <tr>
+    <tr className="col-span-full grid grid-cols-subgrid">
       <td
-        className={cn("text-muted-foreground h-24 text-center", className)}
+        className={cn(
+          "text-muted-foreground col-span-full flex h-24 items-center text-center",
+          className
+        )}
         colSpan={columnIds.length}
+        data-slot="data-table-empty"
       >
-        {message ?? t("components.dataTable.empty")}
+        <output className="sticky left-0 w-[100cqw] shrink-0 px-4">
+          {message ?? t("components.dataTable.empty")}
+        </output>
       </td>
     </tr>
   );

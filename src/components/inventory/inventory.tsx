@@ -1,12 +1,26 @@
-import { Tabs } from "@base-ui/react/tabs";
-import type { ChangeEvent } from "react";
-import { useCallback, useState } from "react";
+import type { ColumnDef } from "@tanstack/react-table";
+import { useTable } from "@tanstack/react-table";
+import type { ChangeEvent, PropsWithChildren } from "react";
+import { createContext, use, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { DataTableProvider } from "@/components/table/context";
+import { DataTable } from "@/components/table/data-table";
+import type { DataTableFeatures } from "@/components/table/data-table-features";
+import { features } from "@/components/table/data-table-features";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { useInventory } from "@/modules/inventory/hooks/use-inventory";
 import { getStockLevels } from "@/modules/inventory/hooks/use-inventory";
 import type {
@@ -53,70 +67,8 @@ function useQuantity() {
   };
 }
 
-function StockTable({
-  rows,
-  isLoading,
-}: Pick<ReturnType<typeof getStockLevels>, "rows"> & { isLoading: boolean }) {
-  const { t } = useTranslation();
-  const quantity = useQuantity();
-  return (
-    <div className="overflow-x-auto rounded-xl border">
-      <table
-        aria-busy={isLoading}
-        aria-label={t("pages.inventory.levels")}
-        className="w-full text-left text-sm"
-      >
-        <thead className="bg-muted text-muted-foreground">
-          <tr>
-            {(
-              [
-                "item",
-                "balance",
-                "minimum",
-                "status",
-                "category",
-                "slot",
-              ] as const
-            ).map((key) => (
-              <th
-                className="px-2 py-3 font-medium whitespace-nowrap sm:px-4"
-                key={key}
-                scope="col"
-              >
-                {t(`pages.inventory.${key}`)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y">
-          {rows.map((item) => (
-            <tr className="*:px-2 *:py-3 sm:*:px-4" key={item.id}>
-              <th className="min-w-32 font-medium wrap-anywhere" scope="row">
-                {item.name}
-              </th>
-              <td className="whitespace-nowrap tabular-nums">
-                {quantity(item, item.quantityOnHand)}
-              </td>
-              <td className="whitespace-nowrap tabular-nums">
-                {quantity(item, item.minimumStock)}
-              </td>
-              <td>
-                <Badge variant={variants[item.status]}>
-                  {t(`pages.inventory.${item.status}`)}
-                </Badge>
-              </td>
-              <td className="min-w-28 wrap-anywhere">{item.category || "—"}</td>
-              <td className="min-w-28 wrap-anywhere">{item.slotName ?? "—"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function StockLevels({ items, slots, isLoading, isError }: InventoryState) {
-  const { t } = useTranslation();
+function useWorkspace(data: InventoryState) {
+  const { items, slots, retry, ...snapshot } = data;
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<(typeof statuses)[number]>("all");
   const onSearch = useCallback(
@@ -124,146 +76,288 @@ function StockLevels({ items, slots, isLoading, isError }: InventoryState) {
     []
   );
   const onStatus = useCallback(
-    (event: ChangeEvent<HTMLSelectElement>) =>
-      setStatus(
-        statuses.find((value) => value === event.target.value) ?? "all"
-      ),
+    (value: (typeof statuses)[number] | null) => setStatus(value ?? "all"),
     []
   );
-  const clear = useCallback(() => {
-    setStatus("all");
-    setSearch("");
-  }, []);
-  const { rows } = getStockLevels(items, slots, search, status);
-  const hasStock = items.some((item) => item.kind !== "finishedGood");
-  return (
-    <div className="grid min-w-0 gap-4">
-      <div className="flex flex-wrap gap-2">
-        <Input
-          aria-label={t("pages.inventory.search")}
-          className="min-w-full flex-1 sm:min-w-56"
-          onChange={onSearch}
-          placeholder={t("pages.inventory.search")}
-          type="search"
-          value={search}
-        />
-        <select
-          aria-label={t("pages.inventory.status")}
-          className="bg-background border-input focus-visible:ring-ring h-9 rounded-lg border px-3 text-sm focus-visible:ring-2"
-          onChange={onStatus}
-          value={status}
-        >
-          {statuses.map((value) => (
-            <option key={value} value={value}>
-              {t(`pages.inventory.${value}`)}
-            </option>
-          ))}
-        </select>
-        <Button
-          disabled={!search && status === "all"}
-          onClick={clear}
-          type="button"
-          variant="outline"
-        >
-          {t("pages.inventory.clear")}
-        </Button>
-      </div>
-      <StockTable isLoading={isLoading} rows={rows} />
-      {!(isError || isLoading) && rows.length === 0 ? (
-        <p
-          className="text-muted-foreground py-6 text-center text-sm"
-          role="status"
-        >
-          {t(hasStock ? "pages.inventory.noResults" : "pages.inventory.empty")}
-        </p>
-      ) : null}
-    </div>
-  );
-}
 
-export function InventoryView(state: InventoryState) {
-  const { t, i18n } = useTranslation();
-  const { items, slots, movements, isLoading, isError, retry } = state;
-  const levels = getStockLevels(items, slots, "", "all");
-  const counts = { ...levels, movements: movements.length };
+  const { rows, ...summary } = getStockLevels(items, slots, search, status);
+  return {
+    state: {
+      ...snapshot,
+      slots,
+      rows,
+      search,
+      status,
+      counts: { ...summary, movements: data.movements.length },
+      hasStock: items.some((item) => item.kind !== "finishedGood"),
+    },
+    actions: { onSearch, onStatus, retry },
+  };
+}
+const InventoryContext = createContext<ReturnType<typeof useWorkspace> | null>(
+  null
+);
+function useWorkspaceContext() {
+  const value = use(InventoryContext);
+  if (!value) {
+    throw new Error("Inventory requires Inventory.Root");
+  }
+  return value;
+}
+function Root({ children, data }: PropsWithChildren<{ data: InventoryState }>) {
+  const value = useWorkspace(data);
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-5 py-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {(["total", "lowStock", "outOfStock", "movements"] as const).map(
-          (key) => (
-            <Card
-              className="gap-1 rounded-2xl border px-4 shadow-none"
-              key={key}
-              size="sm"
-            >
-              <span className="text-muted-foreground text-sm">
-                {t(`pages.inventory.${key}`)}
-              </span>
-              {isLoading ? (
-                <Skeleton className="h-8 w-12" />
-              ) : (
-                <strong className="text-2xl tabular-nums">
-                  {isError ? "—" : counts[key]}
-                </strong>
-              )}
-            </Card>
-          )
-        )}
+    <InventoryContext value={value}>
+      <div className="mx-auto flex max-w-6xl flex-col gap-5 py-4">
+        {children}
       </div>
-      {isError ? (
-        <div className="flex flex-wrap items-center gap-3 text-sm" role="alert">
-          {t("pages.inventory.loadError")}
-          <Button onClick={retry} type="button" variant="outline">
-            {t("pages.inventory.retry")}
-          </Button>
-        </div>
-      ) : null}
-      <Tabs.Root className="min-w-0" defaultValue="levels">
-        <Tabs.List className="mb-4 flex border-b">
-          {(["levels", "history", "slots"] as const).map((key) => (
-            <Tabs.Tab
-              className="text-muted-foreground data-active:border-primary data-active:text-foreground focus-visible:ring-ring flex-1 border-b-2 border-transparent px-2 py-3 text-sm font-medium focus-visible:ring-2 focus-visible:ring-inset sm:flex-none sm:px-4"
-              key={key}
-              value={key}
-            >
-              {t(`pages.inventory.${key}`)}
-            </Tabs.Tab>
-          ))}
-        </Tabs.List>
-        <Tabs.Panel keepMounted value="levels">
-          <StockLevels {...state} />
-        </Tabs.Panel>
-        <Tabs.Panel value="history">
-          <ul className="divide-y text-sm">
-            {movements.map((move) => (
-              <li
-                className="flex justify-between gap-3 py-3 wrap-anywhere"
-                key={move.id}
-              >
-                <span>{move.itemName}</span>
-                <time dateTime={move.createdAt}>
-                  {new Date(move.createdAt).toLocaleString(i18n.language)}
-                </time>
-              </li>
+    </InventoryContext>
+  );
+}
+function Filters() {
+  const { t } = useTranslation();
+  const {
+    state: { search, status },
+    actions: { onSearch, onStatus },
+  } = useWorkspaceContext();
+  const options = statuses.map((value) => ({
+    value,
+    label: t(`pages.inventory.${value}`),
+  }));
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Input
+        aria-label={t("pages.inventory.search")}
+        className="min-w-full flex-1 sm:min-w-56"
+        onChange={onSearch}
+        placeholder={t("pages.inventory.search")}
+        type="search"
+        value={search}
+      />
+      <Select items={options} onValueChange={onStatus} value={status}>
+        <SelectTrigger aria-label={t("pages.inventory.status")}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent className="w-auto min-w-(--anchor-width)">
+          <SelectGroup>
+            {options.map(({ value, label }) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
             ))}
-          </ul>
-          {!(isLoading || isError) && movements.length === 0 ? (
-            <p>{t("pages.inventory.emptyHistory")}</p>
-          ) : null}
-        </Tabs.Panel>
-        <Tabs.Panel value="slots">
-          <ul className="divide-y text-sm">
-            {slots.map((slot) => (
-              <li className="py-3 wrap-anywhere" key={slot.id}>
-                {slot.name}
-              </li>
-            ))}
-          </ul>
-          {!(isLoading || isError) && slots.length === 0 ? (
-            <p>{t("pages.inventory.emptySlots")}</p>
-          ) : null}
-        </Tabs.Panel>
-      </Tabs.Root>
+          </SelectGroup>
+        </SelectContent>
+      </Select>
     </div>
   );
 }
+type StockRow = ReturnType<typeof getStockLevels>["rows"][number];
+function getRowId(item: StockRow) {
+  return item.id;
+}
+function StockTable() {
+  const {
+    state: { rows, isLoading, isError, hasStock },
+  } = useWorkspaceContext();
+  const { t } = useTranslation();
+  const quantity = useQuantity();
+  const columns: ColumnDef<DataTableFeatures, StockRow>[] = [
+    {
+      accessorKey: "name",
+      meta: { rowHeader: true },
+      header: t("pages.inventory.item"),
+      cell: ({ row }) => (
+        <span className="block max-w-48 min-w-28 font-medium wrap-anywhere whitespace-normal">
+          {row.original.name}
+        </span>
+      ),
+    },
+    {
+      accessorKey: "quantityOnHand",
+      header: t("pages.inventory.balance"),
+      cell: ({ row }) => quantity(row.original, row.original.quantityOnHand),
+    },
+    {
+      accessorKey: "minimumStock",
+      header: t("pages.inventory.minimum"),
+      cell: ({ row }) => quantity(row.original, row.original.minimumStock),
+    },
+    {
+      accessorKey: "status",
+      header: t("pages.inventory.status"),
+      cell: ({ row }) => (
+        <Badge variant={variants[row.original.status]}>
+          {t(`pages.inventory.${row.original.status}`)}
+        </Badge>
+      ),
+    },
+    {
+      accessorKey: "category",
+      header: t("pages.inventory.category"),
+      cell: ({ row }) => (
+        <span className="block max-w-48 wrap-anywhere whitespace-normal">
+          {row.original.category || "—"}
+        </span>
+      ),
+    },
+    {
+      accessorKey: "slotName",
+      header: t("pages.inventory.slot"),
+      cell: ({ row }) => (
+        <span className="block max-w-48 wrap-anywhere whitespace-normal">
+          {row.original.slotName ?? "—"}
+        </span>
+      ),
+    },
+  ];
+  const table = useTable({
+    columns,
+    data: rows,
+    features,
+    getRowId,
+    manualPagination: true,
+    enableSorting: false,
+  });
+  return (
+    <DataTableProvider isLoading={isLoading} table={table}>
+      <DataTable.Grid className="tabular-nums max-sm:[&_td]:px-2 max-sm:[&_th]:px-2">
+        <caption className="sr-only">{t("pages.inventory.levels")}</caption>
+        <DataTable.Header className="bg-muted" />
+        <DataTable.Body>
+          <DataTable.Skeleton />
+          <DataTable.Rows />
+          {isError ? null : (
+            <DataTable.Empty
+              message={t(
+                hasStock ? "pages.inventory.noResults" : "pages.inventory.empty"
+              )}
+            />
+          )}
+        </DataTable.Body>
+      </DataTable.Grid>
+    </DataTableProvider>
+  );
+}
+function Summary() {
+  const { t } = useTranslation();
+  const {
+    state: { counts, isLoading, isError },
+  } = useWorkspaceContext();
+  return (
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {(["total", "lowStock", "outOfStock", "movements"] as const).map(
+        (key) => (
+          <Card
+            className="bg-accent gap-1 rounded-2xl px-4 shadow-none"
+            key={key}
+            size="sm"
+          >
+            <span className="text-muted-foreground text-sm">
+              {t(`pages.inventory.${key}`)}
+            </span>
+            {isLoading ? (
+              <Skeleton className="h-8 w-12" />
+            ) : (
+              <strong className="text-2xl tabular-nums">
+                {isError ? "—" : counts[key]}
+              </strong>
+            )}
+          </Card>
+        )
+      )}
+    </div>
+  );
+}
+function ReadError() {
+  const { t } = useTranslation();
+  const {
+    state: { isError },
+    actions: { retry },
+  } = useWorkspaceContext();
+  if (!isError) {
+    return null;
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-3 text-sm" role="alert">
+      {t("pages.inventory.loadError")}
+      <Button onClick={retry} type="button" variant="outline">
+        {t("pages.inventory.retry")}
+      </Button>
+    </div>
+  );
+}
+function Navigation() {
+  const { t } = useTranslation();
+  return (
+    <TabsList
+      className="mb-2 w-full border-b group-data-horizontal/tabs:h-auto sm:w-fit"
+      variant="line"
+    >
+      {(["levels", "history", "slots"] as const).map((key) => (
+        <TabsTrigger
+          className="h-auto px-2 py-2 whitespace-normal sm:flex-none sm:px-4"
+          key={key}
+          value={key}
+        >
+          {t(`pages.inventory.${key}`)}
+        </TabsTrigger>
+      ))}
+    </TabsList>
+  );
+}
+function History() {
+  const { t, i18n } = useTranslation();
+  const {
+    state: { movements, isLoading, isError },
+  } = useWorkspaceContext();
+  return (
+    <>
+      <ul className="divide-y text-sm">
+        {movements.map((move) => (
+          <li
+            className="flex justify-between gap-3 py-3 wrap-anywhere"
+            key={move.id}
+          >
+            <span>{move.itemName}</span>
+            <time dateTime={move.createdAt}>
+              {new Date(move.createdAt).toLocaleString(i18n.language)}
+            </time>
+          </li>
+        ))}
+      </ul>
+      {!(isLoading || isError) && movements.length === 0 ? (
+        <p>{t("pages.inventory.emptyHistory")}</p>
+      ) : null}
+    </>
+  );
+}
+function Slots() {
+  const { t } = useTranslation();
+  const {
+    state: { slots, isLoading, isError },
+  } = useWorkspaceContext();
+  return (
+    <>
+      <ul className="divide-y text-sm">
+        {slots.map((slot) => (
+          <li className="py-3 wrap-anywhere" key={slot.id}>
+            {slot.name}
+          </li>
+        ))}
+      </ul>
+      {!(isLoading || isError) && slots.length === 0 ? (
+        <p>{t("pages.inventory.emptySlots")}</p>
+      ) : null}
+    </>
+  );
+}
+export const Inventory = {
+  Root,
+  Summary,
+  ReadError,
+  Navigation,
+  Filters,
+  StockTable,
+  History,
+  Slots,
+};

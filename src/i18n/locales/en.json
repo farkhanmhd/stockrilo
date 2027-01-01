@@ -460,7 +460,6 @@
       "status": "Stock status",
       "all": "All statuses",
       "inStock": "In stock",
-      "clear": "Clear filters",
       "item": "Item",
       "category": "Category",
       "slot": "BOM slot",
@@ -619,6 +618,9 @@
       "username": "Username"
     },
     "dataTable": {
+      "ascending": "Ascending",
+      "descending": "Descending",
+      "clearSort": "Clear sort",
       "empty": "No results found.",
       "search": "Search",
       "limit": "Rows per page",

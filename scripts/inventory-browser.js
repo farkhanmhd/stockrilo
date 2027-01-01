@@ -33,10 +33,24 @@ async function verifyInventory(page) {
     const dashboard = `${origin}/app`;
     const inventory = `${dashboard}/inventory`;
     const milk = screen.getByText("Milk", { exact: true });
-    const tabs = screen.getByRole("tab");
-    const clear = screen.getByRole("button", { name: "Clear filters" });
+    const tabs = screen
+      .getByRole("tab")
+      .and(screen.locator("[data-slot=tabs-trigger]"));
+    const grid = screen.locator("[data-slot=data-table-grid]");
     await screen.goto(inventory);
     await screen.getByText("No ingredients or materials yet.").waitFor();
+    async function checkMessage(text) {
+      const message = grid.getByRole("status").filter({ hasText: text });
+      await message.waitFor();
+      if (
+        !(await message.evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          return rect.left >= 0 && rect.right <= innerWidth;
+        }))
+      ) {
+        throw new Error("Empty status outside screen");
+      }
+    }
     await screen.evaluate(async () => {
       const { inventoryClient } = await import(
         "/src/modules/inventory/inventory.client.ts"
@@ -93,7 +107,8 @@ async function verifyInventory(page) {
         };
       });
       await link.click();
-      await screen.getByRole("columnheader", { name: "On hand" }).waitFor();
+      await grid.getByRole("table", { name: "Stock levels" }).waitFor();
+      await grid.getByRole("columnheader", { name: "On hand" }).waitFor();
       await screen.locator("[data-slot=skeleton]").first().waitFor();
       await screen.getByPlaceholder("Search by name or category").waitFor();
       await screen.evaluate(() => window.failInventoryRead());
@@ -101,25 +116,55 @@ async function verifyInventory(page) {
       await retry.waitFor();
       await screen.evaluate(() => window.restoreInventoryRead());
       await retry.click();
-      const row = screen.getByRole("row").filter({ has: milk });
+      const row = grid.getByRole("row").filter({ has: milk });
+      await row.getByRole("rowheader", { name: "Milk" }).waitFor();
       await row.getByText("0.5 L").waitFor();
       await row.getByText("500 ml").waitFor();
       await milk.waitFor();
+      const rows = grid.locator("tbody").getByRole("row");
+      if ((await rows.count()) !== 22) {
+        throw new Error("Expected every inventory item on one page");
+      }
+      const search = screen.getByPlaceholder("Search by name or category");
+      await search.fill("dairy");
+      const status = screen.getByRole("combobox", { name: "Stock status" });
+      await status.press("Enter");
+      const outOfStock = screen.getByRole("option", { name: "Out of stock" });
+      await outOfStock.waitFor();
+      await screen.keyboard.press("Escape");
+      await status.and(screen.locator(":focus")).waitFor();
+      await milk.waitFor();
+      await status.click();
+      await outOfStock.click();
+      await milk.waitFor({ state: "hidden" });
+      await screen.getByText("Cream", { exact: true }).waitFor();
       await tabs.first().press("ArrowRight");
       await tabs.nth(1).and(screen.locator(":focus")).waitFor();
       await screen.keyboard.press("Enter");
+      await grid.waitFor({ state: "hidden" });
       await tabs.nth(1).press("ArrowRight");
       await tabs.nth(2).and(screen.locator(":focus")).waitFor();
       await screen.keyboard.press("Enter");
+      await screen.getByRole("tabpanel", { name: "BOM slots" }).waitFor();
       await tabs.first().click();
-      const search = screen.getByPlaceholder("Search by name or category");
-      await search.fill("dairy");
-      await screen.locator("select").selectOption("outOfStock");
-      await milk.waitFor({ state: "hidden" });
-      await screen.getByText("Cream", { exact: true }).waitFor();
+      await grid.getByText("Cream", { exact: true }).waitFor();
+      if (
+        (await search.inputValue()) !== "dairy" ||
+        (await status.innerText()) !== "Out of stock" ||
+        (await rows.count()) !== 1
+      ) {
+        throw new Error("Switching tabs changed the stock filters or results");
+      }
       await search.fill("missing");
-      await screen.getByText("No items match your filters.").waitFor();
-      await clear.click();
+      await checkMessage("No items match your filters.");
+      if (await screen.getByRole("button", { name: "Clear filters" }).count()) {
+        throw new Error("Unexpected clear filters button");
+      }
+      await search.fill("");
+      await grid.getByText("Cream", { exact: true }).waitFor();
+      await milk.waitFor({ state: "hidden" });
+      await status.click();
+      await screen.getByRole("option", { name: "All statuses" }).click();
       await milk.waitFor();
       await screen.reload();
       await milk.waitFor();

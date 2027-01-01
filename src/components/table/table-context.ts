@@ -3,8 +3,21 @@ import type { ReactNode } from "react";
 import { createContext, use } from "react";
 import type { DataTableFeatures } from "./data-table-features";
 
-interface TableContextState {
+export interface SearchQuery {
+  limit: number;
+  page: number;
+  query: string;
+}
+export interface SearchProps {
+  manualPagination?: boolean;
+  onSearchQueryChange?: (query: SearchQuery) => void;
+  searchQuery?: Partial<SearchQuery>;
+}
+interface TableContextState extends SearchProps {
   columnIds: string[];
+  controlsDisabled: boolean;
+  expandedRowIds: ReadonlySet<string>;
+  gridTemplateColumns: string;
   headers: ReactNode;
   isLoading: boolean;
   page: PaginationState;
@@ -21,6 +34,7 @@ interface TableContextState {
     | "getCanNextPage"
     | "getPageCount"
   >;
+  toggleRowExpanded: (id: string) => void;
 }
 export const TableContext = createContext<TableContextState | null>(null);
 export function useDataTable() {

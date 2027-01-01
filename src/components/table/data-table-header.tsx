@@ -17,10 +17,20 @@ export function HeaderRows<TData extends RowData>({
   table: ReactTable<DataTableFeatures, TData>;
 }) {
   return table.getHeaderGroups().map((group) => (
-    <tr key={group.id}>
+    <tr
+      className="col-span-full grid grid-cols-subgrid items-center"
+      data-slot="data-table-header-row"
+      key={group.id}
+    >
       {group.headers.map((header) => {
         if (header.isPlaceholder) {
-          return <th colSpan={header.colSpan} key={header.id} />;
+          return (
+            <th
+              colSpan={header.colSpan}
+              key={header.id}
+              style={{ gridColumn: `span ${header.colSpan}` }}
+            />
+          );
         }
         const title = header.column.columnDef.header;
         const label =
@@ -32,10 +42,13 @@ export function HeaderRows<TData extends RowData>({
         return (
           <th
             aria-sort={ariaSort(header.column.getIsSorted())}
-            className="h-11 px-4 text-left font-medium whitespace-nowrap"
+            className="flex h-10 items-center px-4 text-left font-medium whitespace-nowrap"
             colSpan={header.colSpan}
+            data-column-id={header.column.id}
+            data-slot="data-table-header-cell"
             key={header.id}
             scope="col"
+            style={{ gridColumn: `span ${header.colSpan}` }}
           >
             {label}
           </th>
@@ -47,7 +60,13 @@ export function HeaderRows<TData extends RowData>({
 export function DataTableHeader({ className }: { className?: string }) {
   const { headers } = useDataTable();
   return (
-    <thead className={cn("text-muted-foreground border-b", className)}>
+    <thead
+      className={cn(
+        "bg-background text-muted-foreground sticky top-0 z-10 col-span-full grid grid-cols-subgrid border-b select-none",
+        className
+      )}
+      data-slot="data-table-header"
+    >
       {headers}
     </thead>
   );

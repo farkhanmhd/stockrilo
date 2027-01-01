@@ -9,7 +9,7 @@ interface DataTableSkeletonProps {
 }
 export function DataTableSkeleton({
   className,
-  rowCount = 5,
+  rowCount = 20,
 }: DataTableSkeletonProps) {
   const baseId = useId();
   const { columnIds, isLoading } = useDataTable();
@@ -21,9 +21,16 @@ export function DataTableSkeleton({
     (_, index) => `${baseId}-row-${index}`
   );
   return rows.map((key) => (
-    <tr className={cn("border-b last:border-0", className)} key={key}>
+    <tr
+      className={cn(
+        "col-span-full grid grid-cols-subgrid border-b last:border-0",
+        className
+      )}
+      data-slot="data-table-skeleton-row"
+      key={key}
+    >
       {columnIds.map((id) => (
-        <td className="px-4 py-3" key={id}>
+        <td className="px-4 py-3" data-slot="data-table-skeleton-cell" key={id}>
           <Skeleton className="h-5 w-3/4" />
         </td>
       ))}

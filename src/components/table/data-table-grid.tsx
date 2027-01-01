@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { ScrollArea, ScrollBar } from "../ui/scroll-area";
 import { DataTableBody } from "./data-table-body";
 import { DataTableHeader } from "./data-table-header";
+import { useDataTable } from "./table-context";
 
 interface GridProps {
   children?: ReactNode;
@@ -13,15 +15,19 @@ export function DataTableGrid({
   className,
   emptyMessage,
 }: GridProps) {
+  const { gridTemplateColumns } = useDataTable();
   return (
-    <div
+    <ScrollArea
       className={cn(
-        "w-full min-w-0 overflow-x-auto rounded-xl border",
+        "bg-background @container relative w-full min-w-0 rounded-xl border",
         className
       )}
       data-slot="data-table-grid"
     >
-      <table className="w-full text-sm">
+      <table
+        className="grid w-max min-w-full text-sm"
+        style={{ gridTemplateColumns }}
+      >
         {children ?? (
           <>
             <DataTableHeader />
@@ -29,6 +35,7 @@ export function DataTableGrid({
           </>
         )}
       </table>
-    </div>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
   );
 }

@@ -9,9 +9,15 @@ interface BodyProps {
   emptyMessage?: string;
 }
 export function DataTableBody({ children, emptyMessage }: BodyProps) {
-  const { isLoading } = useDataTable();
+  const { isLoading, rows } = useDataTable();
   return (
-    <tbody aria-busy={isLoading}>
+    <tbody
+      aria-busy={isLoading}
+      className="col-span-full grid grid-cols-subgrid content-start"
+      data-empty={(!isLoading && rows.length === 0) || undefined}
+      data-loading={isLoading || undefined}
+      data-slot="data-table-body"
+    >
       {children ?? (
         <>
           <DataTableSkeleton />

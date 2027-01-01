@@ -39,32 +39,28 @@ Configuration, presets and upgrades are covered by the `ultracite` skill, if you
 
 Applies to the entire Stockrilo frontend repository.
 
-## Branches and issues
+## Module-feature branches
 
-- Track each feature in its own issue. Check for an existing issue before creating one.
-- Create a fresh branch from the default branch for each issue. Use `feat/modulename-feature-name` in lowercase kebab-case, for example `feat/products-create-product`. Never reuse a branch across issues.
-- Never commit automatically. After completing the requested work and required checks, report the results and stop. Leave changes unstaged and preserve any existing staged changes. Wait for the user to explicitly request a commit for the current work.
-- When the user requests a commit, include only that issue's changes and put the issue number in the commit message. Never batch multiple issues into one commit, push, or PR.
-- Push the issue branch and open a pull request only when requested. Target the default branch and link the issue in the PR description. Verify the remote commit after pushing and the target and scope of any PR. Report the issue number and available links.
+- Use one fresh branch from local `main` per module feature or fix. Name it `feat/<module>-<feature>` in lowercase kebab-case, for example `feat/products-create-product`. Continue on the same branch for that feature's tests, review, and fixes.
+- Leave the reviewed feature on its branch for the user to merge before starting the next feature from local `main`. Keep unrelated work and existing staged changes intact.
+- Never commit, push, or merge automatically. The user handles these operations. Only perform one of these operations if the user explicitly requests it. Create GitHub issues or pull requests only when explicitly requested. No issue number is required in branch names or commit messages.
 
-## Plan mode
+## Default development workflow
 
-By default, implement the requested changes, run the required non-test checks under **Validation**, report the results, and stop. Approving or implementing a plan does not authorize tests, browser interactions, code review, fixes for review findings, or a repeat loop.
+A request to implement a feature or fix authorizes implementation, non-test validation, review, and fixes. Proceed through these steps without asking for approval. Respect narrower requests such as plan-only, test-only, or review-only.
 
-Wait for explicit instructions for each of the following actions. The user may request several actions or the entire workflow in one message. Perform only the requested actions.
+**Testing is opt-in.** Only add, modify, run, or rerun tests when the user explicitly requests testing for the current task. This includes regression tests, manual browser testing, Playwright workflows, and visual checks. Stay within the requested scope. Otherwise, proceed without asking about tests. Formatting, linting, typechecking, builds, translation checks, and code review still follow the normal workflow.
 
-1. **Test** only the requested scope. Name the affected workflows and tests in the plan. Use `$playwright-cli` for explicitly requested browser workflows.
-2. **Review** the full implementation diff with `$code-reviewer` against the request, project rules, and available test results. List the skill under **Skills to Use** when review is requested. For a review-only request, report findings and stop.
-3. **Resolve findings** only when asked. Fix valid issues and explain any dismissed findings with evidence.
-4. **Repeat until clean** only when explicitly requested. Within the authorized scope, rerun affected tests and checks after each fix and review the full diff again with `$code-reviewer`. Continue until checks and requested tests pass and no valid findings remain, or report any blocker and what remains unverified.
-
-None of these actions authorizes staging, committing, pushing, or opening a PR.
+1. **Implement** the requested behavior on its feature branch. In written plans, identify affected workflows, any requested tests, and the review skill under **Skills to Use**.
+2. **Validate** under **Validation**. Apply **Testing Standards** only to explicitly requested tests.
+3. **Review** the complete feature diff against `main` with `$code-reviewer`, including committed, staged, unstaged, and new feature files. Check the request, project rules, and any available test results.
+4. **Resolve and repeat**. Fix valid findings and regressions. Explain dismissed findings with evidence. After each round of fixes, rerun affected checks and any requested tests and review the complete diff again. Continue until all required checks and requested tests pass and no valid findings remain.
+5. **Report** the feature branch, changes, validation results, any requested test results, review outcome, and any blockers or unverified work. Leave changes unstaged on the feature branch for the user. Never overwrite unrelated changes or bypass failed checks.
 
 ## Development server and testing
 
-- Focus on coding by default. Only check port 5173 or run tests when the user explicitly requests that action. This applies to every task, including before commits and pull requests.
-- Treat server checks and testing as separate requests. Run only the requested tests. Do not probe the server before a test unless the user explicitly asks for a server check.
-- Never start or restart the app yourself. Use only `http://localhost:5173` for requested browser tests or server checks. If the app is unavailable, pause the dependent work and ask the user to start it. Do not poll unless explicitly requested.
+- Use `$playwright-cli` for explicitly requested browser workflows and visual checks. Skip browser work for changes without browser-visible behavior.
+- Never start or restart the app yourself. Use only `http://localhost:5173`. Do not probe the server before testing or poll it unless explicitly requested. If unavailable, ask the user to start it and continue any independent work.
 
 ## Project Context
 
@@ -142,7 +138,7 @@ Read the relevant `SKILL.md` before applying a skill. Global paths below are rel
 | design-auditor        | Requested UI/accessibility audits, contrast, responsive behavior, forms, and interaction reviews. | `~/.agents/skills/design-auditor/SKILL.md`        |
 | composition-pattern   | Required whenever writing or modifying React components.                                          | `~/.agents/skills/composition-pattern/SKILL.md`   |
 | animation-performance | Adding or troubleshooting animation performance.                                                  | `~/.agents/skills/animation-performance/SKILL.md` |
-| code-reviewer         | Use for explicitly requested reviews and follow-up reviews within an authorized loop.             | `~/.agents/skills/code-reviewer/SKILL.md`         |
+| code-reviewer         | Review the full feature diff before handoff and repeat after fixes.                               | `~/.agents/skills/code-reviewer/SKILL.md`         |
 | playwright-cli        | Browser interaction and verification of frontend flows.                                           | `~/.agents/skills/playwright-cli/SKILL.md`        |
 
 Load skills according to the task, rather than reading every skill for every change. Use `framer-motion-react` only when working with Framer Motion; it is not currently a project dependency. Use `react-seo-skills` only for explicit public-page SEO work. Both are available under `~/.agents/skills/<skill-name>/SKILL.md`.
@@ -151,7 +147,7 @@ Project rules and explicit user instructions take precedence over general skill 
 
 ## Testing Standards
 
-Apply the following standards when the user explicitly requests test work. Do not automatically add or run tests, open a browser, or capture screenshots. A request for focused tests does not imply a full suite run.
+These standards apply only when the user explicitly requests testing. Select cases based on the affected behavior and the requested scope.
 
 ### Coverage and edge cases
 
@@ -161,7 +157,7 @@ Every test suite must cover relevant edge cases for each behavior it verifies. P
 - **Integration tests** exercise client, service, and repository interactions. Verify IndexedDB defaults, writes, and reads after reopening the database. Cover missing records, rapid updates, and failed writes. Check that unrelated fields survive partial updates.
 - **Component tests** verify rendered values, callbacks, accessible names, keyboard navigation, and focus. Cover loading, empty, disabled, error, and recovery states. Check that disabled controls cannot change data and static labels remain visible during loading.
 - **End-to-end tests** use Playwright for critical workflows. Verify navigation, form submission, and persistence after reload. Include cancellation, repeated actions, and back navigation on mobile and desktop. For Settings, run `bun scripts/settings-browser.js` with Vite running and a Playwright CLI session open on the app. This runs separately from `bun test`.
-- **Regression tests** are required for every reproducible bug fix. Reproduce the failure, add a test that fails on the original behavior, and confirm it passes with the fix. Include a nearby edge case to check that the fix preserves related behavior.
+- **Regression tests** cover reproducible bugs within the requested scope. Reproduce the failure, add a test that fails on the original behavior, and confirm it passes with the fix. Include a nearby edge case to check that the fix preserves related behavior.
 - **Visual checks** compare before-and-after screenshots at 375px, 600px, 601px, 768px, and 1280px in light and dark modes, in English and Indonesian. Use the same data, viewport height, and UI state for each pair. Check long translations, empty and overflowing lists, focus indicators, and the last reachable item. Preserve the existing appearance unless the task requests a visual change.
 
 ### Organization and test integrity
@@ -173,9 +169,9 @@ Every test suite must cover relevant edge cases for each behavior it verifies. P
 
 ## Validation
 
-- Run `bun test` only when the user requests the full suite. Keep focused tests and reruns within the requested scope.
+- When the user requests testing, run focused tests within scope. Run the full `bun test` suite only if the user explicitly requests the full suite.
 - Run `bun run check` and `bun run typecheck` before finishing. Scoped checks do not replace project checks. Run `bun run build` when changes affect compilation or bundling.
-- Run `bun run check:i18n` after catalog changes. Perform browser and visual checks only when explicitly requested.
+- Run `bun run check:i18n` after catalog changes.
 - Run `graphify update .` when code files change.
 - Report each failed or blocked check, its cause if known, and what remains unverified. Fix regressions introduced by the change and rerun affected checks. Distinguish pre-existing failures from new ones. Never report incomplete validation as passed.
 - Avoid running whole-project auto-fixes that rewrite unrelated files.
@@ -194,7 +190,7 @@ This project enforces strict code quality and formatting standards using **oxlin
 - **Typecheck**: `bun run typecheck`
 - **Diagnose setup**: `bunx ultracite doctor`
 
-Run `bun run check` before finishing or committing code. Test execution requires an explicit user request.
+Run `bun run check` before finishing code changes.
 
 ---
 
@@ -340,13 +336,14 @@ function CategoryFormName({ autoFocus, placeholder }: TextPartProps) {
 5. [ ] Iterables use unique IDs for `key` (never array indices).
 6. [ ] Buttons have explicit `type` attributes.
 7. [ ] Run `bunx ultracite fix <modified-files>` to auto-format and fix lint issues.
-8. [ ] When writing requested tests, cover relevant edge cases and regressions.
+8. [ ] Cover relevant edge cases and regressions.
 9. [ ] Run only explicitly requested tests.
 10. [ ] Run `bun run check` and `bun run typecheck`.
 11. [ ] Run `bun run build` for compilation or bundling changes and `bun run check:i18n` for catalog changes.
-12. [ ] Perform only explicitly requested browser and visual checks.
+12. [ ] Complete browser and visual checks only if explicitly requested.
 13. [ ] Run `graphify update .` if code files were modified.
-14. [ ] Report requested test results and any failed or blocked checks.
+14. [ ] For feature work, repeat review, fixes, and validation until clean. Leave changes on the feature branch for the user to commit, push, and merge.
+15. [ ] Report the branch, review results, any requested test results, any blockers, and what remains unverified.
 
 ## Translation rules
 
@@ -359,4 +356,4 @@ function CategoryFormName({ autoFocus, placeholder }: TextPartProps) {
 - Use `useTranslation()` at render time in React. Store stable IDs or translation keys in data, never translated labels. Keep user-entered content and business records out of the catalogs.
 - Translate full messages with matching named `{{placeholders}}` and markup in both languages. Keep quantities, currency and business data independent of language.
 - Never fill a missing translation by copying English. Review identical values for legitimate shared terms or names and check Indonesian meaning in context.
-- Run `bun run check:i18n` after catalog changes. Verify both languages in the browser only when explicitly requested.
+- Run `bun run check:i18n` after catalog changes. Verify both languages during requested browser checks.

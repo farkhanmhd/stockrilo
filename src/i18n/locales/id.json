@@ -460,7 +460,6 @@
       "status": "Status stok",
       "all": "Semua status",
       "inStock": "Tersedia",
-      "clear": "Hapus filter",
       "item": "Item",
       "category": "Kategori",
       "slot": "Slot BOM",
@@ -619,6 +618,9 @@
       "username": "Nama pengguna"
     },
     "dataTable": {
+      "ascending": "Urutkan naik",
+      "descending": "Urutkan turun",
+      "clearSort": "Hapus pengurutan",
       "empty": "Tidak ada hasil.",
       "search": "Cari",
       "limit": "Baris per halaman",
