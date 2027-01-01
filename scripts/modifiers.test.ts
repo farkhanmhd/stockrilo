@@ -196,7 +196,7 @@ test("version 5 upgrades preserve products and categories and start with no grou
   await previous.table("products").add(product);
   previous.close();
   const { database, list, create } = await fixture(indexedDB);
-  expect(database.verno).toBe(6);
+  expect(database.verno).toBe(7);
   expect(await list()).toEqual([]);
   expect(await create(input)).toEqual({ status: "success" });
   expect(await database.table("categories").toArray()).toEqual([category]);

@@ -19,6 +19,11 @@ export class StockriloDatabase extends Dexie {
     this.version(6).stores({
       modifierGroups: "id, &normalizedName, createdAt",
     });
+    this.version(7).stores({
+      inventoryItems: "id, defaultSlotId",
+      bomSlots: "id, &normalizedName",
+      stockMovements: "id, inventoryItemId, createdAt",
+    });
   }
 }
 
