@@ -449,6 +449,18 @@
       }
     },
     "inventory": {
+      "mobile": { "levels": "Stok", "history": "Riwayat" },
+      "edit": "Ubah",
+      "editNamed": "Ubah {{name}}",
+      "editTitle": "Ubah barang inventaris",
+      "save": "Simpan perubahan",
+      "deleteItem": "Hapus",
+      "deleteNamed": "Hapus {{name}}",
+      "deleteTitle": "Hapus barang inventaris?",
+      "deleteDescription": "“{{name}}” akan dihapus dari stok aktif. Riwayat pergerakan stoknya tetap tersedia.",
+      "deleting": "Menghapus…",
+      "deleteFailed": "Gagal menghapus item ini. Coba lagi.",
+      "itemMissing": "Item ini sudah tidak tersedia.",
       "add": "Tambah inventaris",
       "name": "Nama barang",
       "unit": "Satuan",
@@ -463,7 +475,6 @@
       "missing": "Slot ini sudah tidak tersedia. Pilih slot lain atau pilih “Tanpa slot”.",
       "failed": "Barang gagal disimpan. Coba lagi.",
       "saving": "Menyimpan…",
-      "added": "Barang berhasil ditambahkan.",
       "total": "Total item",
       "lowStock": "Stok menipis",
       "outOfStock": "Stok habis",
@@ -557,6 +568,9 @@
   },
   "components": {
     "actionFeedback": {
+      "inventoryItemAdded": "Barang berhasil ditambahkan",
+      "inventoryItemUpdated": "Barang inventaris diperbarui",
+      "inventoryItemDeleted": "Barang inventaris dihapus",
       "signedIn": "Berhasil masuk",
       "pinCreated": "PIN dibuat",
       "passwordRecovered": "Kata sandi diatur ulang",

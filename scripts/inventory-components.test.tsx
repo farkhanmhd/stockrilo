@@ -36,6 +36,8 @@ async function render(
     isError: state === "error",
     retry: mock(),
     createItem: mock(),
+    updateItem: mock(),
+    deleteItem: mock(),
   };
   return renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
@@ -78,4 +80,13 @@ test("an empty inventory still offers creation", async () => {
   const html = await render([]);
   expect(html).toContain("No ingredients or materials yet.");
   expect(html).toContain("Add inventory");
+});
+
+test("row actions identify the item in both languages", async () => {
+  const english = await render([milk]);
+  const indonesian = await render([milk], "ready", "id");
+  expect(english).toContain('aria-label="Edit Milk"');
+  expect(english).toContain('aria-label="Delete Milk"');
+  expect(indonesian).toContain('aria-label="Ubah Milk"');
+  expect(indonesian).toContain('aria-label="Hapus Milk"');
 });

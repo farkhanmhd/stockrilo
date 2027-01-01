@@ -449,6 +449,18 @@
       }
     },
     "inventory": {
+      "mobile": { "levels": "Stock", "history": "History" },
+      "edit": "Edit",
+      "editNamed": "Edit {{name}}",
+      "editTitle": "Edit inventory item",
+      "save": "Save changes",
+      "deleteItem": "Delete",
+      "deleteNamed": "Delete {{name}}",
+      "deleteTitle": "Delete inventory item?",
+      "deleteDescription": "“{{name}}” will be removed from active stock. Its movement history will remain available.",
+      "deleting": "Deleting…",
+      "deleteFailed": "Couldn’t delete this item. Try again.",
+      "itemMissing": "This item is no longer available.",
       "add": "Add inventory",
       "name": "Item name",
       "unit": "Unit",
@@ -463,7 +475,6 @@
       "missing": "This slot is no longer available. Choose another or select “No slot”.",
       "failed": "Couldn’t save this item. Try again.",
       "saving": "Saving…",
-      "added": "Inventory item added.",
       "total": "Inventory items",
       "lowStock": "Low stock",
       "outOfStock": "Out of stock",
@@ -557,6 +568,9 @@
   },
   "components": {
     "actionFeedback": {
+      "inventoryItemAdded": "Inventory item added",
+      "inventoryItemUpdated": "Inventory item updated",
+      "inventoryItemDeleted": "Inventory item deleted",
       "signedIn": "Signed in",
       "pinCreated": "PIN created",
       "passwordRecovered": "Password reset",

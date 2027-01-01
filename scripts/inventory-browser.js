@@ -39,6 +39,7 @@ async function verifyInventory(page) {
     const list = screen.getByRole("list", { name: "Stock levels" });
     const rows = list.getByRole("listitem");
     const add = screen.getByRole("button", { name: "Add inventory" });
+    const confirmation = screen.getByRole("alertdialog");
     const dialog = screen.getByRole("dialog");
     const itemName = dialog.getByRole("textbox", { name: "Item name" });
     const initial = dialog.getByRole("textbox", { name: "Initial stock" });
@@ -305,6 +306,7 @@ async function verifyInventory(page) {
       button.form.requestSubmit();
     });
     const flour = rows.filter({ hasText: "Flour" });
+    await checkMessage("Inventory item added");
     await flour.getByText("0.25 kg").waitFor();
     await flour.getByText("Low stock").waitFor();
     await flour.getByText("milk_base").waitFor();
@@ -349,6 +351,189 @@ async function verifyInventory(page) {
         throw new Error("Incorrect saved balances, slot or initial movements");
       }
     });
+    const unit = dialog.getByRole("combobox", { name: "Unit" });
+    const update = dialog.getByRole("button", { name: "Save changes" });
+
+    async function verifyEdits() {
+      await search.fill("Flour");
+      const edit = screen.getByRole("button", { name: "Edit Flour" });
+      await edit.press("Enter");
+      await unit.click();
+      await screen.getByRole("option", { name: "g", exact: true }).waitFor();
+      if ((await screen.getByRole("option").count()) !== 2) {
+        throw new Error("Expected only weight units");
+      }
+      await screen.getByRole("option", { name: "g", exact: true }).click();
+      if ((await minimum.inputValue()) !== "500" || (await initial.count())) {
+        throw new Error("Incorrect edit fields");
+      }
+      await minimum.fill("0.0001");
+      await choose(unit, "kg");
+      if ((await unit.innerText()) !== "g") {
+        throw new Error("Invalid minimum reinterpreted in kg");
+      }
+      await dialog.getByText("up to 3 decimal places").waitFor();
+      await minimum.fill("500");
+      await itemName.fill("Draft");
+      await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+      await confirmation
+        .getByText(
+          "“Flour” will be removed from active stock. Its movement history will remain available."
+        )
+        .waitFor();
+      await confirmation.getByRole("button", { name: "Cancel" }).click();
+      if ((await itemName.inputValue()) !== "Draft") {
+        throw new Error("Delete cancellation discarded draft");
+      }
+      await screen.keyboard.press("Escape");
+      await edit.click();
+      if (
+        (await itemName.inputValue()) !== "Flour" ||
+        (await minimum.inputValue()) !== "0.5"
+      ) {
+        throw new Error("Cancelled edit persisted");
+      }
+      await screen.evaluate(async (url) => {
+        const { inventoryClient: client } = await import(url);
+        const { authClient } = await import("/src/modules/auth/auth.client.ts");
+        const session = await authClient.GetActiveSessionId();
+        const item = (await client.ListInventoryItems(session)).data.find(
+          (entry) => entry.name === "Flour"
+        );
+        const changed = await client.UpdateInventoryItem(session, item.id, {
+          minimumStock: "0.75",
+          defaultSlotId: null,
+        });
+        if (changed.status !== "success") {
+          throw new Error("Concurrent edit failed");
+        }
+        const original = client.UpdateInventoryItem;
+        client.UpdateInventoryItem = () => {
+          window.updateCalls = 0;
+          client.UpdateInventoryItem = (...args) => {
+            window.updateCalls += 1;
+            return original.apply(client, args);
+          };
+          return Promise.resolve({ status: "storageError" });
+        };
+      }, clientUrl);
+      await itemName.fill("Rice Flour");
+      await update.click();
+      await dialog.getByText("Couldn’t save this item. Try again.").waitFor();
+      if ((await itemName.inputValue()) !== "Rice Flour") {
+        throw new Error("Edit failure discarded name");
+      }
+      await update.evaluate((button) => {
+        button.click();
+        button.form.requestSubmit();
+      });
+      await checkMessage("Inventory item updated");
+      if ((await screen.evaluate(() => window.updateCalls)) !== 1) {
+        throw new Error("Repeated edit submitted twice");
+      }
+      await screen.reload();
+    }
+    async function verifyThreshold() {
+      await screen.setViewportSize({ width: 1280, height: 760 });
+      await screen.getByRole("button", { name: "Edit Rice Flour" }).click();
+      if (
+        (await minimum.inputValue()) !== "0.75" ||
+        (await slotControl.innerText()) !== "No slot"
+      ) {
+        throw new Error("Rename overwrote concurrent changes");
+      }
+      await choose(unit, "g");
+      await minimum.fill("250,001");
+      const removedSlot = await screen.evaluate(async (url) => {
+        const { inventoryClient: client } = await import(url);
+        const { authClient } = await import("/src/modules/auth/auth.client.ts");
+        const session = await authClient.GetActiveSessionId();
+        return (await client.CreateBomSlot(session, "edit_slot")).data.id;
+      }, clientUrl);
+      await choose(slotControl, "edit_slot");
+      await screen.evaluate(
+        async ({ url, slotId }) => {
+          const { inventoryClient: client } = await import(url);
+          const { authClient } = await import(
+            "/src/modules/auth/auth.client.ts"
+          );
+          const session = await authClient.GetActiveSessionId();
+          if (
+            (await client.DeleteBomSlot(session, slotId)).status !== "success"
+          ) {
+            throw new Error("Could not remove unused slot");
+          }
+        },
+        { url: clientUrl, slotId: removedSlot }
+      );
+      await update.click();
+      await dialog.getByText("This slot is no longer available").waitFor();
+      await choose(slotControl, "No slot");
+      await update.click();
+      await flour.getByText("250 g").waitFor();
+      await screen.reload();
+      await screen.getByRole("button", { name: "Edit Rice Flour" }).click();
+      if (
+        (await minimum.inputValue()) !== "250.001" ||
+        (await unit.innerText()) !== "g"
+      ) {
+        throw new Error("Edited threshold did not persist");
+      }
+      await screen.keyboard.press("Escape");
+    }
+    async function verifyDeletion() {
+      const confirm = confirmation.getByRole("button", {
+        name: "Delete",
+        exact: true,
+      });
+      await search.fill("Rice Flour");
+      await screen.getByRole("button", { name: "Delete Rice Flour" }).click();
+      await screen.evaluate(async (url) => {
+        const { inventoryClient: client } = await import(url);
+        const original = client.DeleteInventoryItem;
+        client.DeleteInventoryItem = () => {
+          window.deleteCalls = 0;
+          client.DeleteInventoryItem = (...args) => {
+            window.deleteCalls += 1;
+            return original.apply(client, args);
+          };
+          return Promise.resolve({ status: "storageError" });
+        };
+      }, clientUrl);
+      await confirm.click();
+      await confirmation.getByText("Couldn’t delete").waitFor();
+      await confirm.evaluate((button) => {
+        button.click();
+        button.click();
+      });
+      await checkMessage("Inventory item deleted");
+      if ((await screen.evaluate(() => window.deleteCalls)) !== 1) {
+        throw new Error("Repeated deletion submitted twice");
+      }
+      await checkMessage("No items match your filters.");
+      await screen.reload();
+      await milk.waitFor();
+      await screen.evaluate(async (url) => {
+        const { inventoryClient: client } = await import(url);
+        const { authClient } = await import("/src/modules/auth/auth.client.ts");
+        const session = await authClient.GetActiveSessionId();
+        const items = await client.ListInventoryItems(session);
+        const history = await client.ListStockMovements(session);
+        if (
+          items.data.length !== 23 ||
+          items.data.some((item) => item.name === "Rice Flour") ||
+          history.data.length !== 24 ||
+          !history.data.some(
+            (entry) => entry.itemName === "Flour" && entry.balance === 250
+          )
+        ) {
+          throw new Error("Deletion lost history or left active item");
+        }
+      }, clientUrl);
+    }
+    await verifyEdits();
+    await verifyThreshold();
+    await verifyDeletion();
     async function captureLanguage(language) {
       await screen.evaluate(
         (value) => localStorage.setItem("stockrilo-language-v1", value),
@@ -357,6 +542,15 @@ async function verifyInventory(page) {
       await screen.goto(inventory);
       await milk.waitFor();
       if (language === "id") {
+        await screen.getByRole("button", { name: "Ubah Milk" }).click();
+        await dialog
+          .getByRole("button", { name: "Hapus", exact: true })
+          .click();
+        await confirmation
+          .getByText("Riwayat pergerakan stoknya tetap tersedia.")
+          .waitFor();
+        await confirmation.getByRole("button", { name: "Batal" }).click();
+        await screen.keyboard.press("Escape");
         await screen.getByRole("button", { name: "Tambah inventaris" }).click();
         await dialog.getByRole("textbox", { name: "Nama barang" }).waitFor();
         await dialog.getByRole("button", { name: "Tambah inventaris" }).click();
@@ -404,7 +598,7 @@ async function verifyInventory(page) {
 
 const result = spawnSync([
   "playwright-cli",
-  "-s=inventory",
+  `-s=${process.env.INVENTORY_SESSION ?? "inventory"}`,
   "run-code",
   verifyInventory.toString(),
 ]);

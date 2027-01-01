@@ -22,13 +22,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { useFieldOnChange } from "@/hooks/use-field-on-change";
-import type { InventoryUnit } from "@/modules/inventory/inventory.client";
+import type {
+  InventoryItem,
+  InventoryUnit,
+  UpdateInventoryItemInput,
+} from "@/modules/inventory/inventory.client";
 import {
+  convertQuantity,
   getBaseUnit,
+  getCompatibleUnits,
   inventoryUnits,
   toBaseQuantity,
 } from "@/modules/inventory/inventory.client";
+import { DeleteInventory } from "./delete-inventory";
 import { useWorkspaceContext } from "./inventory";
 
 interface Values {
@@ -46,21 +54,70 @@ const defaults: Values = {
   defaultSlotId: "",
 };
 
-function useItemForm() {
+function metadataChanges(item: InventoryItem, value: Values) {
+  const changes: UpdateInventoryItemInput = {};
+  if (value.name.trim() !== item.name) {
+    changes.name = value.name;
+  }
+  const slot = value.defaultSlotId || null;
+  if (slot !== item.defaultSlotId) {
+    changes.defaultSlotId = slot;
+  }
+  if (
+    toBaseQuantity(value.minimumStock, value.displayUnit) !== item.minimumStock
+  ) {
+    changes.minimumStock = value.minimumStock;
+  }
+  if (
+    changes.minimumStock !== undefined ||
+    value.displayUnit !== item.displayUnit
+  ) {
+    changes.displayUnit = value.displayUnit;
+  }
+  return changes;
+}
+
+function useItemForm(item?: InventoryItem) {
   const {
-    actions: { createItem },
+    actions: { createItem, updateItem, closeEdit },
   } = useWorkspaceContext();
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const [added, setAdded] = useState(false);
-  const [failure, setFailure] = useState<"failed" | { slotId: string } | null>(
-    null
-  );
+  const notify = useActionFeedback();
+  const [failure, setFailure] = useState<
+    "failed" | "itemMissing" | { slotId: string } | null
+  >(null);
   const [requestId, setRequestId] = useState("");
   const form = useForm({
-    defaultValues: defaults,
+    defaultValues: item
+      ? {
+          ...defaults,
+          name: item.name,
+          defaultSlotId: item.defaultSlotId ?? "",
+          displayUnit: item.displayUnit,
+          minimumStock: String(
+            convertQuantity(
+              item.minimumStock,
+              item.baseUnit,
+              item.displayUnit
+            ) ?? ""
+          ),
+        }
+      : defaults,
     onSubmit: async ({ value }) => {
       setFailure(null);
+      if (item) {
+        const result = await updateItem(item.id, metadataChanges(item, value));
+        if (result.status === "success") {
+          closeEdit();
+          notify("inventoryItemUpdated");
+        } else if (result.status === "slotMissing") {
+          setFailure({ slotId: value.defaultSlotId });
+        } else {
+          setFailure(result.status === "notFound" ? "itemMissing" : "failed");
+        }
+        return;
+      }
       const result = await createItem({
         ...value,
         category: "",
@@ -69,7 +126,7 @@ function useItemForm() {
       });
       if (result.status === "success") {
         setOpen(false);
-        setAdded(true);
+        notify("inventoryItemAdded");
       } else {
         setFailure(
           result.status === "notFound"
@@ -107,15 +164,20 @@ function useItemForm() {
       if (form.state.isSubmitting) {
         return;
       }
+      if (item) {
+        if (!next) {
+          closeEdit();
+        }
+        return;
+      }
       if (next) {
         form.reset();
         setRequestId(crypto.randomUUID());
         setFailure(null);
-        setAdded(false);
       }
       setOpen(next);
     },
-    [form]
+    [form, item, closeEdit]
   );
   const submit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
@@ -127,7 +189,7 @@ function useItemForm() {
     [form]
   );
   return {
-    state: { form, saving, open, added, failure },
+    state: { item, form, saving, open: Boolean(item) || open, failure },
     actions: { changeOpen, submit },
   };
 }
@@ -140,8 +202,8 @@ function useItem() {
   }
   return value;
 }
-function Root({ children }: PropsWithChildren) {
-  const value = useItemForm();
+function Root({ children, item }: PropsWithChildren<{ item?: InventoryItem }>) {
+  const value = useItemForm(item);
   return (
     <ItemContext value={value}>
       <Dialog onOpenChange={value.actions.changeOpen} open={value.state.open}>
@@ -152,26 +214,18 @@ function Root({ children }: PropsWithChildren) {
 }
 function Trigger() {
   const { t } = useTranslation();
-  const {
-    state: { added },
-  } = useItem();
   return (
-    <>
-      <DialogTrigger render={<Button type="button" />}>
-        {t("pages.inventory.add")}
-      </DialogTrigger>
-      {added ? (
-        <span className="self-center text-sm" role="status">
-          {t("pages.inventory.added")}
-        </span>
-      ) : null}
-    </>
+    <DialogTrigger
+      render={<Button className="max-sm:flex-auto" type="button" />}
+    >
+      {t("pages.inventory.add")}
+    </DialogTrigger>
   );
 }
 function Frame({ children }: PropsWithChildren) {
   const { t } = useTranslation();
   const {
-    state: { saving },
+    state: { saving, item },
     actions: { submit },
   } = useItem();
   return (
@@ -180,7 +234,9 @@ function Frame({ children }: PropsWithChildren) {
       showCloseButton={!saving}
     >
       <DialogHeader>
-        <DialogTitle>{t("pages.inventory.add")}</DialogTitle>
+        <DialogTitle>
+          {t(item ? "pages.inventory.editTitle" : "pages.inventory.add")}
+        </DialogTitle>
       </DialogHeader>
       <form className="grid gap-4" onSubmit={submit}>
         {children}
@@ -205,7 +261,9 @@ function TextField({
         const invalid = field.state.meta.isTouched && !field.state.meta.isValid;
         return (
           <Field className="gap-1.5" data-invalid={invalid}>
-            <FieldLabel htmlFor={id}>{t(`pages.inventory.${name}`)}</FieldLabel>
+            <FieldLabel className="mb-1" htmlFor={id}>
+              {t(`pages.inventory.${name}`)}
+            </FieldLabel>
             <Input
               aria-describedby={`${id}-error`}
               aria-invalid={invalid}
@@ -249,19 +307,47 @@ function Choice({
   error?: string;
 } & ChoiceProps) {
   const {
-    state: { form, saving },
+    state: { form, saving, item },
   } = useItem();
-  const { onSelectChange } = useFieldOnChange();
+  const change = useCallback(
+    (value: string | null) => {
+      if (value === null) {
+        return;
+      }
+      if (name === "defaultSlotId") {
+        form.setFieldValue(name, value);
+        return;
+      }
+      const unit = inventoryUnits.find((candidate) => candidate === value);
+      if (!unit) {
+        return;
+      }
+      const { displayUnit, minimumStock } = form.state.values;
+      if (item) {
+        const converted = convertQuantity(minimumStock, displayUnit, unit);
+        if (converted === null) {
+          void form.validateField("minimumStock", "change");
+          return;
+        }
+        form.setFieldValue("minimumStock", String(converted));
+      }
+      form.setFieldValue("displayUnit", unit);
+      void form.validateField("displayUnit", "change");
+    },
+    [form, item, name]
+  );
   const id = `inventory-${name}`;
   return (
     <form.Field name={name}>
       {(field) => (
         <Field className="gap-1.5" data-invalid={Boolean(error)}>
-          <FieldLabel htmlFor={id}>{label}</FieldLabel>
+          <FieldLabel className="mb-1" htmlFor={id}>
+            {label}
+          </FieldLabel>
           <Select
             disabled={saving}
             items={items}
-            onValueChange={onSelectChange(field.handleChange)}
+            onValueChange={change}
             value={field.state.value}
           >
             <SelectTrigger
@@ -274,13 +360,13 @@ function Choice({
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
-                {items.map((item) => (
+                {items.map((option) => (
                   <SelectItem
-                    disabled={item.disabled}
-                    key={item.value}
-                    value={item.value}
+                    disabled={option.disabled}
+                    key={option.value}
+                    value={option.value}
                   >
-                    {item.label}
+                    {option.label}
                   </SelectItem>
                 ))}
               </SelectGroup>
@@ -306,13 +392,18 @@ function Quantities() {
 }
 function Unit() {
   const { t } = useTranslation();
-  const units = inventoryUnits.map((value) => ({
-    value,
-    label:
-      value === "kg" || value === "g" || value === "ml" || value === "L"
-        ? value
-        : t(`pages.inventory.${value}`),
-  }));
+  const {
+    state: { item },
+  } = useItem();
+  const units = (item ? getCompatibleUnits(item.baseUnit) : inventoryUnits).map(
+    (value) => ({
+      value,
+      label:
+        value === "kg" || value === "g" || value === "ml" || value === "L"
+          ? value
+          : t(`pages.inventory.${value}`),
+    })
+  );
 
   return (
     <Choice
@@ -335,7 +426,7 @@ function Slot() {
     (state) => state.values.defaultSlotId
   );
   const rejected =
-    failure && failure !== "failed" && failure.slotId === selected;
+    failure && typeof failure === "object" && failure.slotId === selected;
   const exists = slots.some((slot) => slot.id === selected);
   const missing =
     selected !== "" && (rejected || !(isLoading || isError || exists));
@@ -366,16 +457,38 @@ function Slot() {
 function Actions() {
   const { t } = useTranslation();
   const {
-    state: { saving, failure },
+    state: { saving, failure, item },
   } = useItem();
+  const {
+    actions: { requestDelete },
+  } = useWorkspaceContext();
+  const remove = useCallback(() => {
+    if (item) {
+      requestDelete(item);
+    }
+  }, [item, requestDelete]);
+  const label = item ? "pages.inventory.save" : "pages.inventory.add";
   return (
     <>
       <FieldError
         errors={[
-          failure === "failed" ? t("pages.inventory.failed") : undefined,
+          typeof failure === "string"
+            ? t(`pages.inventory.${failure}`)
+            : undefined,
         ]}
       />
       <DialogFooter>
+        {item ? (
+          <Button
+            className="sm:mr-auto"
+            disabled={saving}
+            onClick={remove}
+            type="button"
+            variant="destructive"
+          >
+            {t("pages.inventory.deleteItem")}
+          </Button>
+        ) : null}
         <DialogClose
           disabled={saving}
           render={<Button type="button" variant="outline" />}
@@ -383,7 +496,7 @@ function Actions() {
           {t("common.cancel")}
         </DialogClose>
         <Button disabled={saving} type="submit">
-          {saving ? t("pages.inventory.saving") : t("pages.inventory.add")}
+          {saving ? t("pages.inventory.saving") : t(label)}
         </Button>
       </DialogFooter>
     </>
@@ -399,3 +512,38 @@ export const AddInventory = {
   Slot,
   Actions,
 };
+
+export function InventoryDialogs() {
+  const notify = useActionFeedback();
+  const {
+    state: { editing, deleting },
+    actions: { closeDelete, closeEdit },
+  } = useWorkspaceContext();
+  const deleted = useCallback(() => {
+    closeDelete();
+    closeEdit();
+    notify("inventoryItemDeleted");
+  }, [closeDelete, closeEdit, notify]);
+  const confirmation = deleting ? (
+    <DeleteInventory
+      item={deleting}
+      onClose={closeDelete}
+      onDeleted={deleted}
+    />
+  ) : null;
+  if (editing) {
+    return (
+      <Root item={editing} key={editing.id}>
+        <Frame>
+          <Name />
+          <Unit />
+          <TextField name="minimumStock" />
+          <Slot />
+          <Actions />
+        </Frame>
+        {confirmation}
+      </Root>
+    );
+  }
+  return confirmation;
+}

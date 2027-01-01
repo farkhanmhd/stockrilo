@@ -1,6 +1,6 @@
 # Inventory Module — Foundation for Products and Modifiers
 
-**In progress — [Step 2: Inventory workspace and stock levels](#step-2--inventory-workspace-and-stock-levels).** The initial implementation was merged. Continue the component revisions on `feat/inventory-stock-levels` before starting Step 3.
+**Ready for review — [Step 4 — Edit and delete inventory](#step-4--edit-and-delete-inventory).** Steps 1–3 are merged into local `main`. Step 4 is on `feat/inventory-edit-item`.
 
 ## 1. Confirmed scope
 
@@ -210,9 +210,9 @@ Follow the prototype's three-tab layout using existing Stockrilo components, sem
 
 - Search by item name and category.
 - Filter by All, In stock, Low stock, and Out of stock.
-- Display item name, category, default BOM slot, current quantity, minimum threshold, status, and actions.
-- Show preferred and canonical quantities together when they differ.
-- Include Add inventory, Adjust, Edit, and Delete actions.
+- Use a compact list like Products. Show the item name, status badge, optional BOM slot, and current balance in the selected display unit.
+- Use the minimum threshold to determine status. Omit the minimum, base-unit conversion, and category from the list.
+- Add inventory is available above the list. Step 4 adds Edit and Delete, and Step 5 adds Adjust.
 - Display raw ingredients and stock materials only.
 
 ### Tab 2 — Movement history
@@ -237,8 +237,8 @@ Example slots include `milk_base`, `sweetener`, and `coffee_base`.
 
 | Dialog           | Fields and actions                                                                                                |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Add inventory    | Item name, free-text category, unit, initial stock, minimum stock, optional default BOM slot                      |
-| Edit inventory   | Item name, category, compatible display unit, minimum stock, default BOM slot, delete confirmation                |
+| Add inventory    | Item name, unit, initial stock, minimum stock, optional default BOM slot                                          |
+| Edit inventory   | Item name, compatible display unit, minimum stock, default BOM slot, delete confirmation                          |
 | Adjust stock     | Add, deduct, set exact, quantity, compatible unit, optional deduction reason, optional note, live balance preview |
 | Delete inventory | Item identification, consequence explanation, explicit confirmation                                               |
 
@@ -251,8 +251,8 @@ Support English and Indonesian translations, keyboard navigation, responsive lay
 Follow the [default development workflow](./AGENTS.md#default-development-workflow) for each feature.
 
 1. Create a fresh feature branch from local `main` after the preceding step merges.
-2. Implement the step, add or update tests, and run the affected checks in Section 6.
-3. Use `$code-reviewer` to review the entire feature diff against `main`. Fix valid findings, rerun affected tests and checks, and repeat the full review until clean.
+2. Implement the step and run the applicable non-test checks in Section 6. Add, update, or run tests only when explicitly requested.
+3. Use `$code-reviewer` to review the entire feature diff against `main`. Fix valid findings, rerun affected checks and requested tests, and repeat the full review until clean.
 4. Update progress here and report the branch, changes, test and validation results, review outcome, blockers, and anything unverified. Mark a clean feature as ready for review by the user. Mark it merged only after verifying it is in local `main`.
 5. Stop with the feature changes unstaged on the feature branch. Preserve unrelated work and existing staged changes.
 
@@ -260,49 +260,50 @@ The user handles commits, pushes, and merges. Perform any of these operations on
 
 ### Milestone 1 — Inventory foundation and workspace
 
-| Step | Feature                                            | Status   | Branch                            |
-| ---- | -------------------------------------------------- | -------- | --------------------------------- |
-| 1    | Inventory domain, persistence, and unit conversion | Merged   | `feat/inventory-foundation`       |
-| 2    | Inventory workspace and stock levels               | Reopened | `feat/inventory-stock-levels`     |
-| 3    | Create inventory items                             | Pending  | `feat/inventory-create-item`      |
-| 4    | Edit and delete inventory items                    | Pending  | `feat/inventory-edit-item`        |
-| 5    | Adjust stock and record movements                  | Pending  | `feat/inventory-adjust-stock`     |
-| 6    | Stock movement history                             | Pending  | `feat/inventory-movement-history` |
-| 7    | BOM slot management                                | Pending  | `feat/inventory-bom-slots`        |
+| Step | Feature                                            | Status           | Branch                            |
+| ---- | -------------------------------------------------- | ---------------- | --------------------------------- |
+| 1    | Inventory domain, persistence, and unit conversion | Merged           | `feat/inventory-foundation`       |
+| 2    | Inventory workspace and stock levels               | Merged           | `feat/inventory-stock-levels`     |
+| 3    | Create inventory items                             | Merged           | `feat/inventory-create-item`      |
+| 4    | Edit and delete inventory items                    | Ready for review | `feat/inventory-edit-item`        |
+| 5    | Adjust stock and record movements                  | Pending          | `feat/inventory-adjust-stock`     |
+| 6    | Stock movement history                             | Pending          | `feat/inventory-movement-history` |
+| 7    | BOM slot management                                | Pending          | `feat/inventory-bom-slots`        |
 
 #### Step 1 — Inventory foundation
 
 Merged in [PR #45](https://github.com/farkhanmhd/stockrilo/pull/45) at `4bf1225` for [#44](https://github.com/farkhanmhd/stockrilo/issues/44). The public client supports session validation, inventory CRUD, stock adjustments, movement history, and BOM slots independently of React. Schema v7, unit conversion, and stock status helpers are available for the workspace.
 
-The final review found no outstanding issues. All 175 affected tests passed across eight files, including 51 Inventory tests. Project checks, typecheck, and build passed. Browser workflows remain to be verified with the workspace.
+The final review found no outstanding issues. All 175 affected tests passed across eight files, including 51 Inventory tests. Project checks, typecheck, and build passed. Workspace browser verification followed in Step 2.
 
 #### Step 2 — Inventory workspace and stock levels
 
-- Compose the workspace with shared Inventory context and compound components. Use `src/components/ui/tabs.tsx` and `src/components/table` for tabs and stock levels.
-- Register `/app/inventory`, add sidebar navigation, and build the summary cards and three-tab layout described in Section 4.
-- Read items, movements, and slots through module hooks. Resolve slot names by ID and use the shared conversion and stock-status helpers.
-- Show ingredients and materials in the stock table. Support combined name/category search and status filters. Keep the summary totals independent of table filters.
-- Keep static labels, controls, and headers visible while data loads. Distinguish an empty inventory from no matching results and provide recovery for failed reads.
-- Translate the workspace in English and Indonesian. Reserve item dialogs, adjustments, movement history details, and slot management for Steps 3–7.
+Merged into local `main` in `046ffdf` and `ee11dd8`. The workspace at `/app/inventory` introduced summary cards, stock levels, movement history, and BOM slot tabs. Search and status filters work together without changing summary totals. Clear search and select **All statuses** to reset the view.
 
-**Acceptance criterion** — Users can reach Inventory from the sidebar, inspect balances and thresholds in the correct units, filter stock levels, and clear filters without changing stored data.
+The final review found no outstanding issues. All 115 focused tests passed, along with Inventory and Users browser workflows, responsive checks in both languages and themes, lint, typechecking, and build.
 
-**Tests** — Cover status boundaries, combined filters, slot resolution, summary counts, loading, empty states, and error recovery. Verify navigation, tab and keyboard behavior, reload, and responsive layouts with `$playwright-cli` using the visual matrix in [Testing Standards](./AGENTS.md#testing-standards).
+#### Step 3 — Create inventory items
 
-#### Step 3 — Create inventory
+Merged into local `main` in `a46c100`. Stock levels now uses a compact list. The **Add inventory** dialog uses compound components and TanStack Form. Saving creates one item and one initial movement atomically. The list, summary counts, and history refresh without resetting filters. Failed saves preserve the draft, and a removed BOM slot can be cleared or replaced.
 
-- Add inventory dialog.
-- Initial quantity and minimum threshold validation.
-- Unit normalization.
-- Optional default BOM slot selection.
-- Atomic initial movement creation.
+All 60 focused Bun tests passed. Chromium checks covered creation, cancellation, validation, missing slots, retries, repeated submission, persistence, and English and Indonesian layouts. Typecheck, build, and project checks on the committed snapshot passed. Final review found no outstanding issues.
 
 #### Step 4 — Edit and delete inventory
 
-- Metadata editing.
-- Compatible display-unit changes.
-- Delete confirmation from the row and edit dialog.
-- Historical movement preservation.
+The stock list and edit dialog share a delete confirmation. Editing reuses the creation fields and converts the minimum when switching compatible units. Live updates preserve search and status filters. Create, update, and delete use the shared Dynamic Island for success messages.
+
+All 61 focused tests passed. Chromium covered compatible units, invalid drafts, concurrent metadata changes, slot removal, cancellation, failed writes, duplicate submissions, filters, notifications, reload, and retained movement history.
+
+**Goal** — Let users update an ingredient or material and remove it from active stock without changing historical movements.
+
+- Add Edit and Delete actions to each stock list row. Reuse the creation dialog’s compound fields for the name, compatible display unit, minimum stock, and optional BOM slot. Translate labels, validation, and feedback in English and Indonesian.
+- Use an Inventory hook to call `inventoryClient.UpdateInventoryItem`. Preserve the stored balance. When switching units, convert the displayed minimum so the threshold stays equivalent unless the user edits it. Keep stock adjustments in Step 5.
+- Offer the same confirmation from the row and edit dialog. Identify the item and explain that its movement history will remain. Call `inventoryClient.DeleteInventoryItem` only after confirmation.
+- Prevent repeated submissions, preserve edits on failure, and handle missing items or slots. Refresh the list and summary without resetting filters.
+
+**Acceptance criterion** — Edits survive reload without adding a movement. Confirmed deletion removes the item from active stock and preserves its movement history. Cancellation and failed writes leave stored data unchanged.
+
+**Test coverage when requested** — Cover compatible and incompatible units, threshold conversion, slot removal, cancellation, retry, repeated submission, filtered results, reload, and history after deletion.
 
 #### Step 5 — Adjust stock
 
@@ -388,7 +389,7 @@ This becomes a primary acceptance scenario for the connected inventory implement
 
 ### Required implementation checks
 
-Run focused Bun tests for each feature and affected dependencies. Run the full `bun test` suite only when requested. Apply the following checks to each step.
+Only perform explicitly requested testing. Keep focused Bun tests within the requested scope and run the full `bun test` suite only on explicit request. Apply the following checks to each step.
 
 - `bunx ultracite fix <modified-files>`
 - `bunx ultracite check <modified-files>`
@@ -411,7 +412,7 @@ Run focused Bun tests for each feature and affected dependencies. Run the full `
 | Browser workflows   | CRUD, filters, dialogs, cancellation, reload, keyboard navigation, mobile layouts                      |
 | Future integrations | Direct deduction, recipe consumption, replacement, scaling, overrides, refunds                         |
 
-Use `$playwright-cli` for critical browser workflows and visual checks for presentation changes. Use only `http://localhost:5173`. If unavailable, ask the user to start the app and continue independent work.
+Use `$playwright-cli` for explicitly requested browser workflows and visual checks. Use only `http://localhost:5173`. If unavailable, ask the user to start the app and continue independent work.
 
 ### Milestone 1 definition of done
 
@@ -424,7 +425,7 @@ Use `$playwright-cli` for critical browser workflows and visual checks for prese
 - [x] Products and Modifiers can retrieve inventory references through public APIs.
 - [x] Existing business data remains intact.
 - [ ] English and Indonesian catalogs are complete.
-- [ ] Steps 2–7 pass affected tests, browser and visual checks, project validation, and final review.
+- [ ] Steps 4–7 pass project validation, final review, and any explicitly requested tests and browser or visual checks.
 - [ ] The user has merged all seven reviewed features into local `main`.
 
 ## 7. Skills to Use
@@ -446,7 +447,7 @@ Use `$playwright-cli` for critical browser workflows and visual checks for prese
 ## 8. Additional defaults and boundaries
 
 - Use the existing session-validation pattern. Introduce granular inventory permissions alongside the shared permission implementation.
-- Keep inventory categories as free-text metadata, independent of product categories.
+- Preserve existing category metadata for search. New items use an empty category. Keep category and item type out of the forms.
 - Use stable BOM slot IDs and prevent deletion of referenced slots.
 - Preserve movement history through soft deletion and historical snapshots.
 - Defer configurable package sizes, custom units, costing, valuation, purchase orders, suppliers, and multi-location inventory.

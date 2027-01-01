@@ -1,3 +1,5 @@
+import { Delete02Icon, Edit02Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import type { ChangeEvent, PropsWithChildren } from "react";
 import { createContext, use, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -52,7 +54,19 @@ function useQuantity() {
 }
 
 function useWorkspace(data: InventoryState) {
-  const { items, slots, retry, createItem, ...snapshot } = data;
+  const {
+    items,
+    slots,
+    retry,
+    createItem,
+    updateItem,
+    deleteItem,
+    ...snapshot
+  } = data;
+  const [editing, setEditing] = useState<InventoryItem | null>(null);
+  const [deleting, setDeleting] = useState<InventoryItem | null>(null);
+  const closeEdit = useCallback(() => setEditing(null), []);
+  const closeDelete = useCallback(() => setDeleting(null), []);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<(typeof statuses)[number]>("all");
   const onSearch = useCallback(
@@ -68,6 +82,8 @@ function useWorkspace(data: InventoryState) {
   return {
     state: {
       ...snapshot,
+      editing,
+      deleting,
       slots,
       rows,
       search,
@@ -75,7 +91,18 @@ function useWorkspace(data: InventoryState) {
       counts: { ...summary, movements: data.movements.length },
       hasStock: items.some((item) => item.kind !== "finishedGood"),
     },
-    actions: { onSearch, onStatus, retry, createItem },
+    actions: {
+      onSearch,
+      onStatus,
+      retry,
+      createItem,
+      updateItem,
+      deleteItem,
+      edit: setEditing,
+      requestDelete: setDeleting,
+      closeEdit,
+      closeDelete,
+    },
   };
 }
 const InventoryContext = createContext<ReturnType<typeof useWorkspace> | null>(
@@ -119,7 +146,10 @@ function Filters({ children }: PropsWithChildren) {
         value={search}
       />
       <Select items={options} onValueChange={onStatus} value={status}>
-        <SelectTrigger aria-label={t("pages.inventory.status")}>
+        <SelectTrigger
+          aria-label={t("pages.inventory.status")}
+          className="max-sm:flex-auto"
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent className="w-auto min-w-(--anchor-width)">
@@ -137,6 +167,41 @@ function Filters({ children }: PropsWithChildren) {
   );
 }
 
+function RowActions({ item }: { item: InventoryItem }) {
+  const { t } = useTranslation();
+  const {
+    actions: { edit, requestDelete },
+  } = useWorkspaceContext();
+  const openEdit = useCallback(() => edit(item), [edit, item]);
+  const openDelete = useCallback(
+    () => requestDelete(item),
+    [requestDelete, item]
+  );
+  return (
+    <div className="flex gap-1">
+      <Button
+        aria-label={t("pages.inventory.editNamed", { name: item.name })}
+        onClick={openEdit}
+        size="icon-sm"
+        title={t("pages.inventory.edit")}
+        type="button"
+        variant="outline"
+      >
+        <HugeiconsIcon aria-hidden="true" icon={Edit02Icon} />
+      </Button>
+      <Button
+        aria-label={t("pages.inventory.deleteNamed", { name: item.name })}
+        onClick={openDelete}
+        size="icon-sm"
+        title={t("pages.inventory.deleteItem")}
+        type="button"
+        variant="destructive"
+      >
+        <HugeiconsIcon aria-hidden="true" icon={Delete02Icon} />
+      </Button>
+    </div>
+  );
+}
 function StockList() {
   const {
     state: { rows, isLoading, isError, hasStock },
@@ -170,10 +235,10 @@ function StockList() {
       ) : null}
       {rows.map((item) => (
         <li
-          className="flex items-center justify-between gap-4 p-4 wrap-anywhere"
+          className="flex flex-wrap items-center justify-between gap-3 p-4 wrap-anywhere"
           key={item.id}
         >
-          <div className="min-w-0 flex-1 space-y-1">
+          <div className="min-w-0 flex-[1_1_9rem] space-y-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <p className="font-medium">{item.name}</p>
               <Badge variant={variants[item.status]}>
@@ -190,6 +255,7 @@ function StockList() {
             <span className="sr-only">{t("pages.inventory.balance")} </span>
             {quantity(item)}
           </p>
+          <RowActions item={item} />
         </li>
       ))}
     </ul>
@@ -247,16 +313,27 @@ function Navigation() {
   const { t } = useTranslation();
   return (
     <TabsList
-      className="mb-2 w-full border-b group-data-horizontal/tabs:h-auto sm:w-fit"
+      className="w-full border-b group-data-horizontal/tabs:h-auto max-sm:px-0 sm:mb-2 sm:w-fit"
       variant="line"
     >
       {(["levels", "history", "slots"] as const).map((key) => (
         <TabsTrigger
-          className="h-auto px-2 py-2 whitespace-normal sm:flex-none sm:px-4"
+          className="h-auto px-1 py-2.5 sm:flex-none sm:px-4 sm:py-2"
           key={key}
           value={key}
         >
-          {t(`pages.inventory.${key}`)}
+          {key === "slots" ? (
+            t("pages.inventory.slots")
+          ) : (
+            <>
+              <span className="sm:hidden">
+                {t(`pages.inventory.mobile.${key}`)}
+              </span>
+              <span className="hidden sm:inline">
+                {t(`pages.inventory.${key}`)}
+              </span>
+            </>
+          )}
         </TabsTrigger>
       ))}
     </TabsList>

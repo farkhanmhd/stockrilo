@@ -1,5 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AddInventory } from "@/components/inventory/add-inventory";
+import {
+  AddInventory,
+  InventoryDialogs,
+} from "@/components/inventory/add-inventory";
 import { Inventory } from "@/components/inventory/inventory";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useInventory } from "@/modules/inventory/hooks/use-inventory";
@@ -26,6 +29,7 @@ function InventoryPage() {
               </AddInventory.Frame>
             </AddInventory.Root>
           </Inventory.Filters>
+          <InventoryDialogs />
           <Inventory.StockList />
         </TabsContent>
         <TabsContent value="history">

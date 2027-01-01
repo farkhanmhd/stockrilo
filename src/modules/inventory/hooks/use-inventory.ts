@@ -5,6 +5,7 @@ import type {
   CreateInventoryItemInput,
   InventoryItem,
   StockStatus,
+  UpdateInventoryItemInput,
 } from "../inventory.client";
 import { getStockStatus, inventoryClient } from "../inventory.client";
 
@@ -12,6 +13,31 @@ export function useInventory(sessionId: string) {
   const createItem = useCallback(
     (input: CreateInventoryItemInput) =>
       inventoryClient.CreateInventoryItem(sessionId, input),
+    [sessionId]
+  );
+  const updateItem = useCallback(
+    async (id: string, input: UpdateInventoryItemInput) => {
+      const result = await inventoryClient.UpdateInventoryItem(
+        sessionId,
+        id,
+        input
+      );
+      if (result.status === "notFound" && input.defaultSlotId) {
+        const current = await inventoryClient.GetInventoryItemById(
+          sessionId,
+          id
+        );
+        if (current.status === "success") {
+          return { status: "slotMissing" } as const;
+        }
+        return current;
+      }
+      return result;
+    },
+    [sessionId]
+  );
+  const deleteItem = useCallback(
+    (id: string) => inventoryClient.DeleteInventoryItem(sessionId, id),
     [sessionId]
   );
   const [attempt, setAttempt] = useState(0);
@@ -42,6 +68,8 @@ export function useInventory(sessionId: string) {
     isError: data === null,
     retry,
     createItem,
+    updateItem,
+    deleteItem,
   };
 }
 
