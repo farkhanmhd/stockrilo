@@ -54,9 +54,9 @@ async function render(
   return { buttons, html, inputDisabled };
 }
 
-test("loading keeps the heading and form visible without showing an empty state", async () => {
+test("loading keeps the total label and form visible without showing an empty state", async () => {
   const { html, inputDisabled } = await render(undefined);
-  expect(html).toContain("Categories");
+  expect(html).toContain("Total");
   expect(html).toContain('aria-label="Category name"');
   expect(inputDisabled).toBe(true);
   expect(html).toContain("Add category");
@@ -86,7 +86,7 @@ test("a failed read offers recovery instead of suggesting the list is empty", as
 test("the only category can be hidden or deleted but cannot move", async () => {
   const { buttons, html } = await render([drinks]);
   expect(html).toContain("0 products");
-  expect(html).not.toContain("Move all products to another category");
+  expect(html).not.toContain("Categories with products");
   expect(buttons.get("Move Drinks up")?.disabled).toBe(true);
   expect(buttons.get("Move Drinks down")?.disabled).toBe(true);
   expect(buttons.get("Active — Hide Drinks")).toEqual({
@@ -98,7 +98,7 @@ test("the only category can be hidden or deleted but cannot move", async () => {
 
 test("hidden rows count toward the total and move within the same ordering", async () => {
   const { buttons, html } = await render([drinks, snacks]);
-  expect(html.replace(elementTags, "")).toContain("Categories (2)");
+  expect(html.replace(elementTags, "")).toContain("Total (2)");
   expect(html.indexOf("Drinks")).toBeLessThan(html.indexOf("Snacks"));
   expect(buttons.get("Move Drinks up")?.disabled).toBe(true);
   expect(buttons.get("Move Drinks down")?.disabled).toBe(false);
@@ -110,12 +110,21 @@ test("hidden rows count toward the total and move within the same ordering", asy
   });
 });
 
+test("a category with a product cannot be hidden or deleted", async () => {
+  const { buttons, html } = await render([{ ...drinks, productCount: 1 }]);
+  expect(buttons.get("Active — Hide Drinks")?.disabled).toBe(true);
+  expect(buttons.get("Delete Drinks")?.disabled).toBe(true);
+  expect(html).toContain(
+    "Categories with products can’t be hidden or deleted."
+  );
+});
+
 test("one product prevents deletion and explains why, even on hidden rows", async () => {
   const { buttons, html } = await render([drinks, snacks]);
   expect(html).toContain("1 product");
   expect(html).not.toContain("1 products");
   expect(html).toContain(
-    "Move all products to another category before deleting this one."
+    "Categories with products can’t be hidden or deleted."
   );
   expect(buttons.get("Delete Snacks")?.disabled).toBe(true);
   expect(buttons.get("Delete Drinks")?.disabled).toBe(false);
@@ -134,5 +143,7 @@ test("Indonesian controls preserve user-entered names and safely render markup a
     'aria-label="Aktif — Sembunyikan &lt;Tea&gt; &amp; Coffee"'
   );
   expect(html).not.toContain("<Tea>");
-  expect(html).toContain("Pindahkan semua produk ke kategori lain");
+  expect(html).toContain(
+    "Kategori yang berisi produk tidak dapat disembunyikan atau dihapus."
+  );
 });

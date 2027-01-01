@@ -45,13 +45,13 @@ export function ProductsView(state: ProductsState) {
       })
     : undefined;
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 py-3">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 py-4 md:px-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="flex items-center gap-1 text-base font-bold">
-          {t("pages.products.title")}{" "}
+        <p className="text-muted-foreground flex items-center gap-1 text-sm">
+          {t("common.total")}{" "}
           {data ? <span>({data.products.length})</span> : null}
           {data || failed ? null : <Skeleton className="h-5 w-8" />}
-        </h1>
+        </p>
         {data?.active.length ? (
           <Link
             className={buttonVariants({ size: "lg" })}

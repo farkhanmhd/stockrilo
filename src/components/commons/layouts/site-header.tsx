@@ -19,23 +19,29 @@ export function SiteHeader() {
     from: "/app/products_/new",
     shouldThrow: false,
   });
-  const fallback = profile
-    ? "layouts.sidebar.profile"
-    : "layouts.sidebar.dashboard";
-  const catalogTitle = categories ? "layouts.sidebar.categories" : fallback;
-  const sectionTitle =
-    products || createProduct ? "layouts.sidebar.products" : catalogTitle;
+  const section = useMatch({
+    from: "/app/$section",
+    shouldThrow: false,
+    select: (match) => match.loaderData,
+  });
   const titleKey =
-    useMatch({
-      from: "/app/$section",
-      shouldThrow: false,
-      select: (match) => match.loaderData,
-    }) ?? (users ? "layouts.sidebar.users" : sectionTitle);
+    section ??
+    (
+      [
+        [profile, "layouts.sidebar.profile"],
+        [users, "layouts.sidebar.users"],
+        [categories, "layouts.sidebar.categories"],
+        [products, "layouts.sidebar.products"],
+        [createProduct, "pages.products.add"],
+      ] as const
+    ).find(([match]) => match)?.[1] ??
+    "layouts.sidebar.dashboard";
+  const Title = products || createProduct || categories ? "h1" : "span";
   return (
     <header className="flex shrink-0 items-center justify-between px-3 py-2 md:px-6">
       <div className="flex min-w-0 items-center gap-2">
         <SidebarTrigger className="md:hidden [@media(max-width:600px)]:hidden" />
-        <span className="truncate">{t(titleKey)}</span>
+        <Title className="truncate">{t(titleKey)}</Title>
       </div>
       <div className="flex items-center gap-1">
         <ThemeToggle />

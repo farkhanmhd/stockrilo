@@ -208,11 +208,12 @@ function Reorder() {
 function Toggle() {
   const {
     state: {
-      category: { name, active },
+      category: { name, active, productCount },
       pending,
     },
     actions: { toggle },
   } = useRow();
+  const protectedCategory = active && productCount > 0;
   const { t } = useTranslation();
   return (
     <Button
@@ -220,8 +221,8 @@ function Toggle() {
         active ? "pages.categories.hide" : "pages.categories.show",
         { name }
       )}
-      disabled={pending}
-      focusableWhenDisabled
+      disabled={pending || protectedCategory}
+      focusableWhenDisabled={!protectedCategory}
       onClick={toggle}
       size="icon-sm"
       title={t(active ? "pages.categories.active" : "pages.categories.hidden")}

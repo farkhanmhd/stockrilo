@@ -224,15 +224,12 @@ export function ProductForm(props: Props) {
       inert={state.pending}
       onSubmit={state.submit}
     >
-      <header className="flex items-center gap-3 border-b pb-3">
+      <div className="flex items-center justify-between gap-3 border-b pb-3">
         <BackButton aria-label={t("pages.products.back")} to="/app/products" />
-        <h1 className="flex-1 text-base font-bold">
-          {t("pages.products.add")}
-        </h1>
         <Button disabled={state.disabled} size="lg" type="submit">
           {t("pages.products.save")}
         </Button>
-      </header>
+      </div>
       <ProductNotice {...props} />
       <div className="grid gap-4 rounded-2xl border p-5">
         <TextField name="name" state={state} />

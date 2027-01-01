@@ -55,6 +55,9 @@ async function suite(page) {
     const item = (name) => main.getByText(name, { exact: true });
     const addText = english ? "Add Product" : "Tambah Produk";
     const add = link(addText);
+    const hideTea = button(
+      english ? "Active — Hide Tea" : "Aktif — Sembunyikan Tea"
+    );
     const save = button(english ? "Save" : "Simpan");
     const productName = main.getByRole("textbox", {
       name: english ? "Product name" : "Nama produk",
@@ -65,9 +68,18 @@ async function suite(page) {
     const category = main.getByRole("combobox", {
       name: english ? "Category" : "Kategori",
     });
-    const count = (total) =>
-      item(`${english ? "Products" : "Produk"} (${total})`);
+    const count = (total) => item(`Total (${total})`);
 
+    async function checkTitle(name) {
+      await main
+        .locator("header")
+        .getByRole("heading", { name, exact: true })
+        .waitFor();
+      check(
+        (await main.getByRole("heading", { level: 1 }).count()) === 1,
+        "Repeated page title"
+      );
+    }
     async function readFailure() {
       await tab.goto(`${origin}/app`);
       if (width === 375) {
@@ -108,6 +120,7 @@ async function suite(page) {
         await button(addText).isDisabled(),
         "Creation enabled without categories"
       );
+      await checkTitle(english ? "Products" : "Produk");
       await link(english ? "Manage categories" : "Kelola kategori").click();
       await tab.waitForURL("**/app/categories");
       const input = main.getByRole("textbox");
@@ -133,6 +146,7 @@ async function suite(page) {
     async function cancelDrafts() {
       await add.click();
       await productName.fill("Cancelled");
+      await checkTitle(addText);
       await link(english ? "Cancel" : "Batal").click();
       await count(0).waitFor();
       await add.click();
@@ -196,8 +210,23 @@ async function suite(page) {
       await tab.reload();
       await count(1).waitFor();
       await item("Latte").waitFor();
+    }
+    async function checkProtection() {
       await tab.goto(`${origin}/app/categories`);
+      await checkTitle(english ? "Categories" : "Kategori");
       await item(english ? "1 product" : "1 produk").waitFor();
+      check(
+        await button(
+          english ? "Active — Hide Coffee" : "Aktif — Sembunyikan Coffee"
+        ).isDisabled(),
+        "Used category can be hidden"
+      );
+
+      await hideTea.click();
+      await button(
+        english ? "Hidden — Show Tea" : "Tersembunyi — Tampilkan Tea"
+      ).click();
+      await hideTea.waitFor();
       check(
         await button(english ? "Delete Coffee" : "Hapus Coffee").isDisabled(),
         "Used category can be deleted"
@@ -214,6 +243,7 @@ async function suite(page) {
       await prerequisites();
       await cancelDrafts();
       await createProduct();
+      await checkProtection();
       check(errors.length === 0, errors.join("\n"));
     } catch (error) {
       throw new Error(

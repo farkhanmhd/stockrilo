@@ -424,7 +424,6 @@
       }
     },
     "categories": {
-      "title": "Categories",
       "hint": "Use the arrows to set the order at checkout. Hidden categories stay off the checkout screen.",
       "name": "Category name",
       "add": "Add category",
@@ -448,12 +447,11 @@
         "duplicate": "A category with this name already exists.",
         "missing": "This category no longer exists.",
         "signedOut": "Sign in again to manage categories.",
-        "inUse": "Move all products to another category before deleting this one.",
+        "inUse": "Categories with products can’t be hidden or deleted.",
         "storageError": "Couldn’t save the change. Try again."
       }
     },
     "products": {
-      "title": "Products",
       "add": "Add Product",
       "name": "Product name",
       "price": "Selling price",
