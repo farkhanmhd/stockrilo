@@ -424,7 +424,6 @@
       }
     },
     "categories": {
-      "title": "Categories",
       "hint": "Use the arrows to set the order at checkout. Hidden categories stay off the checkout screen.",
       "name": "Category name",
       "add": "Add category",
@@ -448,8 +447,41 @@
         "duplicate": "A category with this name already exists.",
         "missing": "This category no longer exists.",
         "signedOut": "Sign in again to manage categories.",
-        "inUse": "Move all products to another category before deleting this one.",
+        "inUse": "Categories with products can’t be hidden or deleted.",
         "storageError": "Couldn’t save the change. Try again."
+      }
+    },
+    "products": {
+      "add": "Add Product",
+      "name": "Product name",
+      "sku": "SKU (optional)",
+      "price": "Selling price",
+      "category": "Category",
+      "save": "Save",
+      "back": "Back to products",
+      "manage": "Manage categories",
+      "empty": "No products yet.",
+      "prerequisite": "Create or enable a category to add products.",
+      "loadError": "Couldn’t load product data.",
+      "retry": "Retry",
+      "invalidName": "Enter a product name.",
+      "invalidPrice": "Enter a non-negative price with up to {{digits}} decimal places.",
+      "choose": "Choose an active category.",
+      "errors": {
+        "invalid": "Check the product name and price.",
+        "categoryUnavailable": "This category is no longer available. Choose an active category.",
+        "signedOut": "Your session expired. Sign in again.",
+        "storageError": "Couldn’t save the product. Try again."
+      },
+      "image": {
+        "label": "Product image (optional)",
+        "change": "Change image",
+        "keep": "Keep current image",
+        "remove": "Remove image",
+        "hint": "PNG, JPEG or WebP up to 5 MB",
+        "invalid": "Choose a PNG, JPEG or WebP image up to 5 MB.",
+        "unreadable": "Couldn’t read this image. Choose another file.",
+        "processing": "Preparing image…"
       }
     }
   },
@@ -477,7 +509,8 @@
       "categoryAdded": "Category added",
       "categoryHidden": "Category hidden",
       "categoryShown": "Category active",
-      "categoryDeleted": "Category deleted"
+      "categoryDeleted": "Category deleted",
+      "productAdded": "Product added"
     },
     "languageSwitcher": {
       "switchLanguage": "Switch to Indonesian"

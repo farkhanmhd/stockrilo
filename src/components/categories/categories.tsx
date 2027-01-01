@@ -47,7 +47,7 @@ function CategoriesRoot({
   const state = useCategoriesState(props);
   return (
     <CategoriesContext value={state}>
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 py-3">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 py-4 md:px-6">
         {children}
       </div>
     </CategoriesContext>
@@ -58,11 +58,11 @@ function Header() {
   const { t } = useTranslation();
   return (
     <div>
-      <h1 className="flex items-center gap-1 text-base font-bold">
-        {t("pages.categories.title")}{" "}
+      <p className="text-muted-foreground flex items-center gap-1 text-sm">
+        {t("common.total")}{" "}
         {categories ? <span>({categories.length})</span> : null}
         {categories || failed ? null : <Skeleton className="h-5 w-8" />}
-      </h1>
+      </p>
       <p className="text-muted-foreground text-xs">
         {t("pages.categories.hint")}
       </p>

@@ -239,11 +239,49 @@ test("deletion reads current product counts even when the displayed count was ze
   expect(await client.DeleteCategory(sid, a.id)).toEqual({ status: "success" });
 });
 
-test("failed usage lookup prevents deletion", async () => {
+test("a newly linked product blocks deactivation until the category is empty", async () => {
+  const {
+    db,
+    client,
+    rows: [a, b],
+    list,
+  } = await fixture("A", "B");
+  const products = db.table("products");
+  await products.add({ id: "one", categoryId: a.id });
+  expect(await client.SetCategoryActive(sid, a.id, false)).toEqual({
+    status: "inUse",
+  });
+  expect(await list()).toEqual([{ ...a, productCount: 1 }, b]);
+  await products.delete("one");
+  expect(await client.SetCategoryActive(sid, a.id, false)).toEqual({
+    status: "success",
+  });
+  expect(await list()).toEqual([{ ...a, active: false }, b]);
+});
+
+test("a hidden category with legacy product links can still be reactivated", async () => {
+  const {
+    db,
+    client,
+    rows: [a],
+    list,
+  } = await fixture("A");
+  await client.SetCategoryActive(sid, a.id, false);
+  await db.table("products").add({ id: "one", categoryId: a.id });
+  expect(await client.SetCategoryActive(sid, a.id, true)).toEqual({
+    status: "success",
+  });
+  expect(await list()).toEqual([{ ...a, productCount: 1 }]);
+});
+
+test("failed usage lookup prevents deactivation and deletion", async () => {
   const { db, rows, list } = await fixture("A");
   const client = new CategoriesClient(db, () =>
     Promise.reject(new Error("Unavailable"))
   );
+  expect(await client.SetCategoryActive(sid, rows[0].id, false)).toEqual({
+    status: "storageError",
+  });
   expect(await client.DeleteCategory(sid, rows[0].id)).toEqual({
     status: "storageError",
   });

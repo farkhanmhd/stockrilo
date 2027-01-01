@@ -424,7 +424,6 @@
       }
     },
     "categories": {
-      "title": "Kategori",
       "hint": "Gunakan panah untuk mengatur urutan kategori di kasir. Kategori tersembunyi tidak muncul di layar kasir.",
       "name": "Nama kategori",
       "add": "Tambah kategori",
@@ -448,8 +447,41 @@
         "duplicate": "Kategori dengan nama ini sudah ada.",
         "missing": "Kategori ini sudah tidak ada.",
         "signedOut": "Masuk kembali untuk mengelola kategori.",
-        "inUse": "Pindahkan semua produk ke kategori lain sebelum menghapus kategori ini.",
+        "inUse": "Kategori yang berisi produk tidak dapat disembunyikan atau dihapus.",
         "storageError": "Gagal menyimpan perubahan. Coba lagi."
+      }
+    },
+    "products": {
+      "add": "Tambah Produk",
+      "name": "Nama produk",
+      "sku": "SKU (opsional)",
+      "price": "Harga jual",
+      "category": "Kategori",
+      "save": "Simpan",
+      "back": "Kembali ke produk",
+      "manage": "Kelola kategori",
+      "empty": "Belum ada produk.",
+      "prerequisite": "Buat atau aktifkan kategori untuk menambahkan produk.",
+      "loadError": "Data produk gagal dimuat.",
+      "retry": "Coba lagi",
+      "invalidName": "Masukkan nama produk.",
+      "invalidPrice": "Masukkan harga nol atau lebih dengan maksimal {{digits}} angka di belakang koma.",
+      "choose": "Pilih kategori aktif.",
+      "errors": {
+        "invalid": "Periksa nama dan harga produk.",
+        "categoryUnavailable": "Kategori ini tidak lagi tersedia. Pilih kategori aktif.",
+        "signedOut": "Sesi Anda telah berakhir. Masuk kembali.",
+        "storageError": "Produk gagal disimpan. Coba lagi."
+      },
+      "image": {
+        "label": "Foto produk (opsional)",
+        "change": "Ganti foto",
+        "keep": "Pertahankan foto saat ini",
+        "remove": "Hapus foto",
+        "hint": "PNG, JPEG, atau WebP hingga 5 MB",
+        "invalid": "Pilih foto PNG, JPEG, atau WebP hingga 5 MB.",
+        "unreadable": "Foto ini tidak dapat dibaca. Pilih berkas lain.",
+        "processing": "Menyiapkan foto…"
       }
     }
   },
@@ -477,7 +509,8 @@
       "categoryAdded": "Kategori ditambahkan",
       "categoryHidden": "Kategori disembunyikan",
       "categoryShown": "Kategori aktif",
-      "categoryDeleted": "Kategori dihapus"
+      "categoryDeleted": "Kategori dihapus",
+      "productAdded": "Produk ditambahkan"
     },
     "languageSwitcher": {
       "switchLanguage": "Ganti ke bahasa Inggris"

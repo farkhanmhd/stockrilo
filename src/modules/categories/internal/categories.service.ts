@@ -147,11 +147,20 @@ export class CategoriesService implements CategoriesServiceContract {
       if (!record) {
         return { status: "missing" };
       }
-      if (record.active !== active) {
-        await this.repository.SetActive(id, active);
+      if (record.active === active) {
+        return { status: "success" };
       }
+      if (!active && (await this.HasProducts(id))) {
+        return { status: "inUse" };
+      }
+      await this.repository.SetActive(id, active);
       return { status: "success" };
     });
+  }
+
+  private async HasProducts(id: string) {
+    const counts = await this.counts([id]);
+    return (counts.get(id) ?? 0) !== 0;
   }
 
   DeleteCategory(sessionId: string, id: string) {
@@ -160,8 +169,7 @@ export class CategoriesService implements CategoriesServiceContract {
       if (!record) {
         return { status: "missing" };
       }
-      const counts = await this.counts([id]);
-      if ((counts.get(id) ?? 0) !== 0) {
+      if (await this.HasProducts(id)) {
         return { status: "inUse" };
       }
       await this.repository.Delete(record);

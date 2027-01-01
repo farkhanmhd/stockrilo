@@ -172,7 +172,7 @@ async function suite(page) {
       await context.setOffline(false);
       await tab.reload();
       await action("Hidden — Show Tea").waitFor();
-      await item("Categories (2)").waitFor();
+      await item("Total (2)").waitFor();
       check(
         (await action("Move Coffee up").isDisabled()) &&
           (await down.isDisabled()),
@@ -192,6 +192,8 @@ async function suite(page) {
           .add({ id: "test-product", categoryId: tea.id });
       });
       await item("1 product").waitFor();
+      const hide = action("Active — Hide Tea");
+      check(await hide.isDisabled(), "An in-use category can be hidden");
       check(await remove.isDisabled(), "An in-use category can be deleted");
       check(
         await action("Delete Coffee").isEnabled(),
@@ -202,6 +204,7 @@ async function suite(page) {
         await db.table("products").delete("test-product");
       });
       await remove.and(tab.locator(":enabled")).waitFor();
+      check(await hide.isEnabled(), "Empty category remains protected");
       await remove.press("Enter");
       await dialog.getByText("Tea", { exact: false }).waitFor();
       await tab.keyboard.press("Escape");
@@ -252,11 +255,11 @@ async function suite(page) {
       await tab.goBack();
       await tab.waitForURL("**/app");
       await tab.goForward();
-      await item("Categories (1)").waitFor();
+      await item("Total (1)").waitFor();
       await item("Cocoa").waitFor();
       await tab.reload();
       await item("Cocoa").waitFor();
-      await item("Categories (1)").waitFor();
+      await item("Total (1)").waitFor();
     }
 
     async function capture(size, step) {
