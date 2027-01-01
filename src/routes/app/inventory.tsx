@@ -3,6 +3,7 @@ import {
   AddInventory,
   InventoryDialogs,
 } from "@/components/inventory/add-inventory";
+import { AdjustStock } from "@/components/inventory/adjust-stock";
 import { Inventory } from "@/components/inventory/inventory";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useInventory } from "@/modules/inventory/hooks/use-inventory";
@@ -30,6 +31,16 @@ function InventoryPage() {
             </AddInventory.Root>
           </Inventory.Filters>
           <InventoryDialogs />
+          <AdjustStock.Root sessionId={sessionId}>
+            <AdjustStock.Frame>
+              <AdjustStock.Operation />
+              <AdjustStock.Amount />
+              <AdjustStock.Reason />
+              <AdjustStock.Note />
+              <AdjustStock.Preview />
+              <AdjustStock.Actions />
+            </AdjustStock.Frame>
+          </AdjustStock.Root>
           <Inventory.StockList />
         </TabsContent>
         <TabsContent value="history">

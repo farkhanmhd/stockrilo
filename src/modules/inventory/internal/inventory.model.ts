@@ -18,6 +18,12 @@ export const createSchema = metadata.extend({
   initialStock: quantity,
 });
 export const updateSchema = metadata.partial();
+export function validAdjustmentReason(input: {
+  operation: string;
+  reason?: string;
+}) {
+  return !input.reason || input.operation === "deduct";
+}
 export const adjustmentSchema = z
   .strictObject({
     requestId: id,
@@ -27,7 +33,7 @@ export const adjustmentSchema = z
     reason: z.enum(["damaged", "expired"]).optional(),
     note: z.string().trim().optional(),
   })
-  .refine((input) => !input.reason || input.operation === "deduct");
+  .refine(validAdjustmentReason);
 
 export const slotNameSchema = z
   .string()

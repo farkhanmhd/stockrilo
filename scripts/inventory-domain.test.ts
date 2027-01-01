@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { calculateAdjustment } from "../src/modules/inventory/inventory.client";
 import {
   closeDatabases,
   data,
@@ -8,6 +9,65 @@ import {
 } from "./inventory-fixture";
 
 afterEach(closeDatabases);
+
+test("a corrected deduction preview matches the single movement after reopening", async () => {
+  const { client, database, indexedDB } = await fixture();
+  const item = data(await client.CreateInventoryItem(sessionId, itemInput));
+  const history = data(await client.ListStockMovements(sessionId));
+  const input = {
+    operation: "deduct",
+    unit: "L",
+    reason: "expired",
+    quantity: "0.6",
+    requestId: "deduction",
+  } as const;
+  const overdraw = {
+    status: "insufficientStock",
+    available: 500,
+    baseUnit: "ml",
+  } as const;
+  expect(calculateAdjustment(item, input)).toEqual(overdraw);
+  expect(await client.AdjustStock(sessionId, item.id, input)).toEqual(overdraw);
+  expect(data(await client.ListInventoryItems(sessionId))).toEqual([item]);
+  expect(data(await client.ListStockMovements(sessionId))).toEqual(history);
+
+  const corrected = { ...input, quantity: "0,5" };
+  const preview = data(calculateAdjustment(item, corrected));
+  expect(preview).toEqual({ balance: 0, delta: -500, type: "expired" });
+  expect(item.quantityOnHand).toBe(500);
+  const updated = data(await client.AdjustStock(sessionId, item.id, corrected));
+  expect(updated.quantityOnHand).toBe(preview.balance);
+  database.close();
+  const { client: reopened } = await fixture(indexedDB);
+  expect(data(await reopened.ListInventoryItems(sessionId))).toEqual([updated]);
+  expect(data(await reopened.ListStockMovements(sessionId))).toEqual([
+    expect.objectContaining({ ...preview, id: input.requestId }),
+    ...history,
+  ]);
+});
+
+test.each(["add", "set"] as const)(
+  "stock preview and save both reject a deduction reason for %s",
+  async (operation) => {
+    const { client } = await fixture();
+    const item = data(await client.CreateInventoryItem(sessionId, itemInput));
+    const input = {
+      operation,
+      quantity: "1",
+      unit: "L",
+      reason: "expired",
+    } as const;
+    expect(calculateAdjustment(item, input)).toEqual({ status: "invalid" });
+    expect(
+      await client.AdjustStock(sessionId, item.id, {
+        ...input,
+        requestId: "invalid",
+      })
+    ).toEqual({ status: "invalid" });
+    expect(data(await client.ListInventoryItems(sessionId))).toEqual([item]);
+    expect(data(await client.ListStockMovements(sessionId))).toHaveLength(1);
+  }
+);
 
 test("creates canonical stock and edits metadata without changing stock or its snapshot", async () => {
   const { client } = await fixture();

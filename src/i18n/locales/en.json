@@ -449,7 +449,10 @@
       }
     },
     "inventory": {
-      "mobile": { "levels": "Stock", "history": "History" },
+      "mobile": {
+        "levels": "Stock",
+        "history": "History"
+      },
       "edit": "Edit",
       "editNamed": "Edit {{name}}",
       "editTitle": "Edit inventory item",
@@ -482,7 +485,7 @@
       "levels": "Stock levels",
       "history": "Movement history",
       "slots": "BOM slots",
-      "search": "Search by name or category",
+      "search": "Search by name",
       "status": "Stock status",
       "all": "All statuses",
       "inStock": "In stock",
@@ -498,7 +501,40 @@
       "box": "box",
       "bottle": "bottle",
       "portion": "portion",
-      "pcs": "pcs"
+      "pcs": "pcs",
+      "adjustment": {
+        "title": "Adjust stock",
+        "adjust": "Adjust",
+        "adjustNamed": "Adjust stock for {{name}}",
+        "operation": "Adjustment type",
+        "add": "Add stock",
+        "deduct": "Deduct stock",
+        "set": "Set exact balance",
+        "quantity": "Quantity",
+        "reason": "Reason (optional)",
+        "none": "No reason specified",
+        "damaged": "Damaged",
+        "expired": "Expired",
+        "note": "Note (optional)",
+        "preview": "New balance",
+        "invalid": "Check the quantity and number of decimal places for this unit.",
+        "positive": "Enter a quantity greater than zero.",
+        "noChange": "The balance is unchanged. Enter a different quantity.",
+        "insufficientStock": "Only {{available}} available.",
+        "duplicate": "This adjustment has already been recorded.",
+        "signedOut": "Your session has expired. Sign in again.",
+        "save": "Save adjustment"
+      },
+      "movementType": {
+        "initial": "Initial stock",
+        "addition": "Stock addition",
+        "adjustment": "Adjustment",
+        "expired": "Expired stock",
+        "damaged": "Damaged stock",
+        "sale": "Sale",
+        "consumption": "Stock consumption",
+        "refund": "Refund"
+      }
     },
     "categories": {
       "hint": "Use the arrows to set the order at checkout. Hidden categories stay off the checkout screen.",
@@ -596,7 +632,8 @@
       "categoryShown": "Category active",
       "categoryDeleted": "Category deleted",
       "productAdded": "Product added",
-      "productUpdated": "Product updated"
+      "productUpdated": "Product updated",
+      "inventoryStockAdjusted": "Stock adjusted"
     },
     "languageSwitcher": {
       "switchLanguage": "Switch to Indonesian"

@@ -15,6 +15,7 @@ import {
   createSchema,
   slotNameSchema,
   updateSchema,
+  validAdjustmentReason,
 } from "./inventory.model";
 import type { InventoryRepositoryContract } from "./inventory.repository";
 import { getBaseUnit, toBaseQuantity } from "./inventory-units";
@@ -30,12 +31,16 @@ function success<T>(data: T): InventoryResult<T> {
   return { status: "success", data };
 }
 
-function calculateAdjustment(
+export function calculateAdjustment(
   item: InventoryItem,
-  input: AdjustStockInput
+  input: Omit<AdjustStockInput, "requestId">
 ): InventoryResult<Pick<StockMovement, "balance" | "delta" | "type">> {
   const quantity = toBaseQuantity(input.quantity, input.unit);
-  if (quantity === null || getBaseUnit(input.unit) !== item.baseUnit) {
+  if (
+    !validAdjustmentReason(input) ||
+    quantity === null ||
+    getBaseUnit(input.unit) !== item.baseUnit
+  ) {
     return { status: "invalid" };
   }
   const current = Math.round(item.quantityOnHand * 1000);

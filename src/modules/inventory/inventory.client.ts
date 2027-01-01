@@ -22,6 +22,7 @@ export type {
   UpdateInventoryItemInput,
 } from "./internal/inventory.model";
 export { slotNameSchema } from "./internal/inventory.model";
+export { calculateAdjustment } from "./internal/inventory.service";
 export type {
   BaseUnit,
   InventoryUnit,

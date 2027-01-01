@@ -1,6 +1,6 @@
 # Inventory Module — Foundation for Products and Modifiers
 
-**Ready for review — [Step 4 — Edit and delete inventory](#step-4--edit-and-delete-inventory).** Steps 1–3 are merged into local `main`. Step 4 is on `feat/inventory-edit-item`.
+**Ready for review — [Step 5 — Adjust stock](#step-5--adjust-stock).** Steps 1–4 are merged into local `main`. Step 5 is on `feat/inventory-adjust-stock`.
 
 ## 1. Confirmed scope
 
@@ -212,7 +212,7 @@ Follow the prototype's three-tab layout using existing Stockrilo components, sem
 - Filter by All, In stock, Low stock, and Out of stock.
 - Use a compact list like Products. Show the item name, status badge, optional BOM slot, and current balance in the selected display unit.
 - Use the minimum threshold to determine status. Omit the minimum, base-unit conversion, and category from the list.
-- Add inventory is available above the list. Step 4 adds Edit and Delete, and Step 5 adds Adjust.
+- Add inventory is available above the list. Each row has Edit and Delete icons. Step 5 adds Adjust.
 - Display raw ingredients and stock materials only.
 
 ### Tab 2 — Movement history
@@ -260,15 +260,15 @@ The user handles commits, pushes, and merges. Perform any of these operations on
 
 ### Milestone 1 — Inventory foundation and workspace
 
-| Step | Feature                                            | Status           | Branch                            |
-| ---- | -------------------------------------------------- | ---------------- | --------------------------------- |
-| 1    | Inventory domain, persistence, and unit conversion | Merged           | `feat/inventory-foundation`       |
-| 2    | Inventory workspace and stock levels               | Merged           | `feat/inventory-stock-levels`     |
-| 3    | Create inventory items                             | Merged           | `feat/inventory-create-item`      |
-| 4    | Edit and delete inventory items                    | Ready for review | `feat/inventory-edit-item`        |
-| 5    | Adjust stock and record movements                  | Pending          | `feat/inventory-adjust-stock`     |
-| 6    | Stock movement history                             | Pending          | `feat/inventory-movement-history` |
-| 7    | BOM slot management                                | Pending          | `feat/inventory-bom-slots`        |
+| Step | Feature                                            | Status  | Branch                            |
+| ---- | -------------------------------------------------- | ------- | --------------------------------- |
+| 1    | Inventory domain, persistence, and unit conversion | Merged  | `feat/inventory-foundation`       |
+| 2    | Inventory workspace and stock levels               | Merged  | `feat/inventory-stock-levels`     |
+| 3    | Create inventory items                             | Merged  | `feat/inventory-create-item`      |
+| 4    | Edit and delete inventory items                    | Merged  | `feat/inventory-edit-item`        |
+| 5    | Adjust stock and record movements                  | Review  | `feat/inventory-adjust-stock`     |
+| 6    | Stock movement history                             | Pending | `feat/inventory-movement-history` |
+| 7    | BOM slot management                                | Pending | `feat/inventory-bom-slots`        |
 
 #### Step 1 — Inventory foundation
 
@@ -290,29 +290,23 @@ All 60 focused Bun tests passed. Chromium checks covered creation, cancellation,
 
 #### Step 4 — Edit and delete inventory
 
-The stock list and edit dialog share a delete confirmation. Editing reuses the creation fields and converts the minimum when switching compatible units. Live updates preserve search and status filters. Create, update, and delete use the shared Dynamic Island for success messages.
+Merged into local `main` in `89a4b78`. The stock list and edit dialog share a delete confirmation. Editing reuses the creation fields and converts the minimum when switching compatible units. Live updates preserve search and status filters. Create, update, and delete use the shared Dynamic Island for success messages.
 
-All 61 focused tests passed. Chromium covered compatible units, invalid drafts, concurrent metadata changes, slot removal, cancellation, failed writes, duplicate submissions, filters, notifications, reload, and retained movement history.
-
-**Goal** — Let users update an ingredient or material and remove it from active stock without changing historical movements.
-
-- Add Edit and Delete actions to each stock list row. Reuse the creation dialog’s compound fields for the name, compatible display unit, minimum stock, and optional BOM slot. Translate labels, validation, and feedback in English and Indonesian.
-- Use an Inventory hook to call `inventoryClient.UpdateInventoryItem`. Preserve the stored balance. When switching units, convert the displayed minimum so the threshold stays equivalent unless the user edits it. Keep stock adjustments in Step 5.
-- Offer the same confirmation from the row and edit dialog. Identify the item and explain that its movement history will remain. Call `inventoryClient.DeleteInventoryItem` only after confirmation.
-- Prevent repeated submissions, preserve edits on failure, and handle missing items or slots. Refresh the list and summary without resetting filters.
-
-**Acceptance criterion** — Edits survive reload without adding a movement. Confirmed deletion removes the item from active stock and preserves its movement history. Cancellation and failed writes leave stored data unchanged.
-
-**Test coverage when requested** — Cover compatible and incompatible units, threshold conversion, slot removal, cancellation, retry, repeated submission, filtered results, reload, and history after deletion.
+All 61 focused tests passed. Chromium covered compatible units, invalid drafts, concurrent metadata changes, slot removal, cancellation, failed writes, duplicate submissions, filters, notifications, reload, and retained movement history. Project checks, typecheck, and build passed. Final review found no outstanding issues. The later mobile layout and form spacing changes passed non-test checks but were not visually verified.
 
 #### Step 5 — Adjust stock
 
-- Add, deduct, and set exact.
-- Compatible adjustment units.
-- Live balance preview.
-- Insufficient stock validation.
-- Optional notes and deduction reasons.
-- Atomic balance and movement updates.
+**Goal** — Let users add stock, deduct stock, or set an exact balance from the stock list. Each successful adjustment must create exactly one movement.
+
+- Add an accessible **Adjust** action beside Edit and Delete. Open a compound TanStack Form dialog showing the item name, current balance, operation, quantity, compatible unit, and optional note. Default to the item’s display unit. Offer **Damaged** and **Expired** reasons only for deductions.
+- Preview the resulting balance as the quantity, unit, operation, or live balance changes. Reuse Inventory’s conversion rules. Require a positive addition or deduction, allow an exact balance of zero, and reject unchanged balances.
+- Call `inventoryClient.AdjustStock` through an Inventory hook. Let the existing service validate the latest persisted balance and save the item and movement atomically. Prevent repeated submissions and reuse the request ID on retry. A duplicate request must never trigger a second adjustment.
+- Keep the draft open on validation or storage errors. For insufficient stock, show the available quantity returned by the service in a compatible unit. Handle missing items and expired sessions without reporting success.
+- On success, close the dialog, show shared Dynamic Island feedback, and refresh balances, status, summary counts, and history without resetting filters. Translate controls, validation, and feedback in English and Indonesian. Leave the full history table and filters for Step 6.
+
+**Acceptance criterion** — With 500 ml available, deducting 0.6 L shows the available 500 ml and leaves stock and history unchanged. Correcting the deduction to 0.5 L saves a zero balance and one movement of −500 ml. Both persist after reload.
+
+**Test coverage when requested** — Cover all operations, compatible and incompatible units, decimal separators, precision limits, deduction reasons, no changes, overdraws, concurrent adjustments, missing items, cancellation, failed writes, retries, duplicate submissions, filter retention, and persistence.
 
 #### Step 6 — Movement history
 

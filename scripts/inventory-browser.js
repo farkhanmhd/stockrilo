@@ -534,6 +534,163 @@ async function verifyInventory(page) {
     await verifyEdits();
     await verifyThreshold();
     await verifyDeletion();
+    async function verifyAdjustments() {
+      await screen.setViewportSize({ width: 375, height: 760 });
+      await search.fill("Milk");
+      const trigger = screen.getByRole("button", {
+        name: "Adjust stock for Milk",
+      });
+      const operation = dialog.getByRole("combobox", {
+        name: "Adjustment type",
+      });
+      const quantity = dialog.getByRole("textbox", { name: "Quantity" });
+      const note = dialog.getByRole("textbox", { name: "Note" });
+      const submit = dialog.getByRole("button", { name: "Save adjustment" });
+      await trigger.press("Enter");
+      await quantity.fill("1");
+      await dialog.getByRole("button", { name: "Cancel" }).click();
+      await trigger.click();
+      if ((await quantity.inputValue()) || (await unit.innerText()) !== "L") {
+        throw new Error("Unexpected adjustment defaults");
+      }
+      await choose(operation, "Set exact balance");
+      await quantity.fill("0.5");
+      await dialog
+        .getByText("The balance is unchanged.", { exact: false })
+        .waitFor();
+      await submit.click();
+      await choose(operation, "Deduct stock");
+      await quantity.fill("0");
+      await dialog.getByText("Enter a quantity greater than zero.").waitFor();
+      await quantity.fill("0.0000001");
+      await dialog.getByText("Check the quantity", { exact: false }).waitFor();
+      await quantity.fill("0.6");
+      await submit.click();
+      await dialog.getByText("Only 500 ml available.").waitFor();
+      await quantity.fill("0,5");
+      await dialog.getByText("0 L", { exact: true }).waitFor();
+      await choose(dialog.getByRole("combobox", { name: "Reason" }), "Expired");
+      await note.fill("Batch A");
+      await screen.evaluate(async (url) => {
+        const { inventoryClient: client } = await import(url);
+        const original = client.AdjustStock;
+        window.requests = [];
+        client.AdjustStock = (...args) => {
+          window.requests.push(args[2].requestId);
+          if (window.requests.length === 1) {
+            return Promise.resolve({ status: "storageError" });
+          }
+          return original.apply(client, args);
+        };
+      }, clientUrl);
+      await submit.click();
+      await dialog.getByText("Couldn’t save this item. Try again.").waitFor();
+      if (
+        (await note.inputValue()) !== "Batch A" ||
+        (await quantity.inputValue()) !== "0,5"
+      ) {
+        throw new Error("Adjustment draft lost");
+      }
+      await submit.evaluate((button) => {
+        button.click();
+        button.form.requestSubmit();
+      });
+      await checkMessage("Stock adjusted");
+      const requests = await screen.evaluate(() => window.requests);
+      if (
+        requests.length !== 2 ||
+        requests[0] !== requests[1] ||
+        (await search.inputValue()) !== "Milk"
+      ) {
+        throw new Error("Adjustment retry or search retention failed");
+      }
+      await rows.filter({ has: milk }).getByText("Out of stock").waitFor();
+      await screen.reload();
+      await trigger.waitFor();
+      await screen.evaluate(async (url) => {
+        const { inventoryClient: client } = await import(url);
+        const { authClient } = await import("/src/modules/auth/auth.client.ts");
+        const session = await authClient.GetActiveSessionId();
+        const items = await client.ListInventoryItems(session);
+        const history = await client.ListStockMovements(session);
+        const [entry] = history.data;
+        if (
+          items.data.find((item) => item.name === "Milk").quantityOnHand !==
+            0 ||
+          history.data.length !== 25 ||
+          entry.delta !== -500 ||
+          entry.balance !== 0 ||
+          entry.type !== "expired" ||
+          entry.note !== "Batch A"
+        ) {
+          throw new Error("Incorrect persisted adjustment");
+        }
+      }, clientUrl);
+      await screen.setViewportSize({ width: 1280, height: 760 });
+      await trigger.click();
+      await quantity.fill("250");
+      await choose(unit, "ml");
+      await dialog.getByText("0.25 L", { exact: true }).waitFor();
+      await submit.click();
+      await dialog.waitFor({ state: "hidden" });
+      await trigger.click();
+      await choose(operation, "Set exact balance");
+      await quantity.fill("0");
+      await submit.click();
+      await dialog.waitFor({ state: "hidden" });
+      await rows.filter({ has: milk }).getByText("Out of stock").waitFor();
+      await trigger.click();
+      await choose(operation, "Deduct stock");
+      await quantity.fill("0.1");
+      await submit.click();
+      const insufficient = dialog.getByText("Only 0 ml available.");
+      await insufficient.waitFor();
+      await screen.evaluate(async (url) => {
+        const { inventoryClient: client } = await import(url);
+        const { authClient } = await import("/src/modules/auth/auth.client.ts");
+        const session = await authClient.GetActiveSessionId();
+        const items = await client.ListInventoryItems(session);
+        const item = items.data.find((record) => record.name === "Milk");
+        const result = await client.AdjustStock(session, item.id, {
+          operation: "add",
+          quantity: 300,
+          unit: "ml",
+          requestId: "restock",
+        });
+        if (result.status !== "success") {
+          throw new Error("Concurrent restock failed");
+        }
+      }, clientUrl);
+      await dialog.getByText("0.2 L", { exact: true }).waitFor();
+      await insufficient.waitFor({ state: "hidden" });
+      await screen.evaluate(async (url) => {
+        const { inventoryClient: client } = await import(url);
+        const responses = [
+          { status: "insufficientStock", available: 50, baseUnit: "ml" },
+          { status: "duplicate" },
+          { status: "notFound" },
+          { status: "signedOut" },
+        ];
+        client.AdjustStock = () => Promise.resolve(responses.shift());
+      }, clientUrl);
+      await submit.click();
+      await dialog.getByText("Only 50 ml available.").waitFor();
+      if (await dialog.getByText("0.2 L", { exact: true }).isVisible()) {
+        throw new Error("Rejected deduction still shows a successful preview");
+      }
+      await submit.click();
+      await dialog
+        .getByText("This adjustment has already been recorded.")
+        .waitFor();
+      await submit.click();
+      await dialog.getByText("This item is no longer available.").waitFor();
+      await submit.click();
+      await dialog
+        .getByText("Your session has expired. Sign in again.")
+        .waitFor();
+      await screen.keyboard.press("Escape");
+    }
+    await verifyAdjustments();
     async function captureLanguage(language) {
       await screen.evaluate(
         (value) => localStorage.setItem("stockrilo-language-v1", value),
@@ -542,6 +699,12 @@ async function verifyInventory(page) {
       await screen.goto(inventory);
       await milk.waitFor();
       if (language === "id") {
+        await screen
+          .getByRole("button", { name: "Sesuaikan stok Milk" })
+          .click();
+        await dialog.getByRole("textbox", { name: "Jumlah" }).fill("0,2");
+        await dialog.getByText("0,5 L", { exact: true }).waitFor();
+        await dialog.getByRole("button", { name: "Batal" }).click();
         await screen.getByRole("button", { name: "Ubah Milk" }).click();
         await dialog
           .getByRole("button", { name: "Hapus", exact: true })
@@ -557,6 +720,81 @@ async function verifyInventory(page) {
         await dialog.getByText("Masukkan nama barang.").waitFor();
         await screen.keyboard.press("Escape");
         await dialog.waitFor({ state: "hidden" });
+      }
+      const english = language === "en";
+      const history = screen.getByRole("list", {
+        name: english ? "Movement history" : "Riwayat stok",
+      });
+      const entries = history.getByRole("listitem");
+      async function verifyHistory() {
+        const next = screen.getByRole("button", {
+          name: english ? "Next page" : "Halaman berikutnya",
+          exact: true,
+        });
+        const previous = screen.getByRole("button", {
+          name: english ? "Previous page" : "Halaman sebelumnya",
+          exact: true,
+        });
+        const limit = screen.getByRole("combobox", {
+          name: english ? "Rows per page" : "Baris per halaman",
+        });
+        await entries.first().getByText("+300 ml", { exact: true }).waitFor();
+        await entries.nth(3).getByText("-500 ml", { exact: true }).waitFor();
+        await entries
+          .nth(3)
+          .getByText(english ? "Expired stock" : "Stok kedaluwarsa", {
+            exact: true,
+          })
+          .waitFor();
+        if (
+          (await entries.count()) !== 10 ||
+          (await previous.isEnabled()) ||
+          (await history.locator("[data-slot=badge]").count())
+        ) {
+          throw new Error("Unexpected initial history page");
+        }
+        await verifyHistoryFields();
+        await verifyPages(next, previous, limit);
+      }
+      async function verifyHistoryFields() {
+        const valid = await entries.evaluateAll((items, locale) => {
+          const dates = new Intl.DateTimeFormat(locale, {
+            dateStyle: "medium",
+            timeStyle: "medium",
+            hourCycle: "h23",
+          });
+          return items.every((item) => {
+            const time = item.querySelector("time");
+            return (
+              item.children.length === 4 &&
+              time?.textContent === dates.format(new Date(time.dateTime))
+            );
+          });
+        }, language);
+        if (!valid) {
+          throw new Error(
+            "Expected four fields and localized 24-hour timestamps"
+          );
+        }
+      }
+      async function verifyPages(next, previous, limit) {
+        await next.click();
+        await entries
+          .first()
+          .getByText("+300 ml", { exact: true })
+          .waitFor({ state: "hidden" });
+        await next.click();
+        await entries.last().getByText("Cups", { exact: true }).waitFor();
+        if ((await entries.count()) !== 8 || (await next.isEnabled())) {
+          throw new Error("Incorrect final history page");
+        }
+        await previous.click();
+        await choose(limit, "20");
+        await entries.first().getByText("+300 ml", { exact: true }).waitFor();
+        if ((await entries.count()) !== 20) {
+          throw new Error("Page size did not update");
+        }
+        await choose(limit, "10");
       }
       async function captureTheme(colorScheme) {
         await screen.emulateMedia({ colorScheme });
@@ -585,6 +823,33 @@ async function verifyInventory(page) {
         await capture(601);
         await capture(768);
         await capture(1280);
+        await tabs.nth(1).click();
+        await history.waitFor();
+        async function captureHistory(width) {
+          await screen.setViewportSize({ width, height: 760 });
+          await history.screenshot({
+            path: `/tmp/stockrilo-history-${language}-${colorScheme}-${width}.png`,
+            animations: "disabled",
+          });
+          if (
+            await history.evaluate(
+              (element) =>
+                element.scrollWidth > element.clientWidth ||
+                document.documentElement.scrollWidth > innerWidth
+            )
+          ) {
+            throw new Error(`History overflow at ${width}`);
+          }
+        }
+        await captureHistory(1280);
+        await verifyHistory();
+        await captureHistory(768);
+        await captureHistory(601);
+        await captureHistory(600);
+        await captureHistory(375);
+        await verifyHistory();
+        await tabs.first().click();
+        await milk.waitFor();
       }
       await captureTheme("light");
       await captureTheme("dark");

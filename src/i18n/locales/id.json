@@ -449,7 +449,10 @@
       }
     },
     "inventory": {
-      "mobile": { "levels": "Stok", "history": "Riwayat" },
+      "mobile": {
+        "levels": "Stok",
+        "history": "Riwayat"
+      },
       "edit": "Ubah",
       "editNamed": "Ubah {{name}}",
       "editTitle": "Ubah barang inventaris",
@@ -482,7 +485,7 @@
       "levels": "Tingkat stok",
       "history": "Riwayat stok",
       "slots": "Slot BOM",
-      "search": "Cari nama atau kategori",
+      "search": "Cari nama",
       "status": "Status stok",
       "all": "Semua status",
       "inStock": "Tersedia",
@@ -498,7 +501,40 @@
       "box": "kotak",
       "bottle": "botol",
       "portion": "porsi",
-      "pcs": "buah"
+      "pcs": "buah",
+      "adjustment": {
+        "title": "Sesuaikan stok",
+        "adjust": "Sesuaikan",
+        "adjustNamed": "Sesuaikan stok {{name}}",
+        "operation": "Jenis penyesuaian",
+        "add": "Tambah stok",
+        "deduct": "Kurangi stok",
+        "set": "Tetapkan jumlah stok",
+        "quantity": "Jumlah",
+        "reason": "Alasan (opsional)",
+        "none": "Tanpa alasan",
+        "damaged": "Rusak",
+        "expired": "Kedaluwarsa",
+        "note": "Catatan (opsional)",
+        "preview": "Stok setelah penyesuaian",
+        "invalid": "Periksa jumlah dan banyaknya angka desimal untuk satuan ini.",
+        "positive": "Masukkan jumlah lebih dari nol.",
+        "noChange": "Stok tidak berubah. Masukkan jumlah lain.",
+        "insufficientStock": "Stok yang tersedia hanya {{available}}.",
+        "duplicate": "Penyesuaian ini sudah tercatat.",
+        "signedOut": "Sesi Anda telah berakhir. Silakan masuk kembali.",
+        "save": "Simpan penyesuaian"
+      },
+      "movementType": {
+        "initial": "Stok awal",
+        "addition": "Penambahan stok",
+        "adjustment": "Penyesuaian",
+        "expired": "Stok kedaluwarsa",
+        "damaged": "Stok rusak",
+        "sale": "Penjualan",
+        "consumption": "Pemakaian stok",
+        "refund": "Pengembalian dana"
+      }
     },
     "categories": {
       "hint": "Gunakan panah untuk mengatur urutan kategori di kasir. Kategori tersembunyi tidak muncul di layar kasir.",
@@ -596,7 +632,8 @@
       "categoryShown": "Kategori aktif",
       "categoryDeleted": "Kategori dihapus",
       "productAdded": "Produk ditambahkan",
-      "productUpdated": "Produk diperbarui"
+      "productUpdated": "Produk diperbarui",
+      "inventoryStockAdjusted": "Stok disesuaikan"
     },
     "languageSwitcher": {
       "switchLanguage": "Ganti ke bahasa Inggris"

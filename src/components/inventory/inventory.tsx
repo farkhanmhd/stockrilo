@@ -1,8 +1,18 @@
-import { Delete02Icon, Edit02Icon } from "@hugeicons/core-free-icons";
+import {
+  Delete02Icon,
+  Edit02Icon,
+  PlusMinusIcon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import type { ColumnDef } from "@tanstack/react-table";
+import { useTable } from "@tanstack/react-table";
 import type { ChangeEvent, PropsWithChildren } from "react";
 import { createContext, use, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { DataTableProvider } from "@/components/table/context";
+import { DataTable } from "@/components/table/data-table";
+import type { DataTableFeatures } from "@/components/table/data-table-features";
+import { features } from "@/components/table/data-table-features";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -22,6 +32,7 @@ import { getStockLevels } from "@/modules/inventory/hooks/use-inventory";
 import type {
   InventoryItem,
   InventoryUnit,
+  StockMovement,
 } from "@/modules/inventory/inventory.client";
 import { convertQuantity } from "@/modules/inventory/inventory.client";
 
@@ -33,7 +44,7 @@ const variants = {
   outOfStock: "destructive",
 } as const;
 
-function useQuantity() {
+export function useQuantity() {
   const { t, i18n } = useTranslation();
   const numbers = new Intl.NumberFormat(i18n.language, {
     maximumFractionDigits: 6,
@@ -63,6 +74,8 @@ function useWorkspace(data: InventoryState) {
     deleteItem,
     ...snapshot
   } = data;
+  const [adjusting, adjust] = useState<InventoryItem | null>(null);
+  const closeAdjustment = useCallback(() => adjust(null), []);
   const [editing, setEditing] = useState<InventoryItem | null>(null);
   const [deleting, setDeleting] = useState<InventoryItem | null>(null);
   const closeEdit = useCallback(() => setEditing(null), []);
@@ -82,6 +95,7 @@ function useWorkspace(data: InventoryState) {
   return {
     state: {
       ...snapshot,
+      adjusting: items.find((item) => item.id === adjusting?.id) ?? adjusting,
       editing,
       deleting,
       slots,
@@ -98,6 +112,8 @@ function useWorkspace(data: InventoryState) {
       createItem,
       updateItem,
       deleteItem,
+      adjust,
+      closeAdjustment,
       edit: setEditing,
       requestDelete: setDeleting,
       closeEdit,
@@ -170,8 +186,9 @@ function Filters({ children }: PropsWithChildren) {
 function RowActions({ item }: { item: InventoryItem }) {
   const { t } = useTranslation();
   const {
-    actions: { edit, requestDelete },
+    actions: { adjust, edit, requestDelete },
   } = useWorkspaceContext();
+  const openAdjustment = useCallback(() => adjust(item), [adjust, item]);
   const openEdit = useCallback(() => edit(item), [edit, item]);
   const openDelete = useCallback(
     () => requestDelete(item),
@@ -179,6 +196,18 @@ function RowActions({ item }: { item: InventoryItem }) {
   );
   return (
     <div className="flex gap-1">
+      <Button
+        aria-label={t("pages.inventory.adjustment.adjustNamed", {
+          name: item.name,
+        })}
+        onClick={openAdjustment}
+        size="icon-sm"
+        title={t("pages.inventory.adjustment.adjust")}
+        type="button"
+        variant="outline"
+      >
+        <HugeiconsIcon aria-hidden="true" icon={PlusMinusIcon} />
+      </Button>
       <Button
         aria-label={t("pages.inventory.editNamed", { name: item.name })}
         onClick={openEdit}
@@ -339,30 +368,84 @@ function Navigation() {
     </TabsList>
   );
 }
+const historyColumns: ColumnDef<DataTableFeatures, StockMovement>[] = [
+  { accessorKey: "itemName" },
+];
+function movementId(move: StockMovement) {
+  return move.id;
+}
+
 function History() {
   const { t, i18n } = useTranslation();
   const {
     state: { movements, isLoading, isError },
   } = useWorkspaceContext();
+  const table = useTable({
+    columns: historyColumns,
+    data: movements,
+    features,
+    getRowId: movementId,
+    initialState: { pagination: { pageSize: 10, pageIndex: 0 } },
+  });
+  const changes = new Intl.NumberFormat(i18n.language, {
+    maximumFractionDigits: 3,
+    signDisplay: "exceptZero",
+  });
+  const timestamps = new Intl.DateTimeFormat(i18n.language, {
+    dateStyle: "medium",
+    timeStyle: "medium",
+    hourCycle: "h23",
+  });
+  if (isError) {
+    return null;
+  }
+  if (!isLoading && movements.length === 0) {
+    return <p>{t("pages.inventory.emptyHistory")}</p>;
+  }
   return (
-    <>
-      <ul className="divide-y text-sm">
-        {movements.map((move) => (
-          <li
-            className="flex justify-between gap-3 py-3 wrap-anywhere"
-            key={move.id}
-          >
-            <span>{move.itemName}</span>
-            <time dateTime={move.createdAt}>
-              {new Date(move.createdAt).toLocaleString(i18n.language)}
-            </time>
+    <DataTableProvider isLoading={isLoading} table={table}>
+      <ul
+        aria-label={t("pages.inventory.history")}
+        className="@container divide-y text-sm"
+      >
+        {isLoading ? (
+          <li className="flex justify-between gap-3 py-3">
+            <Skeleton className="h-10 w-36" />
+            <Skeleton className="h-10 w-24" />
           </li>
-        ))}
+        ) : null}
+        {table.getRowModel().rows.map(({ original: move }) => {
+          const unit =
+            move.baseUnit === "pcs" ? t("pages.inventory.pcs") : move.baseUnit;
+          return (
+            <li
+              className="grid grid-cols-2 items-baseline gap-x-3 gap-y-1 py-3 wrap-anywhere @4xl:grid-cols-[minmax(0,1fr)_9rem_7rem_13rem]"
+              key={move.id}
+            >
+              <span>{move.itemName}</span>
+              <span className="row-start-2 @4xl:row-auto">
+                {t(`pages.inventory.movementType.${move.type}`)}
+              </span>
+              <span className="text-right tabular-nums">
+                {changes.format(move.delta)} {unit}
+              </span>
+              <time
+                className="text-right tabular-nums"
+                dateTime={move.createdAt}
+              >
+                {timestamps.format(new Date(move.createdAt))}
+              </time>
+            </li>
+          );
+        })}
       </ul>
-      {!(isLoading || isError) && movements.length === 0 ? (
-        <p>{t("pages.inventory.emptyHistory")}</p>
+      {movements.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
+          <DataTable.RowLimit />
+          <DataTable.Pagination />
+        </div>
       ) : null}
-    </>
+    </DataTableProvider>
   );
 }
 function Slots() {

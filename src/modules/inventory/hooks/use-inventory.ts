@@ -1,6 +1,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useCallback, useState } from "react";
 import type {
+  AdjustStockInput,
   BomSlot,
   CreateInventoryItemInput,
   InventoryItem,
@@ -8,6 +9,14 @@ import type {
   UpdateInventoryItemInput,
 } from "../inventory.client";
 import { getStockStatus, inventoryClient } from "../inventory.client";
+
+export function useAdjustStock(sessionId: string) {
+  return useCallback(
+    (id: string, input: AdjustStockInput) =>
+      inventoryClient.AdjustStock(sessionId, id, input),
+    [sessionId]
+  );
+}
 
 export function useInventory(sessionId: string) {
   const createItem = useCallback(
