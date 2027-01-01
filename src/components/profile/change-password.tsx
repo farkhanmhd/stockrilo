@@ -1,42 +1,45 @@
+import { revalidateLogic, useForm, useSelector } from "@tanstack/react-form";
+import type { PropsWithChildren, SubmitEvent } from "react";
 import {
-  revalidateLogic,
-  useField,
-  useForm,
-  useSelector,
-} from "@tanstack/react-form";
-import type { ChangeEvent, SubmitEvent } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { PasswordField } from "@/components/commons/auth/password-field";
-import { SettingsActionRow } from "@/components/commons/settings/settings-group";
 import {
-  AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { useFieldOnChange } from "@/hooks/use-field-on-change";
+import { CredentialDialog, useCredentialDialog } from "./credential-dialog";
 import type { ChangePasswordValues } from "./credential-model";
 import { validatePasswords } from "./credential-model";
 import { PinDialogStep } from "./pin-step";
 import { useProfileContext } from "./profile-context";
-import { useCredentialEditor } from "./use-credential-editor";
 
-type WorkflowProps = Pick<ReturnType<typeof useCredentialEditor>, "run">;
 interface Approval {
   currentPassword: string;
   newPassword: string;
   version: string;
 }
-interface PasswordFormProps extends WorkflowProps {
+interface PasswordFormProps {
   /** Passes the verified account version and password inputs to the PIN approval step. */
   onVerified: (approval: Approval) => void;
+}
+type ValidationIssues = NonNullable<ReturnType<typeof validatePasswords>>;
+interface PasswordIssues extends Omit<ValidationIssues, "currentPassword"> {
+  currentPassword?:
+    | ValidationIssues["currentPassword"]
+    | "pages.profile.errors.incorrectPassword";
 }
 const defaultValues: ChangePasswordValues = {
   currentPassword: "",
@@ -44,32 +47,42 @@ const defaultValues: ChangePasswordValues = {
   confirmPassword: "",
 };
 
-function usePasswordForm({ run, onVerified }: PasswordFormProps) {
+function usePasswordForm({ onVerified }: PasswordFormProps) {
+  const { run } = useCredentialDialog();
   const {
     actions: { verifyCredential },
   } = useProfileContext();
-  const [error, setError] = useState<
-    "incorrectPassword" | "stale" | "storageError" | null
-  >(null);
+  const [error, setError] = useState<"stale" | "storageError" | null>(null);
   const form = useForm({
     defaultValues,
     validationLogic: revalidateLogic(),
-    validators: { onDynamic: ({ value }) => validatePasswords(value) },
+    validators: {
+      onDynamic: ({ value }): { fields: PasswordIssues } | undefined => {
+        const fields = validatePasswords(value);
+        return fields ? { fields } : undefined;
+      },
+    },
     listeners: { onChange: () => setError(null) },
-    onSubmit: async ({ value: { currentPassword, newPassword } }) => {
+    onSubmit: async ({ formApi, value: { currentPassword, newPassword } }) => {
       const result = await run(verifyCredential("password", currentPassword));
       if (result.status === "ok") {
         onVerified({ currentPassword, newPassword, version: result.version });
         return;
       }
-      setError(
-        result.status === "incorrectPassword" || result.status === "stale"
-          ? result.status
-          : "storageError"
-      );
+      if (result.status === "incorrectPassword") {
+        formApi.setErrorMap({
+          onDynamic: {
+            fields: {
+              currentPassword: "pages.profile.errors.incorrectPassword",
+            },
+          },
+        });
+        return;
+      }
+      setError(result.status === "stale" ? result.status : "storageError");
     },
   });
-  const errors = useSelector(form.store, (state) => state.errorMap.onDynamic);
+
   const pending = useSelector(form.store, (state) => state.isSubmitting);
   const attempts = useSelector(form.store, (state) => state.submissionAttempts);
   const formRef = useRef<HTMLFormElement>(null);
@@ -90,86 +103,109 @@ function usePasswordForm({ run, onVerified }: PasswordFormProps) {
     },
     [form]
   );
-  return { form, error, errors, pending, submit, formRef };
+  return { form, error, pending, submit, formRef };
 }
 
-function usePasswordInput(
-  { form, errors, error }: ReturnType<typeof usePasswordForm>,
-  name: keyof ChangePasswordValues
-) {
-  const { t } = useTranslation();
-  const { state, handleChange } = useField({ form, name });
-  const onChange = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) =>
-      handleChange(event.currentTarget.value),
-    [handleChange]
-  );
-  const issue = errors?.[name];
-  let message = issue ? t(issue) : undefined;
-  if (name === "currentPassword" && error === "incorrectPassword") {
-    message = t("pages.profile.errors.incorrectPassword");
+const PasswordContext = createContext<ReturnType<
+  typeof usePasswordForm
+> | null>(null);
+function usePassword() {
+  const state = use(PasswordContext);
+  if (!state) {
+    throw new Error("Missing PasswordForm.Root");
   }
-  return {
-    name,
-    value: state.value,
-    autoComplete:
-      name === "currentPassword" ? "current-password" : "new-password",
-    error: message,
-    onChange,
-  };
+  return state;
 }
-
-function PasswordForm(props: PasswordFormProps) {
+function PasswordInput({
+  name,
+  label,
+}: {
+  name: keyof ChangePasswordValues;
+  label: string;
+}) {
+  const { form, pending } = usePassword();
   const { t } = useTranslation();
-  const state = usePasswordForm(props);
-  const current = usePasswordInput(state, "currentPassword");
-  const next = usePasswordInput(state, "newPassword");
-  const confirmation = usePasswordInput(state, "confirmPassword");
+  const { onFieldChange } = useFieldOnChange();
   return (
-    <form
-      aria-busy={state.pending}
-      className="grid gap-6"
-      noValidate
-      onSubmit={state.submit}
-      ref={state.formRef}
-    >
-      <AlertDialogHeader>
-        <AlertDialogTitle>
-          {t("pages.profile.password.action")}
-        </AlertDialogTitle>
-        <AlertDialogDescription>
-          {t("pages.profile.password.description")}
-        </AlertDialogDescription>
-      </AlertDialogHeader>
-      <fieldset className="grid min-w-0 gap-4" disabled={state.pending}>
-        <PasswordField
-          {...current}
-          label={t("pages.profile.password.currentPassword")}
-        />
-        <PasswordField
-          {...next}
-          label={t("pages.profile.password.newPassword")}
-        />
-        <PasswordField {...confirmation} label={t("pages.setup.confirm")} />
-        {state.error && state.error !== "incorrectPassword" ? (
-          <p className="text-destructive text-sm" role="alert">
-            {t(`pages.profile.errors.${state.error}`)}
-          </p>
-        ) : null}
-      </fieldset>
-      <AlertDialogFooter className="[@media(max-height:580px)]:flex-row [@media(max-height:580px)]:justify-end">
-        <AlertDialogCancel disabled={state.pending} type="button">
-          {t("common.cancel")}
-        </AlertDialogCancel>
-        <AlertDialogAction disabled={state.pending} type="submit">
-          {t("components.auth.continue")}
-        </AlertDialogAction>
-      </AlertDialogFooter>
-    </form>
+    <form.Field name={name}>
+      {(field) => {
+        const invalid = field.state.meta.isTouched && !field.state.meta.isValid;
+        const [issue] = field.state.meta.errors;
+        let message: string | undefined;
+        if (invalid && issue) {
+          message =
+            issue === "pages.profile.errors.incorrectPassword"
+              ? t("pages.profile.errors.incorrectPassword")
+              : t(issue);
+        }
+        return (
+          <PasswordField
+            autoComplete={
+              name === "currentPassword" ? "current-password" : "new-password"
+            }
+            disabled={pending}
+            error={message}
+            label={label}
+            name={field.name}
+            onBlur={field.handleBlur}
+            onChange={onFieldChange(field.handleChange)}
+            value={field.state.value}
+          />
+        );
+      }}
+    </form.Field>
   );
 }
-
-function PasswordWorkflow({ run }: WorkflowProps) {
+function PasswordRoot({
+  children,
+  ...props
+}: PropsWithChildren<PasswordFormProps>) {
+  const state = usePasswordForm(props);
+  return (
+    <PasswordContext value={state}>
+      <form
+        aria-busy={state.pending}
+        className="grid gap-6"
+        noValidate
+        onSubmit={state.submit}
+        ref={state.formRef}
+      >
+        {children}
+      </form>
+    </PasswordContext>
+  );
+}
+function PasswordError() {
+  const state = usePassword();
+  const { t } = useTranslation();
+  return state.error ? (
+    <p className="text-destructive text-sm" role="alert">
+      {t(`pages.profile.errors.${state.error}`)}
+    </p>
+  ) : null;
+}
+function PasswordActions() {
+  const state = usePassword();
+  const { t } = useTranslation();
+  return (
+    <AlertDialogFooter className="[@media(max-height:580px)]:flex-row [@media(max-height:580px)]:justify-end">
+      <AlertDialogCancel disabled={state.pending} type="button">
+        {t("common.cancel")}
+      </AlertDialogCancel>
+      <AlertDialogAction disabled={state.pending} type="submit">
+        {t("components.auth.continue")}
+      </AlertDialogAction>
+    </AlertDialogFooter>
+  );
+}
+const PasswordForm = {
+  Root: PasswordRoot,
+  Input: PasswordInput,
+  Error: PasswordError,
+  Actions: PasswordActions,
+};
+function PasswordWorkflow() {
+  const { run } = useCredentialDialog();
   const notify = useActionFeedback();
   const { t } = useTranslation();
   const {
@@ -206,7 +242,34 @@ function PasswordWorkflow({ run }: WorkflowProps) {
     [approval, changePassword, notify, run, setEditor, t]
   );
   if (!approval) {
-    return <PasswordForm onVerified={setApproval} run={run} />;
+    return (
+      <PasswordForm.Root onVerified={setApproval}>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {t("pages.profile.password.action")}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {t("pages.profile.password.description")}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <fieldset className="grid min-w-0 gap-4">
+          <PasswordForm.Input
+            label={t("pages.profile.password.currentPassword")}
+            name="currentPassword"
+          />
+          <PasswordForm.Input
+            label={t("pages.profile.password.newPassword")}
+            name="newPassword"
+          />
+          <PasswordForm.Input
+            label={t("pages.setup.confirm")}
+            name="confirmPassword"
+          />
+          <PasswordForm.Error />
+        </fieldset>
+        <PasswordForm.Actions />
+      </PasswordForm.Root>
+    );
   }
   return (
     <PinDialogStep
@@ -220,27 +283,14 @@ function PasswordWorkflow({ run }: WorkflowProps) {
 
 export function ChangePasswordDialog() {
   const { t } = useTranslation();
-  const editor = useCredentialEditor("password");
   return (
-    <AlertDialog onOpenChange={editor.onOpenChange} open={editor.open}>
-      <AlertDialogTrigger
-        disabled={editor.disabled}
-        render={<SettingsActionRow />}
-      >
+    <CredentialDialog.Root name="password">
+      <CredentialDialog.Trigger>
         {t("pages.profile.password.action")}
-      </AlertDialogTrigger>
-      <AlertDialogContent
-        aria-busy={editor.pending}
-        className="p-0"
-        initialFocus={editor.initialFocus}
-        ref={editor.content}
-      >
-        <ScrollArea className="max-h-[calc(100dvh-2rem)] [&_[data-slot=scroll-area-viewport]]:max-h-[inherit]">
-          <div className="p-6">
-            {editor.open ? <PasswordWorkflow run={editor.run} /> : null}
-          </div>
-        </ScrollArea>
-      </AlertDialogContent>
-    </AlertDialog>
+      </CredentialDialog.Trigger>
+      <CredentialDialog.Content>
+        <PasswordWorkflow />
+      </CredentialDialog.Content>
+    </CredentialDialog.Root>
   );
 }

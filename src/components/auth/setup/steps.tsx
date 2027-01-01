@@ -7,11 +7,11 @@ import {
   UserIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import type { ChangeEvent } from "react";
 import { useCallback, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { PasswordField } from "@/components/commons/auth/password-field";
 import { PinPad } from "@/components/commons/auth/pin-pad";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -22,85 +22,107 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useFieldOnChange } from "@/hooks/use-field-on-change";
 import { resources } from "@/i18n/catalogs";
 import { currencyOptions } from "@/lib/localization";
-import type { Draft } from "./model";
+
 import { settingsPatch } from "./model";
 import { useSetup } from "./provider";
 
-function useInput(name: keyof Draft) {
-  const { state, actions } = useSetup();
-  const onChange = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      actions.change(name, event.currentTarget.value);
-    },
-    [actions.change, name]
-  );
-  return { name, value: state.values[name], onChange };
-}
 interface FieldProps {
   label: string;
-  name: keyof Draft;
+  name:
+    | "fullName"
+    | "username"
+    | "businessName"
+    | "address"
+    | "phone"
+    | "receiptFooter"
+    | "taxName"
+    | "taxRate";
+  type?: string;
 }
-function Field({ name, label, type = "text" }: FieldProps & { type?: string }) {
-  const input = useInput(name);
+function SetupInput({ name, label, type = "text" }: FieldProps) {
   const { t } = useTranslation();
-  const { state } = useSetup();
+  const {
+    state: { form },
+  } = useSetup();
+  const { onFieldChange } = useFieldOnChange();
   const errorId = useId();
   const required =
     name === "fullName" ||
     name === "username" ||
     name === "businessName" ||
     name === "taxRate";
-  const issue = required ? state.errors?.[name] : undefined;
   return (
-    <div className="grid gap-2">
-      <Label htmlFor={name}>{label}</Label>
-      <Input
-        {...input}
-        aria-describedby={issue ? errorId : undefined}
-        aria-invalid={Boolean(issue)}
-        autoCapitalize={name === "username" ? "none" : undefined}
-        autoComplete={name === "username" ? "username" : "off"}
-        className="min-h-12"
-        id={name}
-        inputMode={name === "taxRate" ? "decimal" : undefined}
-        required={required}
-        type={type}
-      />
-      {issue ? (
-        <p className="text-destructive text-sm" id={errorId} role="alert">
-          {t(`pages.setup.${issue}`)}
-        </p>
-      ) : null}
-    </div>
+    <form.Field name={name}>
+      {(field) => {
+        const invalid = field.state.meta.isTouched && !field.state.meta.isValid;
+        const [issue] = field.state.meta.errors;
+        return (
+          <Field className="gap-2" data-invalid={invalid}>
+            <FieldLabel htmlFor={name}>{label}</FieldLabel>
+            <Input
+              aria-describedby={invalid ? errorId : undefined}
+              aria-invalid={invalid}
+              autoCapitalize={name === "username" ? "none" : undefined}
+              autoComplete={name === "username" ? "username" : "off"}
+              className="min-h-12"
+              id={name}
+              inputMode={name === "taxRate" ? "decimal" : undefined}
+              name={field.name}
+              onBlur={field.handleBlur}
+              onChange={onFieldChange(field.handleChange)}
+              required={required}
+              type={type}
+              value={field.state.value}
+            />
+            <FieldError
+              errors={[
+                invalid && issue ? t(`pages.setup.${issue}`) : undefined,
+              ]}
+              id={errorId}
+            />
+          </Field>
+        );
+      }}
+    </form.Field>
+  );
+}
+function SetupPassword({ name }: { name: "password" | "confirm" }) {
+  const {
+    state: { form },
+  } = useSetup();
+  const { t } = useTranslation();
+  const { onFieldChange } = useFieldOnChange();
+  return (
+    <form.Field name={name}>
+      {(field) => {
+        const invalid = field.state.meta.isTouched && !field.state.meta.isValid;
+        const [issue] = field.state.meta.errors;
+        return (
+          <PasswordField
+            autoComplete="new-password"
+            error={invalid && issue ? t(`pages.setup.${issue}`) : undefined}
+            label={t(`pages.setup.${name}`)}
+            name={field.name}
+            onBlur={field.handleBlur}
+            onChange={onFieldChange(field.handleChange)}
+            value={field.state.value}
+          />
+        );
+      }}
+    </form.Field>
   );
 }
 function OwnerStep() {
   const { t } = useTranslation();
-  const {
-    state: { errors },
-  } = useSetup();
-  const password = useInput("password");
-  const confirm = useInput("confirm");
   return (
     <>
-      <Field label={t("pages.setup.fullName")} name="fullName" />
-      <Field label={t("components.auth.username")} name="username" />
-      <PasswordField
-        {...password}
-        autoComplete="new-password"
-        error={
-          errors?.password ? t(`pages.setup.${errors.password}`) : undefined
-        }
-        label={t("pages.setup.password")}
-      />
-      <PasswordField
-        {...confirm}
-        autoComplete="new-password"
-        error={errors?.confirm ? t(`pages.setup.${errors.confirm}`) : undefined}
-        label={t("pages.setup.confirm")}
-      />
+      <SetupInput label={t("pages.setup.fullName")} name="fullName" />
+      <SetupInput label={t("components.auth.username")} name="username" />
+      <SetupPassword name="password" />
+      <SetupPassword name="confirm" />
     </>
   );
 }
@@ -153,17 +175,17 @@ function BusinessStep() {
   const { t } = useTranslation();
   return (
     <>
-      <Field
+      <SetupInput
         label={t("pages.settings.general.businessName")}
         name="businessName"
       />
-      <Field label={t("pages.settings.general.address")} name="address" />
-      <Field
+      <SetupInput label={t("pages.settings.general.address")} name="address" />
+      <SetupInput
         label={t("pages.settings.general.phone")}
         name="phone"
         type="tel"
       />
-      <Field
+      <SetupInput
         label={t("pages.settings.general.receiptFooter")}
         name="receiptFooter"
       />
@@ -334,8 +356,8 @@ function TaxStep() {
       />
       {state.values.taxEnabled === "yes" ? (
         <>
-          <Field label={t("pages.settings.tax.name")} name="taxName" />
-          <Field label={t("pages.settings.tax.rate")} name="taxRate" />
+          <SetupInput label={t("pages.settings.tax.name")} name="taxName" />
+          <SetupInput label={t("pages.settings.tax.rate")} name="taxRate" />
           <Choice
             items={[
               { value: "inclusive", label: t("pages.settings.tax.inclusive") },

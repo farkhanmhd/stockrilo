@@ -149,6 +149,21 @@ async function suite(page) {
         (await input.inputValue()) === "  tEa ",
         "Failed submission discarded the draft"
       );
+      const duplicate = main.getByRole("alert");
+      const errorId = await duplicate.getAttribute("id");
+      check(
+        errorId &&
+          (await input.getAttribute("aria-invalid")) === "true" &&
+          (await input.getAttribute("aria-describedby")) === errorId,
+        "Duplicate name did not mark the input invalid and link the error"
+      );
+      await input.fill("Mint");
+      await duplicate.waitFor({ state: "hidden" });
+      check(
+        (await input.getAttribute("aria-invalid")) === "false" &&
+          !(await input.getAttribute("aria-describedby")),
+        "Editing the duplicate did not clear the invalid state"
+      );
       await input.fill("");
       await down.press("Enter");
       await up.and(tab.locator(":enabled")).waitFor();

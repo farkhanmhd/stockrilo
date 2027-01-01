@@ -127,19 +127,19 @@ User instructions and higher-priority instructions take precedence over skill gu
 
 Read the relevant `SKILL.md` before applying a skill. Global paths below are relative to the current user's home directory; expand `~` when reading them. These are references to installed skills, not copies. If a global skill is unavailable on another machine, report that and continue using the project rules and available local skills.
 
-| Skill                       | When to use                                                                                                               | Location                                                                                               |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| ponytail                    | Coding, fixes, refactoring, and dependency decisions; choose the smallest complete solution.                              | `~/.agents/skills/ponytail/SKILL.md`                                                                   |
-| karpathy-guidelines         | Writing or reviewing code; keep assumptions explicit and changes verifiable.                                              | `~/.agents/skills/karpathy-guidelines/SKILL.md`                                                        |
-| ultracite                   | TypeScript/React changes, formatting, linting, and oxlint/oxfmt configuration.                                            | `~/.agents/skills/ultracite/SKILL.md`                                                                  |
-| shadcn                      | Adding, composing, styling, or debugging shadcn/Base UI components.                                                       | `~/.agents/skills/shadcn/SKILL.md`                                                                     |
-| ui-taste                    | Building, restyling, or reviewing user-facing interfaces; respect the existing product design.                            | `~/.agents/skills/ui-taste/SKILL.md`                                                                   |
-| antislop                    | UI generation and review; follow the skill's mode-selection instructions.                                                 | `~/.agents/skills/antislop/SKILL.md`                                                                   |
-| design-auditor              | Requested UI/accessibility audits, contrast, responsive behavior, forms, and interaction reviews.                         | `~/.agents/skills/design-auditor/SKILL.md`                                                             |
-| vercel-composition-patterns | Required whenever writing or modifying React components. Also consult the project-local composition skill when available. | `~/.agents/skills/vercel-composition-patterns/SKILL.md`; `.agents/skills/composition-pattern/SKILL.md` |
-| animation-performance       | Adding or troubleshooting animation performance.                                                                          | `~/.agents/skills/animation-performance/SKILL.md`                                                      |
-| code-reviewer               | Required for each plan implementation review and follow-up review.                                                        | `~/.agents/skills/code-reviewer/SKILL.md`                                                              |
-| playwright-cli              | Browser interaction and verification of frontend flows.                                                                   | `~/.agents/skills/playwright-cli/SKILL.md`                                                             |
+| Skill                 | When to use                                                                                       | Location                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| ponytail              | Coding, fixes, refactoring, and dependency decisions; choose the smallest complete solution.      | `~/.agents/skills/ponytail/SKILL.md`              |
+| karpathy-guidelines   | Writing or reviewing code; keep assumptions explicit and changes verifiable.                      | `~/.agents/skills/karpathy-guidelines/SKILL.md`   |
+| ultracite             | TypeScript/React changes, formatting, linting, and oxlint/oxfmt configuration.                    | `~/.agents/skills/ultracite/SKILL.md`             |
+| shadcn                | Adding, composing, styling, or debugging shadcn/Base UI components.                               | `~/.agents/skills/shadcn/SKILL.md`                |
+| ui-taste              | Building, restyling, or reviewing user-facing interfaces; respect the existing product design.    | `~/.agents/skills/ui-taste/SKILL.md`              |
+| antislop              | UI generation and review; follow the skill's mode-selection instructions.                         | `~/.agents/skills/antislop/SKILL.md`              |
+| design-auditor        | Requested UI/accessibility audits, contrast, responsive behavior, forms, and interaction reviews. | `~/.agents/skills/design-auditor/SKILL.md`        |
+| composition-pattern   | Required whenever writing or modifying React components.                                          | `~/.agents/skills/composition-pattern/SKILL.md`   |
+| animation-performance | Adding or troubleshooting animation performance.                                                  | `~/.agents/skills/animation-performance/SKILL.md` |
+| code-reviewer         | Required for each plan implementation review and follow-up review.                                | `~/.agents/skills/code-reviewer/SKILL.md`         |
+| playwright-cli        | Browser interaction and verification of frontend flows.                                           | `~/.agents/skills/playwright-cli/SKILL.md`        |
 
 Load skills according to the task, rather than reading every skill for every change. Use `framer-motion-react` only when working with Framer Motion; it is not currently a project dependency. Use `react-seo-skills` only for explicit public-page SEO work. Both are available under `~/.agents/skills/<skill-name>/SKILL.md`.
 
@@ -228,13 +228,58 @@ Run `bun run check` before finishing or committing code. Test execution requires
 - Module hooks access domain data through the module’s public client. Keep repositories, services, and direct database queries out of hooks and components. Cross-module business operations must use public clients.
 
 - **Forms**: Use TanStack Form (`@tanstack/react-form`) for every new or modified form, including dialogs and inline editors. Manage field values, validation, and submission through the form API.
-- **Components**: Read and apply `$vercel-composition-patterns` before writing or modifying any React component.
+- **Components**: Read and apply `$composition-pattern` before writing or modifying any React component.
 - **TanStack Form subscriptions**: Never use the deprecated `useStore` hook. Import `useSelector` from `@tanstack/react-form` and subscribe to the specific state needed, for example `useSelector(form.store, (state) => state.isSubmitting)`.
 - **Top-level hooks only** (`useHookAtTopLevel`): Never call hooks conditionally or within loops.
 - **Exhaustive dependencies** (`useExhaustiveDependencies`): Correctly declare all dependencies in dependency arrays (`useMemo`, `useCallback`, `useEffect`).
 - **Wrap event handlers in `useCallback`**:
   - To prevent re-rendering and avoid JSX prop rebinds (`noJsxPropsBind`), always memoize event handlers with `useCallback`.
   - Pass stable handlers to child components instead of inline arrow functions whenever passing down props.
+
+### TanStack Form text fields
+
+Write each text field as a separate component. Read shared state from the form hook and use `useFieldOnChange()` to adapt `field.handleChange`. Inside `form.Field`, use the same touched-and-invalid check for `data-invalid` and `aria-invalid`. While the initial value loads, replace only the input with a skeleton. Keep the label and error slot in place.
+
+Follow this pattern for new and modified text fields. In application code, translate the example label `Nama Kategori` with `useTranslation()`.
+
+```tsx
+function CategoryFormName({ autoFocus, placeholder }: TextPartProps) {
+  const {
+    state: { form, isLoading, isSubmitting },
+  } = useCategoryForm();
+  const { onFieldChange } = useFieldOnChange();
+
+  return (
+    <form.Field name="name">
+      {(field) => {
+        const isInvalid =
+          field.state.meta.isTouched && !field.state.meta.isValid;
+        return (
+          <Field className="gap-1.5 text-left" data-invalid={isInvalid}>
+            <FieldLabel htmlFor={field.name}>Nama Kategori</FieldLabel>
+            {isLoading ? (
+              <Skeleton className="h-9 w-full rounded-md" />
+            ) : (
+              <Input
+                aria-invalid={isInvalid}
+                autoComplete="off"
+                autoFocus={autoFocus}
+                disabled={isSubmitting}
+                id={field.name}
+                name={field.name}
+                onChange={onFieldChange(field.handleChange)}
+                placeholder={placeholder}
+                value={field.state.value}
+              />
+            )}
+            <FieldError errors={field.state.meta.errors} />
+          </Field>
+        );
+      }}
+    </form.Field>
+  );
+}
+```
 
 ### JSX Structure & Components
 

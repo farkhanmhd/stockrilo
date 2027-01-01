@@ -1,11 +1,6 @@
-import {
-  revalidateLogic,
-  useField,
-  useForm,
-  useSelector,
-} from "@tanstack/react-form";
+import { revalidateLogic, useForm, useSelector } from "@tanstack/react-form";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import type { ChangeEvent, PropsWithChildren, SubmitEvent } from "react";
+import type { PropsWithChildren, SubmitEvent } from "react";
 import { createContext, use, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LoginSetupForm } from "@/components/auth/login-setup-form";
@@ -13,9 +8,10 @@ import { requireSignedOut } from "@/components/auth/require-signed-out";
 import { AuthLayout } from "@/components/commons/auth/auth-layout";
 import { PasswordField } from "@/components/commons/auth/password-field";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { useFieldOnChange } from "@/hooks/use-field-on-change";
 import type { LoginResult } from "@/modules/auth/auth.client";
 import { authClient } from "@/modules/auth/auth.client";
 import { useSettings } from "@/modules/settings/hooks/use-settings";
@@ -64,28 +60,6 @@ function useLoginForm() {
     [form]
   );
   const pending = useSelector(form.store, (state) => state.isSubmitting);
-  const username = useField({
-    form,
-    name: "username",
-    validators: {
-      onDynamic: ({ value }) => {
-        if (!value.trim()) {
-          return "usernameRequired" as const;
-        }
-        if (!usernameSchema.safeParse(value).success) {
-          return "invalidUsername" as const;
-        }
-      },
-    },
-  });
-  const password = useField({
-    form,
-    name: "password",
-    validators: {
-      onDynamic: ({ value }) =>
-        value.trim() ? undefined : ("passwordRequired" as const),
-    },
-  });
   const submit = useCallback(
     async (event: SubmitEvent<HTMLFormElement>) => {
       event.preventDefault();
@@ -104,24 +78,8 @@ function useLoginForm() {
     [form]
   );
   return {
-    state: {
-      setup,
-      values: {
-        username: username.state.value,
-        password: password.state.value,
-      },
-      errors: {
-        username: username.state.meta.errors[0],
-        password: password.state.meta.errors[0],
-      },
-      error,
-    },
-    actions: {
-      reset,
-      submit,
-      changeUsername: username.handleChange,
-      changePassword: password.handleChange,
-    },
+    state: { form, setup, error },
+    actions: { reset, submit },
     meta: { pending },
   };
 }
@@ -140,7 +98,7 @@ function Root({ children }: PropsWithChildren) {
   if (login.state.setup) {
     return (
       <LoginSetupForm
-        {...login.state.values}
+        {...login.state.form.state.values}
         onReset={login.actions.reset}
         setup={login.state.setup}
       />
@@ -163,56 +121,85 @@ function Root({ children }: PropsWithChildren) {
     </LoginContext>
   );
 }
-function useLoginInput(name: "username" | "password") {
-  const { t } = useTranslation();
-  const { state, actions } = useLogin();
-  const change =
-    name === "username" ? actions.changeUsername : actions.changePassword;
-  const issue = state.errors[name];
-  const onChange = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      change(event.currentTarget.value);
-    },
-    [change]
-  );
-  return {
-    name,
-    onChange,
-    value: state.values[name],
-    error: issue ? t(`pages.login.${issue}`) : undefined,
-  };
-}
 function Username() {
+  const {
+    state: { form },
+  } = useLogin();
   const { t } = useTranslation();
-  const { error, ...input } = useLoginInput("username");
+  const { onFieldChange } = useFieldOnChange();
   return (
-    <div className="grid gap-2">
-      <Label htmlFor="username">{t("components.auth.username")}</Label>
-      <Input
-        {...input}
-        aria-describedby={error ? "username-error" : undefined}
-        aria-invalid={Boolean(error)}
-        autoCapitalize="none"
-        autoComplete="username"
-        className="min-h-12"
-        id="username"
-        required
-      />
-      {error ? (
-        <p
-          className="text-destructive text-sm"
-          id="username-error"
-          role="alert"
-        >
-          {error}
-        </p>
-      ) : null}
-    </div>
+    <form.Field
+      name="username"
+      validators={{
+        onDynamic: ({ value }) => {
+          if (!value.trim()) {
+            return "pages.login.usernameRequired" as const;
+          }
+          if (!usernameSchema.safeParse(value).success) {
+            return "pages.login.invalidUsername" as const;
+          }
+        },
+      }}
+    >
+      {(field) => {
+        const invalid = field.state.meta.isTouched && !field.state.meta.isValid;
+        const [issue] = field.state.meta.errors;
+        return (
+          <Field className="gap-2" data-invalid={invalid}>
+            <FieldLabel htmlFor={field.name}>
+              {t("components.auth.username")}
+            </FieldLabel>
+            <Input
+              aria-describedby={invalid ? "username-error" : undefined}
+              aria-invalid={invalid}
+              autoCapitalize="none"
+              autoComplete="username"
+              className="min-h-12"
+              id={field.name}
+              name={field.name}
+              onBlur={field.handleBlur}
+              onChange={onFieldChange(field.handleChange)}
+              required
+              value={field.state.value}
+            />
+            <FieldError
+              errors={[invalid && issue ? t(issue) : undefined]}
+              id="username-error"
+            />
+          </Field>
+        );
+      }}
+    </form.Field>
   );
 }
 function Password() {
-  const input = useLoginInput("password");
-  return <PasswordField {...input} autoComplete="current-password" />;
+  const {
+    state: { form },
+  } = useLogin();
+  const { t } = useTranslation();
+  const { onFieldChange } = useFieldOnChange();
+  return (
+    <form.Field
+      name="password"
+      validators={{
+        onDynamic: ({ value }) =>
+          value.trim() ? undefined : ("pages.login.passwordRequired" as const),
+      }}
+    >
+      {(field) => {
+        const invalid = field.state.meta.isTouched && !field.state.meta.isValid;
+        return (
+          <PasswordField
+            error={invalid ? t("pages.login.passwordRequired") : undefined}
+            name={field.name}
+            onBlur={field.handleBlur}
+            onChange={onFieldChange(field.handleChange)}
+            value={field.state.value}
+          />
+        );
+      }}
+    </form.Field>
+  );
 }
 function LoginError() {
   const { t } = useTranslation();

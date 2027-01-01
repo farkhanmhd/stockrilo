@@ -8,8 +8,15 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { cn } from "cn";
 import type { AnimationPlaybackControls } from "framer-motion";
 import { animate, useReducedMotion } from "framer-motion";
-import type { KeyboardEvent } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import type { KeyboardEvent, PropsWithChildren } from "react";
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -210,8 +217,7 @@ const highlights = [
   { id: "reports", Preview: SalesPreview },
 ] as const;
 
-export function HighlightsGallery() {
-  const { t } = useTranslation();
+function useGalleryState() {
   const track = useRef<HTMLUListElement>(null);
   const animation = useRef<AnimationPlaybackControls | null>(null);
   const destination = useRef(0);
@@ -305,101 +311,157 @@ export function HighlightsGallery() {
     [previous, next]
   );
 
+  return {
+    state: { active },
+    actions: { stop, syncScroll, previous, next, handleKey },
+    meta: { track },
+  };
+}
+
+const GalleryContext = createContext<ReturnType<typeof useGalleryState> | null>(
+  null
+);
+function useGallery() {
+  const value = use(GalleryContext);
+  if (!value) {
+    throw new Error("Missing Gallery provider");
+  }
+  return value;
+}
+
+function Root({ children }: PropsWithChildren) {
+  const value = useGalleryState();
   return (
-    <section
+    <GalleryContext value={value}>
+      <section
+        aria-labelledby="highlights-title"
+        className="landing-section bg-muted"
+        id="features"
+        onKeyDownCapture={value.actions.handleKey}
+      >
+        <div className="landing-container">{children}</div>
+      </section>
+    </GalleryContext>
+  );
+}
+function Track() {
+  const {
+    actions: { stop, syncScroll },
+    meta: { track },
+  } = useGallery();
+  const { t } = useTranslation();
+  return (
+    <ul
       aria-labelledby="highlights-title"
-      className="landing-section bg-muted"
-      id="features"
-      onKeyDownCapture={handleKey}
+      className="focus-visible:outline-ring relative mt-10 flex snap-x snap-mandatory [scrollbar-width:none] gap-6 overflow-x-auto overscroll-x-contain rounded-[20px] focus-visible:outline-2 focus-visible:outline-offset-4 md:mt-16 md:rounded-[32px] md:pr-[14%]"
+      id="highlights"
+      onPointerDown={stop}
+      onScroll={syncScroll}
+      onWheel={stop}
+      ref={track}
     >
-      <div className="landing-container">
-        <Reveal>
-          <h2 className="landing-heading" id="highlights-title">
-            {t("pages.landing.highlights.heading")}
-          </h2>
-        </Reveal>
-        <ul
-          aria-labelledby="highlights-title"
-          className="focus-visible:outline-ring relative mt-10 flex snap-x snap-mandatory [scrollbar-width:none] gap-6 overflow-x-auto overscroll-x-contain rounded-[20px] focus-visible:outline-2 focus-visible:outline-offset-4 md:mt-16 md:rounded-[32px] md:pr-[14%]"
-          id="highlights"
-          onPointerDown={stop}
-          onScroll={syncScroll}
-          onWheel={stop}
-          ref={track}
+      {highlights.map(({ id, Preview }) => (
+        <li
+          className="bg-background grid min-w-0 shrink-0 basis-full snap-start grid-cols-1 items-center gap-8 rounded-[20px] px-4 py-8 sm:p-10 md:rounded-[32px] lg:min-h-112 lg:grid-cols-2 lg:p-14"
+          key={id}
         >
-          {highlights.map(({ id, Preview }) => (
-            <li
-              className="bg-background grid min-w-0 shrink-0 basis-full snap-start grid-cols-1 items-center gap-8 rounded-[20px] px-4 py-8 sm:p-10 md:rounded-[32px] lg:min-h-112 lg:grid-cols-2 lg:p-14"
-              key={id}
-            >
-              <div className="flex flex-col gap-4">
-                <h3 className="landing-feature-title">
-                  {t(`pages.landing.features.${id}.title`)}
-                </h3>
-                <p className="landing-body text-muted-foreground max-w-[34ch]">
-                  {t(`pages.landing.features.${id}.summary`)}
-                </p>
-              </div>
-              <div className="sm:bg-primary/10 mx-auto flex w-full max-w-md items-center justify-center rounded-3xl tabular-nums sm:p-6 xl:p-8">
-                <Card className="w-full max-w-sm" size="sm">
-                  <Preview />
-                </Card>
-              </div>
-            </li>
-          ))}
-        </ul>
-        <div className="mt-6 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span aria-live="polite" className="sr-only">
-              {t("pages.landing.highlights.position", {
-                current: active + 1,
-                total: highlights.length,
-              })}{" "}
-              {t(`pages.landing.features.${highlights[active].id}.title`)}
-            </span>
-            {highlights.map(({ id }, index) => (
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "h-2 rounded-full",
-                  index === active
-                    ? "bg-primary w-6"
-                    : "bg-muted-foreground w-2"
-                )}
-                key={id}
-              />
-            ))}
+          <div className="flex flex-col gap-4">
+            <h3 className="landing-feature-title">
+              {t(`pages.landing.features.${id}.title`)}
+            </h3>
+            <p className="landing-body text-muted-foreground max-w-[34ch]">
+              {t(`pages.landing.features.${id}.summary`)}
+            </p>
           </div>
-          <div className="flex gap-2">
-            <Button
-              aria-controls="highlights"
-              aria-label={t("pages.landing.highlights.previous")}
-              className="size-11 data-disabled:opacity-50"
-              disabled={active === 0}
-              focusableWhenDisabled
-              onClick={previous}
-              size="icon-lg"
-              type="button"
-              variant="outline"
-            >
-              <HugeiconsIcon aria-hidden="true" icon={ArrowLeft01Icon} />
-            </Button>
-            <Button
-              aria-controls="highlights"
-              aria-label={t("pages.landing.highlights.next")}
-              className="size-11 data-disabled:opacity-50"
-              disabled={active === highlights.length - 1}
-              focusableWhenDisabled
-              onClick={next}
-              size="icon-lg"
-              type="button"
-              variant="outline"
-            >
-              <HugeiconsIcon aria-hidden="true" icon={ArrowRight01Icon} />
-            </Button>
+          <div className="sm:bg-primary/10 mx-auto flex w-full max-w-md items-center justify-center rounded-3xl tabular-nums sm:p-6 xl:p-8">
+            <Card className="w-full max-w-sm" size="sm">
+              <Preview />
+            </Card>
           </div>
-        </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+function Status() {
+  const {
+    state: { active },
+  } = useGallery();
+  const { t } = useTranslation();
+  return (
+    <div className="flex items-center gap-2">
+      <span aria-live="polite" className="sr-only">
+        {t("pages.landing.highlights.position", {
+          current: active + 1,
+          total: highlights.length,
+        })}{" "}
+        {t(`pages.landing.features.${highlights[active].id}.title`)}
+      </span>
+      {highlights.map(({ id }, index) => (
+        <span
+          aria-hidden="true"
+          className={cn(
+            "h-2 rounded-full",
+            index === active ? "bg-primary w-6" : "bg-muted-foreground w-2"
+          )}
+          key={id}
+        />
+      ))}
+    </div>
+  );
+}
+function Controls() {
+  const {
+    state: { active },
+    actions: { previous, next },
+  } = useGallery();
+  const { t } = useTranslation();
+  return (
+    <div className="flex gap-2">
+      <Button
+        aria-controls="highlights"
+        aria-label={t("pages.landing.highlights.previous")}
+        className="size-11 data-disabled:opacity-50"
+        disabled={active === 0}
+        focusableWhenDisabled
+        onClick={previous}
+        size="icon-lg"
+        type="button"
+        variant="outline"
+      >
+        <HugeiconsIcon aria-hidden="true" icon={ArrowLeft01Icon} />
+      </Button>
+      <Button
+        aria-controls="highlights"
+        aria-label={t("pages.landing.highlights.next")}
+        className="size-11 data-disabled:opacity-50"
+        disabled={active === highlights.length - 1}
+        focusableWhenDisabled
+        onClick={next}
+        size="icon-lg"
+        type="button"
+        variant="outline"
+      >
+        <HugeiconsIcon aria-hidden="true" icon={ArrowRight01Icon} />
+      </Button>
+    </div>
+  );
+}
+export const Gallery = { Root, Track, Status, Controls };
+export function HighlightsGallery() {
+  const { t } = useTranslation();
+  return (
+    <Gallery.Root>
+      <Reveal>
+        <h2 className="landing-heading" id="highlights-title">
+          {t("pages.landing.highlights.heading")}
+        </h2>
+      </Reveal>
+      <Gallery.Track />
+      <div className="mt-6 flex items-center justify-between gap-3">
+        <Gallery.Status />
+        <Gallery.Controls />
       </div>
-    </section>
+    </Gallery.Root>
   );
 }

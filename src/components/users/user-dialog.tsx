@@ -6,12 +6,7 @@ import {
   useForm,
   useSelector,
 } from "@tanstack/react-form";
-import type {
-  ChangeEvent,
-  PropsWithChildren,
-  ReactElement,
-  SubmitEvent,
-} from "react";
+import type { PropsWithChildren, ReactElement, SubmitEvent } from "react";
 import { createContext, use, useCallback, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSessionDetails } from "@/components/auth/session";
@@ -27,8 +22,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -37,6 +32,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { useFieldOnChange } from "@/hooks/use-field-on-change";
 import type {
   CreateUserInput,
   UpdateUserInput,
@@ -55,7 +51,7 @@ interface UserValues extends CreateUserInput {
 }
 interface EditorProps extends PropsWithChildren {
   initialValues: UserValues;
-  submitLabel: string;
+
   title: string;
   trigger: ReactElement;
   user?: User;
@@ -220,10 +216,9 @@ function focusFirstField(form: HTMLFormElement | null) {
   form?.querySelector("input")?.focus();
 }
 
-function Editor(props: EditorProps) {
+function EditorRoot(props: EditorProps) {
   const editor = useUserEditor(props);
   const { state, actions, meta } = editor;
-  const { t } = useTranslation();
   return (
     <EditorContext value={editor}>
       <Dialog
@@ -238,14 +233,7 @@ function Editor(props: EditorProps) {
           showCloseButton={!meta.pending}
         >
           {state.approval ? (
-            <PinDialogStep
-              action={t("pages.users.save")}
-              description={t("pages.users.approveEdit", {
-                username: state.approval.target.username,
-              })}
-              onSubmit={actions.confirm}
-              title={t("pages.users.confirmEdit")}
-            />
+            <Approval />
           ) : (
             <>
               <DialogHeader>
@@ -257,36 +245,7 @@ function Editor(props: EditorProps) {
                 onSubmit={actions.submit}
                 ref={focusFirstField}
               >
-                <fieldset
-                  className="grid min-w-0 grid-cols-1 gap-4"
-                  disabled={meta.pending}
-                >
-                  {props.children}
-                </fieldset>
-                {state.error ? (
-                  <p className="text-destructive text-sm" role="alert">
-                    {t(`pages.users.errors.${state.error}`)}
-                  </p>
-                ) : null}
-                <DialogFooter>
-                  <DialogClose
-                    render={
-                      <Button
-                        disabled={meta.pending}
-                        type="button"
-                        variant="outline"
-                      />
-                    }
-                  >
-                    {t("common.cancel")}
-                  </DialogClose>
-                  <Button
-                    disabled={meta.pending || !meta.available}
-                    type="submit"
-                  >
-                    {props.submitLabel}
-                  </Button>
-                </DialogFooter>
+                {props.children}
               </form>
             </>
           )}
@@ -296,63 +255,120 @@ function Editor(props: EditorProps) {
   );
 }
 
+function Approval() {
+  const { state, actions } = useEditor();
+  const { t } = useTranslation();
+  if (!state.approval) {
+    return null;
+  }
+  return (
+    <PinDialogStep
+      action={t("pages.users.save")}
+      description={t("pages.users.approveEdit", {
+        username: state.approval.target.username,
+      })}
+      onSubmit={actions.confirm}
+      title={t("pages.users.confirmEdit")}
+    />
+  );
+}
+function Fields({ children }: PropsWithChildren) {
+  const { meta } = useEditor();
+  return (
+    <fieldset
+      className="grid min-w-0 grid-cols-1 gap-4"
+      disabled={meta.pending}
+    >
+      {children}
+    </fieldset>
+  );
+}
+function EditorError() {
+  const { state } = useEditor();
+  const { t } = useTranslation();
+  return state.error ? (
+    <p className="text-destructive text-sm" role="alert">
+      {t(`pages.users.errors.${state.error}`)}
+    </p>
+  ) : null;
+}
+function Footer({ children }: PropsWithChildren) {
+  const { meta } = useEditor();
+  const { t } = useTranslation();
+  return (
+    <DialogFooter>
+      <DialogClose
+        render={
+          <Button disabled={meta.pending} type="button" variant="outline" />
+        }
+      >
+        {t("common.cancel")}
+      </DialogClose>
+      <Button disabled={meta.pending || !meta.available} type="submit">
+        {children}
+      </Button>
+    </DialogFooter>
+  );
+}
 function IdentityInput({ name }: { name: "fullName" | "username" }) {
   const {
     meta: { form },
   } = useEditor();
   const { t } = useTranslation();
   const id = useId();
-  const field = useField({
-    form,
-    name,
-    validators: {
-      onDynamic: ({ value }) => {
-        if (name === "username") {
-          return usernameSchema.safeParse(value).success
-            ? undefined
-            : ("invalidUsername" as const);
-        }
-        return value.trim() ? undefined : ("missingName" as const);
-      },
-    },
-  });
-  const change = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) =>
-      field.handleChange(event.target.value),
-    [field]
-  );
-  const [error] = field.state.meta.errors;
+  const { onFieldChange } = useFieldOnChange();
   return (
-    <div className="grid gap-2">
-      <Label htmlFor={id}>
-        {t(
-          name === "fullName"
-            ? "pages.users.fullName"
-            : "components.auth.username"
-        )}
-      </Label>
-      <Input
-        aria-describedby={error ? `${id}-error` : undefined}
-        aria-invalid={Boolean(error)}
-        autoCapitalize={name === "username" ? "none" : undefined}
-        autoComplete="off"
-        id={id}
-        name={name}
-        onBlur={field.handleBlur}
-        onChange={change}
-        required
-        spellCheck={name === "username" ? false : undefined}
-        value={field.state.value}
-      />
-      {error ? (
-        <p className="text-destructive text-sm" id={`${id}-error`} role="alert">
-          {t(`pages.users.errors.${error}`)}
-        </p>
-      ) : null}
-    </div>
+    <form.Field
+      name={name}
+      validators={{
+        onDynamic: ({ value }) => {
+          if (name === "username") {
+            return usernameSchema.safeParse(value).success
+              ? undefined
+              : ("invalidUsername" as const);
+          }
+          return value.trim() ? undefined : ("missingName" as const);
+        },
+      }}
+    >
+      {(field) => {
+        const invalid = field.state.meta.isTouched && !field.state.meta.isValid;
+        const [error] = field.state.meta.errors;
+        return (
+          <Field className="gap-2" data-invalid={invalid}>
+            <FieldLabel htmlFor={id}>
+              {t(
+                name === "fullName"
+                  ? "pages.users.fullName"
+                  : "components.auth.username"
+              )}
+            </FieldLabel>
+            <Input
+              aria-describedby={invalid ? `${id}-error` : undefined}
+              aria-invalid={invalid}
+              autoCapitalize={name === "username" ? "none" : undefined}
+              autoComplete="off"
+              id={id}
+              name={name}
+              onBlur={field.handleBlur}
+              onChange={onFieldChange(field.handleChange)}
+              required
+              spellCheck={name === "username" ? false : undefined}
+              value={field.state.value}
+            />
+            <FieldError
+              errors={[
+                invalid && error ? t(`pages.users.errors.${error}`) : undefined,
+              ]}
+              id={`${id}-error`}
+            />
+          </Field>
+        );
+      }}
+    </form.Field>
   );
 }
-function IdentityFields() {
+function Role() {
   const {
     meta: { form, pending },
   } = useEditor();
@@ -372,105 +388,110 @@ function IdentityFields() {
     label: t(`pages.users.roles.${value}`),
   }));
   return (
-    <>
-      <IdentityInput name="fullName" />
-      <IdentityInput name="username" />
-      <div className="grid gap-2">
-        <Label htmlFor={id}>{t("pages.users.role")}</Label>
-        <Select
-          disabled={pending}
-          items={roles}
-          name="role"
-          onValueChange={change}
-          required
-          value={role.state.value}
-        >
-          <SelectTrigger className="w-full" id={id}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {roles.map(({ value, label }) => (
-              <SelectItem key={value} value={value}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-    </>
+    <div className="grid gap-2">
+      <FieldLabel htmlFor={id}>{t("pages.users.role")}</FieldLabel>
+      <Select
+        disabled={pending}
+        items={roles}
+        name="role"
+        onValueChange={change}
+        required
+        value={role.state.value}
+      >
+        <SelectTrigger className="w-full" id={id}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {roles.map(({ value, label }) => (
+            <SelectItem key={value} value={value}>
+              {label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
   );
 }
-
-function PasswordFields() {
+function Password() {
   const {
     meta: { form, pending },
   } = useEditor();
+  const { onFieldChange } = useFieldOnChange();
   const { t } = useTranslation();
-  const password = useField({
-    form,
-    name: "password",
-    validators: {
-      onDynamic: ({ value }) =>
-        passwordSchema.safeParse(value).success
-          ? undefined
-          : ("shortPassword" as const),
-    },
-  });
-  const confirmation = useField({
-    form,
-    name: "confirmation",
-    validators: {
-      onChangeListenTo: ["password"],
-      onDynamic: ({ value }) =>
-        value === form.getFieldValue("password")
-          ? undefined
-          : ("passwordMismatch" as const),
-    },
-  });
-  const changePassword = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) =>
-      password.handleChange(event.target.value),
-    [password]
-  );
-  const changeConfirmation = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) =>
-      confirmation.handleChange(event.target.value),
-    [confirmation]
-  );
   return (
-    <>
-      <PasswordField
-        autoComplete="new-password"
-        disabled={pending}
-        error={
-          password.state.meta.errors[0]
-            ? t("pages.users.errors.shortPassword")
-            : undefined
-        }
-        onChange={changePassword}
-        size="default"
-        value={password.state.value}
-      />
-      <PasswordField
-        autoComplete="new-password"
-        disabled={pending}
-        error={
-          confirmation.state.meta.errors[0]
-            ? t("pages.users.errors.passwordMismatch")
-            : undefined
-        }
-        label={t("pages.users.confirmPassword")}
-        onChange={changeConfirmation}
-        size="default"
-        value={confirmation.state.value}
-      />
-      <p className="text-muted-foreground text-sm">
-        {t("pages.users.passwordHint")}
-      </p>
-    </>
+    <form.Field
+      name="password"
+      validators={{
+        onDynamic: ({ value }) =>
+          passwordSchema.safeParse(value).success ? undefined : "shortPassword",
+      }}
+    >
+      {(field) => {
+        const invalid = field.state.meta.isTouched && !field.state.meta.isValid;
+        return (
+          <PasswordField
+            autoComplete="new-password"
+            disabled={pending}
+            error={invalid ? t("pages.users.errors.shortPassword") : undefined}
+            name={field.name}
+            onBlur={field.handleBlur}
+            onChange={onFieldChange(field.handleChange)}
+            size="default"
+            value={field.state.value}
+          />
+        );
+      }}
+    </form.Field>
   );
 }
-
+function Confirmation() {
+  const {
+    meta: { form, pending },
+  } = useEditor();
+  const { onFieldChange } = useFieldOnChange();
+  const { t } = useTranslation();
+  return (
+    <form.Field
+      name="confirmation"
+      validators={{
+        onChangeListenTo: ["password"],
+        onDynamic: ({ value }) =>
+          value === form.getFieldValue("password")
+            ? undefined
+            : "passwordMismatch",
+      }}
+    >
+      {(field) => {
+        const invalid = field.state.meta.isTouched && !field.state.meta.isValid;
+        return (
+          <PasswordField
+            autoComplete="new-password"
+            disabled={pending}
+            error={
+              invalid ? t("pages.users.errors.passwordMismatch") : undefined
+            }
+            label={t("pages.users.confirmPassword")}
+            name={field.name}
+            onBlur={field.handleBlur}
+            onChange={onFieldChange(field.handleChange)}
+            size="default"
+            value={field.state.value}
+          />
+        );
+      }}
+    </form.Field>
+  );
+}
+const Editor = {
+  Root: EditorRoot,
+  Fields,
+  IdentityInput,
+  Role,
+  Password,
+  Confirmation,
+  Error: EditorError,
+  Footer,
+};
 const blank: UserValues = {
   fullName: "",
   username: "",
@@ -482,9 +503,8 @@ export function CreateUserDialog() {
   const { t } = useTranslation();
   const add = t("pages.users.add");
   return (
-    <Editor
+    <Editor.Root
       initialValues={blank}
-      submitLabel={add}
       title={add}
       trigger={
         <Button
@@ -502,9 +522,19 @@ export function CreateUserDialog() {
         </Button>
       }
     >
-      <IdentityFields />
-      <PasswordFields />
-    </Editor>
+      <Editor.Fields>
+        <Editor.IdentityInput name="fullName" />
+        <Editor.IdentityInput name="username" />
+        <Editor.Role />
+        <Editor.Password />
+        <Editor.Confirmation />
+        <p className="text-muted-foreground text-sm">
+          {t("pages.users.passwordHint")}
+        </p>
+      </Editor.Fields>
+      <Editor.Error />
+      <Editor.Footer>{add}</Editor.Footer>
+    </Editor.Root>
   );
 }
 function EditButton(props: React.ComponentProps<typeof Button>) {
@@ -529,19 +559,24 @@ export function EditUserDialog({ user }: { user?: User }) {
 function EditForm({ user }: { user: User }) {
   const { t } = useTranslation();
   return (
-    <Editor
+    <Editor.Root
       initialValues={{
         ...blank,
         fullName: user.fullName,
         username: user.username,
         role: user.role,
       }}
-      submitLabel={t("pages.users.save")}
       title={t("pages.users.editUser")}
       trigger={<EditButton />}
       user={user}
     >
-      <IdentityFields />
-    </Editor>
+      <Editor.Fields>
+        <Editor.IdentityInput name="fullName" />
+        <Editor.IdentityInput name="username" />
+        <Editor.Role />
+      </Editor.Fields>
+      <Editor.Error />
+      <Editor.Footer>{t("pages.users.save")}</Editor.Footer>
+    </Editor.Root>
   );
 }

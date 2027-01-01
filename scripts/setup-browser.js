@@ -72,23 +72,28 @@ async function verifySetup(page) {
         await stayOnPage("Home", () =>
           tab.locator('header a[href="/"]').click()
         );
-        // Wait for the router to undo Back before resuming the write.
-        await tab.evaluate(() => {
-          window.addEventListener(
-            "popstate",
-            () => {
-              document.documentElement.dataset.backAttempted = "true";
-            },
-            { once: true }
+        // Landing links load a new document. Recovery uses client-side routing.
+        if (method === "CreateInitialOwner") {
+          await stayOnPage("Back", () => tab.evaluate(() => history.back()));
+        } else {
+          // Wait for the router to undo Back before resuming the write.
+          await tab.evaluate(() => {
+            window.addEventListener(
+              "popstate",
+              () => {
+                document.documentElement.dataset.backAttempted = "true";
+              },
+              { once: true }
+            );
+            history.back();
+          });
+          await tab.waitForFunction(
+            (expected) =>
+              location.href === expected &&
+              document.documentElement.dataset.backAttempted === "true",
+            originalUrl
           );
-          history.back();
-        });
-        await tab.waitForFunction(
-          (expected) =>
-            location.href === expected &&
-            document.documentElement.dataset.backAttempted === "true",
-          originalUrl
-        );
+        }
         check(await pending.isVisible(), "Back interrupted the pending save");
         await tab.evaluate(() =>
           window.dispatchEvent(new Event("resume-save"))
@@ -103,8 +108,9 @@ async function verifySetup(page) {
         },
         [language, theme]
       );
-      await tab.goto(new URL("/", url).href);
-      const links = tab.locator('a[href="/setup"]');
+      const landing = new URL(language === "id" ? "/id/" : "/", url).href;
+      await tab.goto(landing);
+      const links = tab.locator('a[href^="/setup?lang="]');
       await links.first().waitFor();
       check((await links.count()) >= 2, "Missing setup links");
       if (theme === "light") {
@@ -144,9 +150,12 @@ async function verifySetup(page) {
         (await field("password").inputValue()) === "",
         "Password survived reload"
       );
-      // Start from a same-document history entry for the router Back check.
+      // Re-enter setup through the closing link after the reload.
       await tab.locator('header a[href="/"]').click();
-      await tab.locator('footer a[href="/setup"]').click();
+      if (language === "id") {
+        await tab.goto(landing);
+      }
+      await links.last().click();
       await field("fullName").waitFor();
       const messages = () =>
         tab.evaluate(async () => {
@@ -353,8 +362,26 @@ async function verifySetup(page) {
       );
       await field("recoveryCode").fill(initialCode);
       await next();
+      await field("password").fill("Discarded draft");
+      await tab
+        .getByRole("button", { name: businessMessages.back, exact: true })
+        .click();
+      check(
+        (await field("username").inputValue()) === "Taylor" &&
+          (await field("recoveryCode").inputValue()) === "",
+        "Back must retain only the account name"
+      );
+      await field("recoveryCode").fill(initialCode);
+      await next();
+      check(
+        (await field("password").inputValue()) === "",
+        "Password draft survived Back"
+      );
       const replacement = "Replacement password";
       await field("password").fill(replacement);
+      await field("confirm").fill("Mismatch");
+      await next();
+      await expectError(field("confirm"), businessMessages.passwordMismatch);
       await field("confirm").fill(replacement);
       await checkPendingNavigation("ResetPassword");
       const replacementCode = await acknowledgeCode();

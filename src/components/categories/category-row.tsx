@@ -6,7 +6,15 @@ import {
   ViewOffIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import type { PropsWithChildren } from "react";
+import {
+  createContext,
+  use,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
   AlertDialog,
@@ -36,7 +44,7 @@ interface RowProps {
   sessionId: string;
 }
 
-export function CategoryRow({
+function useRowState({
   category,
   sessionId,
   index,
@@ -45,8 +53,8 @@ export function CategoryRow({
 }: RowProps) {
   const first = index === 0;
   const last = index === count - 1;
-  const { id, name, active, productCount } = category;
-  const { t } = useTranslation();
+  const { id, active } = category;
+
   const notify = useActionFeedback();
   const [open, setOpen] = useState(false);
   const { pending, error, clearError, run } = useCategoryChange();
@@ -118,102 +126,191 @@ export function CategoryRow({
       onDeleted();
     }
   }, [id, notify, onDeleted, run, sessionId]);
-  const message = error ? (
+
+  return {
+    state: { category, first, last, pending, open, error },
+    actions: { up, down, toggle, changeOpen, remove },
+    meta: { upButton, downButton },
+  };
+}
+
+const RowContext = createContext<ReturnType<typeof useRowState> | null>(null);
+function useRow() {
+  const value = use(RowContext);
+  if (!value) {
+    throw new Error("Missing Row provider");
+  }
+  return value;
+}
+
+function RowError() {
+  const {
+    state: { error },
+  } = useRow();
+  const { t } = useTranslation();
+  return error ? (
     <p className="text-destructive w-full text-sm" role="alert">
       {t(`pages.categories.errors.${error}`)}
     </p>
   ) : null;
+}
+function Root({ children, ...props }: PropsWithChildren<RowProps>) {
+  const value = useRowState(props);
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 p-3.5">
-      <CategoryDetails category={category} />
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Button
-          aria-label={t("pages.categories.up", { name })}
-          disabled={first || pending}
-          focusableWhenDisabled={pending && !first}
-          onClick={up}
-          ref={upButton}
-          size="icon-sm"
-          type="button"
-          variant="outline"
-        >
-          <HugeiconsIcon aria-hidden="true" icon={ArrowUp01Icon} />
-        </Button>
-        <Button
-          aria-label={t("pages.categories.down", { name })}
-          disabled={last || pending}
-          focusableWhenDisabled={pending && !last}
-          onClick={down}
-          ref={downButton}
-          size="icon-sm"
-          type="button"
-          variant="outline"
-        >
-          <HugeiconsIcon aria-hidden="true" icon={ArrowDown01Icon} />
-        </Button>
-        <Button
-          aria-label={t(
-            active ? "pages.categories.hide" : "pages.categories.show",
-            { name }
-          )}
-          disabled={pending}
-          focusableWhenDisabled
-          onClick={toggle}
-          size="icon-sm"
-          title={t(
-            active ? "pages.categories.active" : "pages.categories.hidden"
-          )}
-          type="button"
-          variant={active ? "default" : "secondary"}
-        >
-          <HugeiconsIcon
-            aria-hidden="true"
-            icon={active ? ViewIcon : ViewOffIcon}
-          />
-        </Button>
-        <AlertDialog onOpenChange={changeOpen} open={open}>
-          <AlertDialogTrigger
-            aria-label={t("pages.categories.remove", { name })}
-            disabled={productCount > 0 || pending}
-            render={
-              <Button size="icon-sm" type="button" variant="destructive" />
-            }
-            title={t("pages.categories.delete")}
-          >
-            <HugeiconsIcon aria-hidden="true" icon={Delete02Icon} />
-          </AlertDialogTrigger>
-          <AlertDialogContent className="max-h-[90dvh] overflow-y-auto">
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {t("pages.categories.confirm")}
-              </AlertDialogTitle>
-              <AlertDialogDescription className="wrap-anywhere">
-                {t("pages.categories.description", { name })}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            {message}
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={pending}>
-                {t("common.cancel")}
-              </AlertDialogCancel>
-              <AlertDialogAction
-                disabled={pending || productCount > 0}
-                onClick={remove}
-                type="button"
-                variant="destructive"
-              >
-                {t("pages.categories.delete")}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </div>
-      {!open && message}
-    </li>
+    <RowContext value={value}>
+      <li className="flex flex-wrap items-center justify-between gap-3 p-3.5">
+        {children}
+      </li>
+    </RowContext>
   );
 }
-
-function CategoryDetails({ category }: Pick<RowProps, "category">) {
+function Reorder() {
+  const {
+    state: {
+      category: { name },
+      first,
+      last,
+      pending,
+    },
+    actions: { up, down },
+    meta: { upButton, downButton },
+  } = useRow();
+  const { t } = useTranslation();
+  return (
+    <>
+      <Button
+        aria-label={t("pages.categories.up", { name })}
+        disabled={first || pending}
+        focusableWhenDisabled={pending && !first}
+        onClick={up}
+        ref={upButton}
+        size="icon-sm"
+        type="button"
+        variant="outline"
+      >
+        <HugeiconsIcon aria-hidden="true" icon={ArrowUp01Icon} />
+      </Button>
+      <Button
+        aria-label={t("pages.categories.down", { name })}
+        disabled={last || pending}
+        focusableWhenDisabled={pending && !last}
+        onClick={down}
+        ref={downButton}
+        size="icon-sm"
+        type="button"
+        variant="outline"
+      >
+        <HugeiconsIcon aria-hidden="true" icon={ArrowDown01Icon} />
+      </Button>
+    </>
+  );
+}
+function Toggle() {
+  const {
+    state: {
+      category: { name, active },
+      pending,
+    },
+    actions: { toggle },
+  } = useRow();
+  const { t } = useTranslation();
+  return (
+    <Button
+      aria-label={t(
+        active ? "pages.categories.hide" : "pages.categories.show",
+        { name }
+      )}
+      disabled={pending}
+      focusableWhenDisabled
+      onClick={toggle}
+      size="icon-sm"
+      title={t(active ? "pages.categories.active" : "pages.categories.hidden")}
+      type="button"
+      variant={active ? "default" : "secondary"}
+    >
+      <HugeiconsIcon
+        aria-hidden="true"
+        icon={active ? ViewIcon : ViewOffIcon}
+      />
+    </Button>
+  );
+}
+function Delete() {
+  const {
+    state: {
+      category: { name, productCount },
+      pending,
+      open,
+    },
+    actions: { remove, changeOpen },
+  } = useRow();
+  const { t } = useTranslation();
+  return (
+    <AlertDialog onOpenChange={changeOpen} open={open}>
+      <AlertDialogTrigger
+        aria-label={t("pages.categories.remove", { name })}
+        disabled={productCount > 0 || pending}
+        render={<Button size="icon-sm" type="button" variant="destructive" />}
+        title={t("pages.categories.delete")}
+      >
+        <HugeiconsIcon aria-hidden="true" icon={Delete02Icon} />
+      </AlertDialogTrigger>
+      <AlertDialogContent className="max-h-[90dvh] overflow-y-auto">
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t("pages.categories.confirm")}</AlertDialogTitle>
+          <AlertDialogDescription className="wrap-anywhere">
+            {t("pages.categories.description", { name })}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <RowError />
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={pending}>
+            {t("common.cancel")}
+          </AlertDialogCancel>
+          <AlertDialogAction
+            disabled={pending || productCount > 0}
+            onClick={remove}
+            type="button"
+            variant="destructive"
+          >
+            {t("pages.categories.delete")}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+function InlineError() {
+  const {
+    state: { open },
+  } = useRow();
+  return open ? null : <RowError />;
+}
+const Row = {
+  Root,
+  Details: CategoryDetails,
+  Reorder,
+  Toggle,
+  Delete,
+  InlineError,
+};
+export function CategoryRow(props: RowProps) {
+  return (
+    <Row.Root {...props}>
+      <Row.Details />
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Row.Reorder />
+        <Row.Toggle />
+        <Row.Delete />
+      </div>
+      <Row.InlineError />
+    </Row.Root>
+  );
+}
+function CategoryDetails() {
+  const {
+    state: { category },
+  } = useRow();
   const { name, productCount } = category;
   const { t } = useTranslation();
   return (

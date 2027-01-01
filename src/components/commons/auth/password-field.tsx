@@ -1,11 +1,11 @@
 import { ViewIcon, ViewOffIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import type { ChangeEventHandler, MouseEvent } from "react";
+import type { ChangeEventHandler, FocusEventHandler, MouseEvent } from "react";
 import { useCallback, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 
 interface FieldProps {
   autoComplete?: string;
@@ -14,6 +14,7 @@ interface FieldProps {
   id?: string;
   label?: string;
   name?: string;
+  onBlur?: FocusEventHandler<HTMLInputElement>;
   /** Receives edits to the secret input whether the value is masked or visible. */
   onChange: ChangeEventHandler<HTMLInputElement>;
   size?: "default" | "lg";
@@ -48,8 +49,8 @@ function SecretField({
     setVisible((current) => !current);
   }, []);
   return (
-    <div className="grid gap-2">
-      <Label htmlFor={inputId}>{label}</Label>
+    <Field className="gap-2" data-invalid={Boolean(error)}>
+      <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
       <div className="relative">
         <Input
           {...props}
@@ -79,12 +80,8 @@ function SecretField({
           />
         </Button>
       </div>
-      {error ? (
-        <p className="text-destructive text-sm" id={errorId} role="alert">
-          {error}
-        </p>
-      ) : null}
-    </div>
+      <FieldError errors={[error]} id={errorId} />
+    </Field>
   );
 }
 

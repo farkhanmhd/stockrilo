@@ -1,17 +1,12 @@
 import { Key01Icon, LockedIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { SettingsActionRow } from "@/components/commons/settings/settings-group";
 import { PinDialogStep } from "@/components/profile/pin-step";
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 import type { User } from "@/modules/users/users.client";
 import { USER_RESET_PASSWORD, usersClient } from "@/modules/users/users.client";
+import { UserActionDialog, useUserAction } from "./user-action-dialog";
 
 interface ResetProps {
   kind: "password" | "pin";
@@ -21,18 +16,36 @@ interface ResetProps {
 
 export function ResetCredential({ kind, sessionId, user }: ResetProps) {
   const { t } = useTranslation();
-  const notify = useActionFeedback();
-  const [target, setTarget] = useState<User | null>(null);
-  const [pending, setPending] = useState(false);
-  const changeOpen = useCallback(
-    (open: boolean) => {
-      if (pending || !user) {
-        return;
-      }
-      setTarget(open ? user : null);
-    },
-    [pending, user]
+  const action = t(`pages.users.reset.${kind}.action`);
+  return (
+    <UserActionDialog.Root user={user}>
+      <UserActionDialog.Trigger
+        className="cursor-pointer rounded-none first:rounded-t-2xl last:rounded-b-2xl"
+        disabled={!(user && sessionId) || (kind === "pin" && !user.hasPin)}
+      >
+        <span className="flex items-center gap-2">
+          <HugeiconsIcon
+            aria-hidden="true"
+            className="size-4 shrink-0"
+            icon={kind === "password" ? Key01Icon : LockedIcon}
+            strokeWidth={1.8}
+          />
+          {action}
+        </span>
+      </UserActionDialog.Trigger>
+      <UserActionDialog.Content className="max-h-[calc(100dvh-2rem)] overflow-y-auto wrap-anywhere">
+        <ResetApproval kind={kind} sessionId={sessionId} />
+      </UserActionDialog.Content>
+    </UserActionDialog.Root>
   );
+}
+function ResetApproval({
+  kind,
+  sessionId,
+}: Pick<ResetProps, "kind" | "sessionId">) {
+  const { t } = useTranslation();
+  const notify = useActionFeedback();
+  const { target, pending, finish, setPending } = useUserAction();
   const submit = useCallback(
     async (pin: string) => {
       if (!(target && sessionId) || pending) {
@@ -51,7 +64,7 @@ export function ResetCredential({ kind, sessionId, user }: ResetProps) {
           return false;
         }
         if (result.status === "ok") {
-          setTarget(null);
+          finish();
           notify(kind === "pin" ? "pinReset" : "passwordReset");
           return true;
         }
@@ -63,41 +76,16 @@ export function ResetCredential({ kind, sessionId, user }: ResetProps) {
         setPending(false);
       }
     },
-    [target, pending, kind, sessionId, t, notify]
+    [target, pending, kind, sessionId, t, notify, finish, setPending]
   );
   const action = t(`pages.users.reset.${kind}.action`);
   const values = { username: target?.username, password: USER_RESET_PASSWORD };
   return (
-    <AlertDialog onOpenChange={changeOpen} open={target !== null}>
-      <AlertDialogTrigger
-        disabled={!(user && sessionId) || (kind === "pin" && !user.hasPin)}
-        render={
-          <SettingsActionRow className="cursor-pointer rounded-none first:rounded-t-2xl last:rounded-b-2xl" />
-        }
-      >
-        <span className="flex items-center gap-2">
-          <HugeiconsIcon
-            aria-hidden="true"
-            className="size-4 shrink-0"
-            icon={kind === "password" ? Key01Icon : LockedIcon}
-            strokeWidth={1.8}
-          />
-          {action}
-        </span>
-      </AlertDialogTrigger>
-      <AlertDialogContent
-        aria-busy={pending}
-        className="max-h-[calc(100dvh-2rem)] overflow-y-auto wrap-anywhere"
-      >
-        {target ? (
-          <PinDialogStep
-            action={action}
-            description={t(`pages.users.reset.${kind}.confirm`, values)}
-            onSubmit={submit}
-            title={action}
-          />
-        ) : null}
-      </AlertDialogContent>
-    </AlertDialog>
+    <PinDialogStep
+      action={action}
+      description={t(`pages.users.reset.${kind}.confirm`, values)}
+      onSubmit={submit}
+      title={action}
+    />
   );
 }

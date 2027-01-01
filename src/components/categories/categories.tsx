@@ -1,11 +1,13 @@
-import { useField, useForm } from "@tanstack/react-form";
-import type { ChangeEvent, RefObject, SubmitEvent } from "react";
-import { useCallback, useRef } from "react";
+import { useForm } from "@tanstack/react-form";
+import type { PropsWithChildren, SubmitEvent } from "react";
+import { createContext, use, useCallback, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { useFieldOnChange } from "@/hooks/use-field-on-change";
 import type { Category } from "@/modules/categories/categories.client";
 import {
   categoriesClient,
@@ -21,32 +23,57 @@ interface CategoriesProps {
   sessionId: string;
 }
 
-export function CategoriesView({
-  sessionId,
-  categories,
-  failed,
-  retry,
-}: CategoriesProps) {
-  const { t } = useTranslation();
+function useCategoriesState(props: CategoriesProps) {
   const input = useRef<HTMLInputElement>(null);
   const focusName = useCallback(() => input.current?.focus(), []);
+  return { ...props, input, focusName };
+}
+
+const CategoriesContext = createContext<ReturnType<
+  typeof useCategoriesState
+> | null>(null);
+function useCategories() {
+  const value = use(CategoriesContext);
+  if (!value) {
+    throw new Error("Missing Categories provider");
+  }
+  return value;
+}
+
+function CategoriesRoot({
+  children,
+  ...props
+}: PropsWithChildren<CategoriesProps>) {
+  const state = useCategoriesState(props);
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 py-3">
-      <div>
-        <h1 className="flex items-center gap-1 text-base font-bold">
-          {t("pages.categories.title")}{" "}
-          {categories ? <span>({categories.length})</span> : null}
-          {categories || failed ? null : <Skeleton className="h-5 w-8" />}
-        </h1>
-        <p className="text-muted-foreground text-xs">
-          {t("pages.categories.hint")}
-        </p>
+    <CategoriesContext value={state}>
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 py-3">
+        {children}
       </div>
-      <CategoryForm
-        disabled={!categories}
-        input={input}
-        sessionId={sessionId}
-      />
+    </CategoriesContext>
+  );
+}
+function Header() {
+  const { categories, failed } = useCategories();
+  const { t } = useTranslation();
+  return (
+    <div>
+      <h1 className="flex items-center gap-1 text-base font-bold">
+        {t("pages.categories.title")}{" "}
+        {categories ? <span>({categories.length})</span> : null}
+        {categories || failed ? null : <Skeleton className="h-5 w-8" />}
+      </h1>
+      <p className="text-muted-foreground text-xs">
+        {t("pages.categories.hint")}
+      </p>
+    </div>
+  );
+}
+function List() {
+  const { categories, failed, retry, sessionId, focusName } = useCategories();
+  const { t } = useTranslation();
+  return (
+    <>
       {failed ? (
         <div className="flex items-center gap-3">
           <p role="alert">{t("pages.categories.loadError")}</p>
@@ -74,18 +101,26 @@ export function CategoriesView({
           ))}
         </ul>
       ) : null}
-    </div>
+    </>
   );
 }
-
-interface CategoryFormProps {
-  disabled: boolean;
-  input: RefObject<HTMLInputElement | null>;
-  sessionId: string;
+const Categories = { Root: CategoriesRoot, Header, List };
+export function CategoriesView(props: CategoriesProps) {
+  return (
+    <Categories.Root {...props}>
+      <Categories.Header />
+      <CategoryForm.Root>
+        <CategoryForm.Name />
+        <CategoryForm.Submit />
+      </CategoryForm.Root>
+      <Categories.List />
+    </Categories.Root>
+  );
 }
+function useCategoryFormState() {
+  const { input, sessionId, categories } = useCategories();
+  const disabled = !categories;
 
-function CategoryForm({ disabled, input, sessionId }: CategoryFormProps) {
-  const { t } = useTranslation();
   const notify = useActionFeedback();
   const { pending, error: requestError, clearError, run } = useCategoryChange();
   const form = useForm({
@@ -101,24 +136,6 @@ function CategoryForm({ disabled, input, sessionId }: CategoryFormProps) {
       input.current?.focus();
     },
   });
-  const field = useField({
-    form,
-    name: "name",
-    validators: {
-      onSubmit: ({ value }) =>
-        categoryNameSchema.safeParse(value).success
-          ? undefined
-          : ("invalid" as const),
-    },
-  });
-  const error = field.state.meta.errorMap.onSubmit ?? requestError;
-  const changeName = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      clearError();
-      field.handleChange(event.target.value);
-    },
-    [clearError, field]
-  );
   const submit = useCallback(
     async (event: SubmitEvent<HTMLFormElement>) => {
       event.preventDefault();
@@ -128,39 +145,109 @@ function CategoryForm({ disabled, input, sessionId }: CategoryFormProps) {
     },
     [disabled, form, pending]
   );
+
+  return {
+    state: { form, disabled, pending, requestError },
+    actions: { submit, clearError },
+    meta: { input },
+  };
+}
+
+const CategoryFormContext = createContext<ReturnType<
+  typeof useCategoryFormState
+> | null>(null);
+function useCategoryForm() {
+  const value = use(CategoryFormContext);
+  if (!value) {
+    throw new Error("Missing CategoryForm provider");
+  }
+  return value;
+}
+
+function Root({ children }: PropsWithChildren) {
+  const value = useCategoryFormState();
   return (
-    <form className="flex flex-wrap gap-2.5" onSubmit={submit}>
-      <Input
-        aria-describedby={error ? "category-error" : undefined}
-        aria-invalid={Boolean(error)}
-        aria-label={t("pages.categories.name")}
-        className="h-10 flex-[999_1_20rem]"
-        disabled={disabled}
-        name={field.name}
-        onBlur={field.handleBlur}
-        onChange={changeName}
-        placeholder={t("pages.categories.name")}
-        readOnly={pending}
-        ref={input}
-        value={field.state.value}
-      />
-      <Button
-        className="flex-[1_0_auto]"
-        disabled={disabled || pending}
-        size="lg"
-        type="submit"
-      >
-        {t("pages.categories.add")}
-      </Button>
-      {error ? (
-        <p
-          className="text-destructive w-full text-sm"
-          id="category-error"
-          role="alert"
-        >
-          {t(`pages.categories.errors.${error}`)}
-        </p>
-      ) : null}
-    </form>
+    <CategoryFormContext value={value}>
+      <form className="flex flex-wrap gap-2.5" onSubmit={value.actions.submit}>
+        {children}
+      </form>
+    </CategoryFormContext>
   );
 }
+function Name() {
+  const {
+    state: { form, disabled, pending, requestError },
+    actions: { clearError },
+    meta: { input },
+  } = useCategoryForm();
+  const { t } = useTranslation();
+  const id = useId();
+  const { onFieldChange } = useFieldOnChange();
+  return (
+    <form.Field
+      listeners={{ onChange: clearError }}
+      name="name"
+      validators={{
+        onSubmit: ({ value }) =>
+          categoryNameSchema.safeParse(value).success
+            ? undefined
+            : t("pages.categories.errors.invalid"),
+      }}
+    >
+      {(field) => {
+        const { isTouched, isValid } = field.state.meta;
+        const rejectedName =
+          requestError === "duplicate" || requestError === "invalid";
+        const invalid = isTouched && (!isValid || rejectedName);
+        const error = requestError
+          ? t(`pages.categories.errors.${requestError}`)
+          : undefined;
+        return (
+          <Field className="flex-[999_1_20rem]" data-invalid={invalid}>
+            <FieldLabel className="sr-only" htmlFor={id}>
+              {t("pages.categories.name")}
+            </FieldLabel>
+            <Input
+              aria-describedby={invalid || error ? `${id}-error` : undefined}
+              aria-invalid={invalid}
+              aria-label={t("pages.categories.name")}
+              autoComplete="off"
+              className="h-10"
+              disabled={disabled}
+              id={id}
+              name={field.name}
+              onBlur={field.handleBlur}
+              onChange={onFieldChange(field.handleChange)}
+              placeholder={t("pages.categories.name")}
+              readOnly={pending}
+              ref={input}
+              value={field.state.value}
+            />
+
+            <FieldError
+              errors={isTouched && !isValid ? field.state.meta.errors : [error]}
+              id={`${id}-error`}
+            />
+          </Field>
+        );
+      }}
+    </form.Field>
+  );
+}
+function Submit() {
+  const {
+    state: { disabled, pending },
+  } = useCategoryForm();
+  const { t } = useTranslation();
+  return (
+    <Button
+      className="flex-[1_0_auto]"
+      disabled={disabled || pending}
+      size="lg"
+      type="submit"
+    >
+      {t("pages.categories.add")}
+    </Button>
+  );
+}
+const CategoryForm = { Root, Name, Submit };
