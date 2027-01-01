@@ -41,22 +41,24 @@ Applies to the entire Stockrilo frontend repository.
 
 ## Branches and issues
 
-- Use one active branch per module. Reuse that branch for all features in the module until it merges.
 - Track each feature in its own issue. Check for an existing issue before creating one.
-- After each issue passes the required checks and review, stage only that issue's changes, commit them with the issue number in the message, and push the module branch before starting the next issue. Do not batch multiple issues into one commit or push.
-- Verify that the remote branch contains the commit and report the issue number and commit link.
-- For example, login and password recovery share the authentication branch and have separate issues.
+- Create a fresh branch from the default branch for each issue. Use `feat/modulename-feature-name` in lowercase kebab-case, for example `feat/products-create-product`. Never reuse a branch across issues.
+- Never commit automatically. After completing the requested work and required checks, report the results and stop. Leave changes unstaged and preserve any existing staged changes. Wait for the user to explicitly request a commit for the current work.
+- When the user requests a commit, include only that issue's changes and put the issue number in the commit message. Never batch multiple issues into one commit, push, or PR.
+- Push the issue branch and open a pull request only when requested. Target the default branch and link the issue in the PR description. Verify the remote commit after pushing and the target and scope of any PR. Report the issue number and available links.
 
 ## Plan mode
 
-Include the following steps in every implementation plan. List `$code-reviewer` under **Skills to Use** and name the affected workflows and tests. Execute these steps during implementation.
+By default, implement the requested changes, run the required non-test checks under **Validation**, report the results, and stop. Approving or implementing a plan does not authorize tests, browser interactions, code review, fixes for review findings, or a repeat loop.
 
-1. Run focused automated tests and exercise changed app workflows in the browser with `$playwright-cli`. Cover the main path and relevant failure and recovery cases.
-2. Use `$code-reviewer` to review the full implementation diff against the request, project rules, and test results.
-3. Fix failures and valid findings. Explain any dismissed findings with evidence. Rerun affected tests and checks after each fix, then review the full diff again. Repeat until all required checks and tests pass and review finds no unresolved issues.
-4. Report results and any blockers. Never claim a clean result while required verification is blocked.
+Wait for explicit instructions for each of the following actions. The user may request several actions or the entire workflow in one message. Perform only the requested actions.
 
-Throughout this file, implementing a plan counts as an explicit request for the focused tests and browser interactions above, including necessary regression tests. Separate server probes, visual comparisons, and the full suite still require an explicit user request.
+1. **Test** only the requested scope. Name the affected workflows and tests in the plan. Use `$playwright-cli` for explicitly requested browser workflows.
+2. **Review** the full implementation diff with `$code-reviewer` against the request, project rules, and available test results. List the skill under **Skills to Use** when review is requested. For a review-only request, report findings and stop.
+3. **Resolve findings** only when asked. Fix valid issues and explain any dismissed findings with evidence.
+4. **Repeat until clean** only when explicitly requested. Within the authorized scope, rerun affected tests and checks after each fix and review the full diff again with `$code-reviewer`. Continue until checks and requested tests pass and no valid findings remain, or report any blocker and what remains unverified.
+
+None of these actions authorizes staging, committing, pushing, or opening a PR.
 
 ## Development server and testing
 
@@ -140,7 +142,7 @@ Read the relevant `SKILL.md` before applying a skill. Global paths below are rel
 | design-auditor        | Requested UI/accessibility audits, contrast, responsive behavior, forms, and interaction reviews. | `~/.agents/skills/design-auditor/SKILL.md`        |
 | composition-pattern   | Required whenever writing or modifying React components.                                          | `~/.agents/skills/composition-pattern/SKILL.md`   |
 | animation-performance | Adding or troubleshooting animation performance.                                                  | `~/.agents/skills/animation-performance/SKILL.md` |
-| code-reviewer         | Required for each plan implementation review and follow-up review.                                | `~/.agents/skills/code-reviewer/SKILL.md`         |
+| code-reviewer         | Use for explicitly requested reviews and follow-up reviews within an authorized loop.             | `~/.agents/skills/code-reviewer/SKILL.md`         |
 | playwright-cli        | Browser interaction and verification of frontend flows.                                           | `~/.agents/skills/playwright-cli/SKILL.md`        |
 
 Load skills according to the task, rather than reading every skill for every change. Use `framer-motion-react` only when working with Framer Motion; it is not currently a project dependency. Use `react-seo-skills` only for explicit public-page SEO work. Both are available under `~/.agents/skills/<skill-name>/SKILL.md`.
