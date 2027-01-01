@@ -14,6 +14,8 @@ export type {
 } from "./internal/products.model";
 export {
   currencyPrecision,
+  productImageSchema,
+  productImageTypes,
   productNameSchema,
   productPriceSchema,
 } from "./internal/products.model";

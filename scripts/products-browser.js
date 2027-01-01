@@ -40,6 +40,7 @@ async function suite(page) {
       .context()
       .browser()
       .newContext({
+        colorScheme: language === "en" ? "dark" : "light",
         reducedMotion: "reduce",
         serviceWorkers: "block",
         viewport: { width, height: 800 },
@@ -143,10 +144,35 @@ async function suite(page) {
       await item(english ? "No products yet." : "Belum ada produk.").waitFor();
     }
 
+    async function checkTheme() {
+      const root = tab.locator("html");
+      const expected = english ? "dark" : "light";
+      await tab.locator(`html.${expected}`).waitFor();
+      const tokens = () =>
+        root.evaluate((node) => {
+          const style = getComputedStyle(node);
+          return [
+            style.getPropertyValue("--accent"),
+            style.getPropertyValue("--input"),
+          ];
+        });
+      const before = await tokens();
+      const toggle = main.locator('[aria-keyshortcuts="D"]');
+      await toggle.click();
+      await tab.locator(english ? "html.light" : "html.dark").waitFor();
+      const after = await tokens();
+      check(
+        before[0] !== after[0] && before[1] !== after[1],
+        "Theme did not change accent and input colors"
+      );
+      await toggle.click();
+      await tab.locator(`html.${expected}`).waitFor();
+    }
     async function cancelDrafts() {
       await add.click();
       await productName.fill("Cancelled");
       await checkTitle(addText);
+      await checkTheme();
       await link(english ? "Cancel" : "Batal").click();
       await count(0).waitFor();
       await add.click();
@@ -155,6 +181,72 @@ async function suite(page) {
       await count(0).waitFor();
     }
 
+    const picker = main.locator("input[type=file]");
+    async function upload(name) {
+      await picker.evaluate(async (input, filename) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 960;
+        canvas.height = 480;
+        const content =
+          filename === "broken.png"
+            ? "broken"
+            : await new Promise((resolve) => canvas.toBlob(resolve));
+        const transfer = new DataTransfer();
+        transfer.items.add(
+          new File([content], filename, { type: "image/png" })
+        );
+        input.files = transfer.files;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      }, name);
+    }
+    async function checkImage() {
+      const changeImage = button(english ? "Change image" : "Ganti foto");
+      const removeImage = button(english ? "Remove image" : "Hapus foto");
+
+      await picker.focus();
+      await upload("broken.png");
+      await main.locator("#image-error").waitFor();
+      check(
+        await picker.evaluate(
+          (input) =>
+            input.files.length === 0 && input === document.activeElement
+        ),
+        "Invalid image blocks reselecting the same file or loses focus"
+      );
+      await removeImage.click();
+      await main.locator("#image-error").waitFor({ state: "hidden" });
+      await upload("first.png");
+      await item("first.png").waitFor();
+      const selectedFocus = await changeImage.evaluate(
+        (node) => node === document.activeElement
+      );
+      await removeImage.press("Enter");
+      await picker.waitFor();
+      const removedFocus = await picker.evaluate(
+        (node) => node === document.activeElement
+      );
+      const border = await productName.evaluate(
+        (node) => getComputedStyle(node).borderWidth
+      );
+      check(
+        selectedFocus && removedFocus && border === "0px",
+        `Focus on change: ${selectedFocus}, focus after removal: ${removedFocus}, name border: ${border}`
+      );
+      await upload("latte.png");
+      await item("latte.png").waitFor();
+      await changeImage.focus();
+      await upload("broken.png");
+      await main.locator("#image-error").waitFor();
+      await item("latte.png").waitFor();
+      await button(
+        english ? "Keep current image" : "Pertahankan foto saat ini"
+      ).click();
+      await main.locator("#image-error").waitFor({ state: "hidden" });
+      check(
+        (await main.locator("form img").count()) === 0,
+        "Unexpected form preview"
+      );
+    }
     async function createProduct() {
       await add.press("Enter");
       await tab.waitForURL(`${catalog}/new`);
@@ -165,6 +257,11 @@ async function suite(page) {
       await price.and(tab.locator('[aria-invalid="true"]')).waitFor();
       await productName.fill("  Latte  ");
       await price.fill("15000");
+      const sku = main.getByRole("textbox", {
+        name: english ? "SKU (optional)" : "SKU (opsional)",
+      });
+      await sku.fill("  001-LT  ");
+      await checkImage();
       await category.getByText("Tea", { exact: true }).waitFor();
       await category.press("Enter");
       await tab.getByRole("option", { name: "Coffee" }).waitFor();
@@ -193,6 +290,7 @@ async function suite(page) {
         "Failed save discarded draft"
       );
       await category.getByText("Coffee", { exact: true }).waitFor();
+      await item("latte.png").waitFor();
       await productName.evaluate((field) => {
         field.form.requestSubmit();
         field.form.requestSubmit();
@@ -210,6 +308,28 @@ async function suite(page) {
       await tab.reload();
       await count(1).waitFor();
       await item("Latte").waitFor();
+      await item("001-LT").waitFor();
+      const image = main.getByRole("img", { name: "Latte" });
+      await image.waitFor();
+      check(
+        await image.evaluate(
+          (img) => img.naturalWidth === 480 && img.naturalHeight === 240
+        ),
+        "Image size or aspect ratio changed"
+      );
+    }
+    async function createWithoutExtras() {
+      await add.click();
+      await productName.fill("Water");
+      await price.fill("0");
+      await save.click();
+      await count(2).waitFor();
+      const row = main.getByRole("listitem").filter({ hasText: "Water" });
+      await row.waitFor();
+      check(
+        (await row.locator("img").count()) === 0,
+        "Unexpected image on a product with no image"
+      );
     }
     async function checkProtection() {
       await tab.goto(`${origin}/app/categories`);
@@ -244,6 +364,8 @@ async function suite(page) {
       await cancelDrafts();
       await createProduct();
       await checkProtection();
+      await tab.goto(catalog);
+      await createWithoutExtras();
       check(errors.length === 0, errors.join("\n"));
     } catch (error) {
       throw new Error(

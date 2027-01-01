@@ -454,6 +454,7 @@
     "products": {
       "add": "Tambah Produk",
       "name": "Nama produk",
+      "sku": "SKU (opsional)",
       "price": "Harga jual",
       "category": "Kategori",
       "save": "Simpan",
@@ -471,6 +472,16 @@
         "categoryUnavailable": "Kategori ini tidak lagi tersedia. Pilih kategori aktif.",
         "signedOut": "Sesi Anda telah berakhir. Masuk kembali.",
         "storageError": "Produk gagal disimpan. Coba lagi."
+      },
+      "image": {
+        "label": "Foto produk (opsional)",
+        "change": "Ganti foto",
+        "keep": "Pertahankan foto saat ini",
+        "remove": "Hapus foto",
+        "hint": "PNG, JPEG, atau WebP hingga 5 MB",
+        "invalid": "Pilih foto PNG, JPEG, atau WebP hingga 5 MB.",
+        "unreadable": "Foto ini tidak dapat dibaca. Pilih berkas lain.",
+        "processing": "Menyiapkan foto…"
       }
     }
   },

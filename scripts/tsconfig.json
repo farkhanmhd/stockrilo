@@ -8,6 +8,8 @@
     "categories*.test.ts",
     "categories*.test.tsx",
     "landing-metadata.test.tsx",
+    "products*.test.ts",
+    "products*.test.tsx",
     "users.test.ts",
     "user-management.test.ts",
     "prerender.tsx"

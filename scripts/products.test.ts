@@ -4,6 +4,7 @@ import { StockriloDatabase } from "../src/db/database";
 import { CategoriesClient } from "../src/modules/categories/categories.client";
 import {
   createProductsClient,
+  productImageSchema,
   productPriceSchema,
 } from "../src/modules/products/products.client";
 import { createSettingsClient } from "../src/modules/settings/settings.client";
@@ -189,4 +190,72 @@ test("rapid saves keep independent products and exact category counts", async ()
   expect(
     (await products.CountByCategory([input.categoryId])).get(input.categoryId)
   ).toBe(3);
+});
+
+const maxImageBytes = 5 * 1024 * 1024;
+test.each([
+  { type: "image/png", size: 1 },
+  { type: "image/jpeg", size: maxImageBytes },
+  { type: "image/webp", size: maxImageBytes - 1 },
+])("accepts $type metadata with $size bytes", ({ type, size }) => {
+  const image = new File([new Uint8Array(size)], "photo", { type });
+  expect(productImageSchema.safeParse(image).success).toBe(true);
+});
+
+test.each([
+  { type: "image/png", size: 0 },
+  { type: "image/jpeg", size: maxImageBytes + 1 },
+  { type: "image/svg+xml", size: 64 },
+  { type: "text/plain", size: 128 },
+])(
+  "rejects $type with $size bytes without changing saved products or counts",
+  async ({ type, size }) => {
+    const { products, input, list, categories } = await fixture();
+    expect(await products.CreateProduct(sessionId, input)).toEqual({
+      status: "success",
+    });
+    const before = await list();
+    const image = new File([new Uint8Array(size)], "photo.png", { type });
+    expect(
+      await products.CreateProduct(sessionId, { ...input, image })
+    ).toEqual({ status: "invalid" });
+    expect(await list()).toEqual(before);
+    const [category] = await categories.ListCategories(sessionId);
+    expect(category.productCount).toBe(1);
+  }
+);
+
+test("reopening preserves image bytes, MIME type and trimmed SKU with leading zeros", async () => {
+  const { products, db, input, list } = await fixture();
+  const png = Uint8Array.from(
+    atob(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+    ),
+    (character) => character.charCodeAt(0)
+  );
+  const image = new File([png], "product.png", { type: "image/png" });
+  expect(
+    await products.CreateProduct(sessionId, {
+      ...input,
+      image,
+      sku: "  001-LaT  ",
+    })
+  ).toEqual({ status: "success" });
+  db.close();
+  await db.open();
+  const [saved] = await list();
+  expect(saved.sku).toBe("001-LaT");
+  expect(saved.name).toBe("Latte");
+  expect(saved.image?.type).toBe("image/png");
+  expect(await saved.image?.bytes()).toEqual(png);
+});
+
+test("blank SKU is treated as absent and image is optional", async () => {
+  const { products, input, list } = await fixture();
+  expect(
+    await products.CreateProduct(sessionId, { ...input, sku: "  \t " })
+  ).toEqual({ status: "success" });
+  const [saved] = await list();
+  expect(saved.sku).toBeUndefined();
+  expect(saved.image).toBeUndefined();
 });

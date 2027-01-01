@@ -454,6 +454,7 @@
     "products": {
       "add": "Add Product",
       "name": "Product name",
+      "sku": "SKU (optional)",
       "price": "Selling price",
       "category": "Category",
       "save": "Save",
@@ -471,6 +472,16 @@
         "categoryUnavailable": "This category is no longer available. Choose an active category.",
         "signedOut": "Your session expired. Sign in again.",
         "storageError": "Couldn’t save the product. Try again."
+      },
+      "image": {
+        "label": "Product image (optional)",
+        "change": "Change image",
+        "keep": "Keep current image",
+        "remove": "Remove image",
+        "hint": "PNG, JPEG or WebP up to 5 MB",
+        "invalid": "Choose a PNG, JPEG or WebP image up to 5 MB.",
+        "unreadable": "Couldn’t read this image. Choose another file.",
+        "processing": "Preparing image…"
       }
     }
   },

@@ -4,15 +4,19 @@ export interface Product {
   categoryId: string;
   createdAt: string;
   id: string;
+  image?: File;
   name: string;
   price: number;
+  sku?: string;
   updatedAt: string;
 }
 
 export interface ProductInput {
   categoryId: string;
+  image?: File;
   name: string;
   price: string;
+  sku?: string;
 }
 
 export interface ProductChangeResult {
@@ -23,6 +27,13 @@ export interface ProductChangeResult {
     | "signedOut"
     | "storageError";
 }
+
+export const productImageTypes = ["image/png", "image/jpeg", "image/webp"];
+export const productImageSchema = z
+  .file()
+  .mime(productImageTypes)
+  .min(1)
+  .max(5 * 1024 * 1024);
 
 export const productNameSchema = z.string().trim().min(1);
 
@@ -64,7 +75,13 @@ export function productPriceSchema(currency: string) {
 export function productSchema(currency: string) {
   return z.object({
     categoryId: z.string().min(1),
+    image: productImageSchema.optional(),
     name: productNameSchema,
     price: productPriceSchema(currency),
+    sku: z
+      .string()
+      .trim()
+      .optional()
+      .transform((value) => value || undefined),
   });
 }
