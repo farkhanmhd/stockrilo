@@ -13,6 +13,7 @@ export function SiteHeader() {
   const { t } = useTranslation();
   const profile = useMatch({ from: "/app/profile", shouldThrow: false });
   const users = useMatch({ from: "/app/users", shouldThrow: false });
+  const inventory = useMatch({ from: "/app/inventory", shouldThrow: false });
   const categories = useMatch({ from: "/app/categories", shouldThrow: false });
   const modifiers = useMatch({ from: "/app/modifiers/", shouldThrow: false });
   const newGroup = useMatch({ from: "/app/modifiers/new", shouldThrow: false });
@@ -36,6 +37,7 @@ export function SiteHeader() {
       [
         [profile, "layouts.sidebar.profile"],
         [users, "layouts.sidebar.users"],
+        [inventory, "layouts.sidebar.inventory"],
         [categories, "layouts.sidebar.categories"],
         [newGroup, "pages.modifiers.form.title"],
         [modifiers, "layouts.sidebar.modifiers"],
@@ -49,6 +51,7 @@ export function SiteHeader() {
     products ||
     createProduct ||
     editProduct ||
+    inventory ||
     categories ||
     modifiers ||
     newGroup

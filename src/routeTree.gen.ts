@@ -18,6 +18,7 @@ import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppSectionRouteImport } from './routes/app/$section'
 import { Route as AppCategoriesRouteImport } from './routes/app/categories'
+import { Route as AppInventoryRouteImport } from './routes/app/inventory'
 import { Route as AppModifiersRouteRouteImport } from './routes/app/modifiers/route'
 import { Route as AppProfileRouteImport } from './routes/app/profile'
 import { Route as AppUsersRouteRouteImport } from './routes/app/users/route'
@@ -79,6 +80,11 @@ const AppSectionRoute = AppSectionRouteImport.update({
 const AppCategoriesRoute = AppCategoriesRouteImport.update({
   id: '/categories',
   path: '/categories',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppInventoryRoute = AppInventoryRouteImport.update({
+  id: '/inventory',
+  path: '/inventory',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppModifiersRouteRoute = AppModifiersRouteRouteImport.update({
@@ -179,6 +185,7 @@ export interface FileRoutesByFullPath {
   '/app/users': typeof AppUsersRouteRouteWithChildren
   '/app/$section': typeof AppSectionRoute
   '/app/categories': typeof AppCategoriesRoute
+  '/app/inventory': typeof AppInventoryRoute
   '/app/profile': typeof AppProfileRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/business-type': typeof SettingsBusinessTypeRoute
@@ -203,6 +210,7 @@ export interface FileRoutesByTo {
   '/setup': typeof SetupRoute
   '/app/$section': typeof AppSectionRoute
   '/app/categories': typeof AppCategoriesRoute
+  '/app/inventory': typeof AppInventoryRoute
   '/app/profile': typeof AppProfileRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/business-type': typeof SettingsBusinessTypeRoute
@@ -232,6 +240,7 @@ export interface FileRoutesById {
   '/app/users': typeof AppUsersRouteRouteWithChildren
   '/app/$section': typeof AppSectionRoute
   '/app/categories': typeof AppCategoriesRoute
+  '/app/inventory': typeof AppInventoryRoute
   '/app/profile': typeof AppProfileRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/business-type': typeof SettingsBusinessTypeRoute
@@ -262,6 +271,7 @@ export interface FileRouteTypes {
     | '/app/users'
     | '/app/$section'
     | '/app/categories'
+    | '/app/inventory'
     | '/app/profile'
     | '/settings/appearance'
     | '/settings/business-type'
@@ -286,6 +296,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/app/$section'
     | '/app/categories'
+    | '/app/inventory'
     | '/app/profile'
     | '/settings/appearance'
     | '/settings/business-type'
@@ -314,6 +325,7 @@ export interface FileRouteTypes {
     | '/app/users'
     | '/app/$section'
     | '/app/categories'
+    | '/app/inventory'
     | '/app/profile'
     | '/settings/appearance'
     | '/settings/business-type'
@@ -404,6 +416,13 @@ declare module '@tanstack/react-router' {
       path: '/categories'
       fullPath: '/app/categories'
       preLoaderRoute: typeof AppCategoriesRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/inventory': {
+      id: '/app/inventory'
+      path: '/inventory'
+      fullPath: '/app/inventory'
+      preLoaderRoute: typeof AppInventoryRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/app/modifiers': {
@@ -560,6 +579,7 @@ interface AppRouteRouteChildren {
   AppUsersRouteRoute: typeof AppUsersRouteRouteWithChildren
   AppSectionRoute: typeof AppSectionRoute
   AppCategoriesRoute: typeof AppCategoriesRoute
+  AppInventoryRoute: typeof AppInventoryRoute
   AppProfileRoute: typeof AppProfileRoute
   AppIndexRoute: typeof AppIndexRoute
   AppProductsProductIdRoute: typeof AppProductsProductIdRoute
@@ -572,6 +592,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppUsersRouteRoute: AppUsersRouteRouteWithChildren,
   AppSectionRoute: AppSectionRoute,
   AppCategoriesRoute: AppCategoriesRoute,
+  AppInventoryRoute: AppInventoryRoute,
   AppProfileRoute: AppProfileRoute,
   AppIndexRoute: AppIndexRoute,
   AppProductsProductIdRoute: AppProductsProductIdRoute,

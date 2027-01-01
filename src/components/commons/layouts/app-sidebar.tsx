@@ -28,6 +28,9 @@ function sidebarLink(slug: string) {
   if (slug === "products") {
     return <Link to="/app/products" />;
   }
+  if (slug === "inventory") {
+    return <Link to="/app/inventory" />;
+  }
   if (slug === "categories") {
     return <Link to="/app/categories" />;
   }
