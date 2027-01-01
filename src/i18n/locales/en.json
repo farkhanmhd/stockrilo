@@ -452,6 +452,8 @@
       }
     },
     "products": {
+      "search": "Search by name or SKU",
+      "noResults": "No products match your search.",
       "add": "Add Product",
       "name": "Product name",
       "sku": "SKU (optional)",

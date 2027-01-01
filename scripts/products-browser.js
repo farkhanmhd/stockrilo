@@ -69,7 +69,20 @@ async function suite(page) {
     const category = main.getByRole("combobox", {
       name: english ? "Category" : "Kategori",
     });
-    const count = (total) => item(`Total (${total})`);
+    const search = main.getByRole("searchbox", {
+      name: english ? "Search by name or SKU" : "Cari nama atau SKU",
+    });
+    const rows = main.getByRole("listitem");
+    function emptyCatalog() {
+      return item(english ? "No products yet." : "Belum ada produk.");
+    }
+    async function checkRows(expected) {
+      await search.waitFor();
+      check(
+        (await rows.count()) === expected,
+        `Expected ${expected} product rows`
+      );
+    }
 
     async function checkTitle(name) {
       await main
@@ -116,7 +129,8 @@ async function suite(page) {
       await button(english ? "Retry" : "Coba lagi").click();
     }
     async function prerequisites() {
-      await count(0).waitFor();
+      await link(english ? "Manage categories" : "Kelola kategori").waitFor();
+      await checkRows(0);
       check(
         await button(addText).isDisabled(),
         "Creation enabled without categories"
@@ -141,7 +155,7 @@ async function suite(page) {
       await createCategory("Coffee");
       await tab.goBack();
       await add.waitFor();
-      await item(english ? "No products yet." : "Belum ada produk.").waitFor();
+      await emptyCatalog().waitFor();
     }
 
     async function checkTheme() {
@@ -174,11 +188,13 @@ async function suite(page) {
       await checkTitle(addText);
       await checkTheme();
       await link(english ? "Cancel" : "Batal").click();
-      await count(0).waitFor();
+      await emptyCatalog().waitFor();
+      await checkRows(0);
       await add.click();
       await productName.fill("Abandoned");
       await button(english ? "Back to products" : "Kembali ke produk").click();
-      await count(0).waitFor();
+      await emptyCatalog().waitFor();
+      await checkRows(0);
     }
 
     const picker = main.locator("input[type=file]");
@@ -301,13 +317,13 @@ async function suite(page) {
           exact: true,
         })
         .waitFor();
-      await count(1).waitFor();
       await item("Latte").waitFor();
+      await checkRows(1);
       await item("Coffee").waitFor();
       await main.getByText(english ? "15,000" : "15.000").waitFor();
       await tab.reload();
-      await count(1).waitFor();
       await item("Latte").waitFor();
+      await checkRows(1);
       await item("001-LT").waitFor();
       const image = main.getByRole("img", { name: "Latte" });
       await image.waitFor();
@@ -323,12 +339,52 @@ async function suite(page) {
       await productName.fill("Water");
       await price.fill("0");
       await save.click();
-      await count(2).waitFor();
       const row = main.getByRole("listitem").filter({ hasText: "Water" });
       await row.waitFor();
+      await checkRows(2);
       check(
         (await row.locator("img").count()) === 0,
         "Unexpected image on a product with no image"
+      );
+      await checkSearch();
+    }
+    async function checkLatteMatch(term) {
+      await search.fill(term);
+      await item("Water").waitFor({ state: "hidden" });
+      await item("Latte").waitFor();
+      await checkRows(1);
+      check(
+        await search.evaluate((node) => node === document.activeElement),
+        "Search lost focus"
+      );
+    }
+    async function checkSearch() {
+      await checkLatteMatch("  aTT  ");
+      const noResults = item(
+        english
+          ? "No products match your search."
+          : "Tidak ada produk yang cocok dengan pencarian Anda."
+      );
+      await search.fill("absent");
+      await noResults.waitFor();
+      await checkRows(0);
+      check(
+        !(await emptyCatalog().isVisible()),
+        "Filtered list reported an empty catalog"
+      );
+      await search.fill("   ");
+      await item("Water").waitFor();
+      await checkRows(2);
+      await checkLatteMatch("01-lT");
+      await search.fill("water");
+      await item("Latte").waitFor({ state: "hidden" });
+      await checkRows(1);
+      await search.press("Escape");
+      await item("Latte").waitFor();
+      await checkRows(2);
+      check(
+        !(await noResults.isVisible()),
+        "No results persisted after clearing"
       );
     }
     async function checkProtection() {
