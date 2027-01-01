@@ -133,7 +133,7 @@ export async function benchmark() {
     legacy.close();
     await db.open();
     check(
-      db.verno === 5 &&
+      db.verno === 6 &&
         (await db.sessions.count()) === 0 &&
         JSON.stringify(await db.settings.get("default")) ===
           JSON.stringify(settings),

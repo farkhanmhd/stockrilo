@@ -14,6 +14,8 @@ export function SiteHeader() {
   const profile = useMatch({ from: "/app/profile", shouldThrow: false });
   const users = useMatch({ from: "/app/users", shouldThrow: false });
   const categories = useMatch({ from: "/app/categories", shouldThrow: false });
+  const modifiers = useMatch({ from: "/app/modifiers/", shouldThrow: false });
+  const newGroup = useMatch({ from: "/app/modifiers/new", shouldThrow: false });
   const products = useMatch({ from: "/app/products/", shouldThrow: false });
   const editProduct = useMatch({
     from: "/app/products/$productId",
@@ -35,6 +37,8 @@ export function SiteHeader() {
         [profile, "layouts.sidebar.profile"],
         [users, "layouts.sidebar.users"],
         [categories, "layouts.sidebar.categories"],
+        [newGroup, "pages.modifiers.form.title"],
+        [modifiers, "layouts.sidebar.modifiers"],
         [products, "layouts.sidebar.products"],
         [createProduct, "pages.products.add"],
         [editProduct, "pages.products.edit"],
@@ -42,7 +46,14 @@ export function SiteHeader() {
     ).find(([match]) => match)?.[1] ??
     "layouts.sidebar.dashboard";
   const Title =
-    products || createProduct || editProduct || categories ? "h1" : "span";
+    products ||
+    createProduct ||
+    editProduct ||
+    categories ||
+    modifiers ||
+    newGroup
+      ? "h1"
+      : "span";
   return (
     <header className="flex shrink-0 items-center justify-between px-3 py-2 md:px-6">
       <div className="flex min-w-0 items-center gap-2">

@@ -18,6 +18,7 @@ import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppSectionRouteImport } from './routes/app/$section'
 import { Route as AppCategoriesRouteImport } from './routes/app/categories'
+import { Route as AppModifiersRouteRouteImport } from './routes/app/modifiers/route'
 import { Route as AppProfileRouteImport } from './routes/app/profile'
 import { Route as AppUsersRouteRouteImport } from './routes/app/users/route'
 import { Route as SettingsIndexRouteImport } from './routes/settings/index'
@@ -26,6 +27,8 @@ import { Route as SettingsBusinessTypeRouteImport } from './routes/settings/busi
 import { Route as SettingsLanguageRouteImport } from './routes/settings/language'
 import { Route as SettingsSecurityRouteImport } from './routes/settings/security'
 import { Route as SettingsTaxRouteImport } from './routes/settings/tax'
+import { Route as AppModifiersIndexRouteImport } from './routes/app/modifiers/index'
+import { Route as AppModifiersNewRouteImport } from './routes/app/modifiers/new'
 import { Route as AppProductsIndexRouteImport } from './routes/app/products/index'
 import { Route as AppProductsProductIdRouteImport } from './routes/app/products/$productId'
 import { Route as AppProductsNewRouteImport } from './routes/app/products/new'
@@ -78,6 +81,11 @@ const AppCategoriesRoute = AppCategoriesRouteImport.update({
   path: '/categories',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppModifiersRouteRoute = AppModifiersRouteRouteImport.update({
+  id: '/modifiers',
+  path: '/modifiers',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppProfileRoute = AppProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -118,6 +126,16 @@ const SettingsTaxRoute = SettingsTaxRouteImport.update({
   path: '/tax',
   getParentRoute: () => SettingsRouteRoute,
 } as any)
+const AppModifiersIndexRoute = AppModifiersIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppModifiersRouteRoute,
+} as any)
+const AppModifiersNewRoute = AppModifiersNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppModifiersRouteRoute,
+} as any)
 const AppProductsIndexRoute = AppProductsIndexRouteImport.update({
   id: '/products/',
   path: '/products/',
@@ -157,6 +175,7 @@ export interface FileRoutesByFullPath {
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
+  '/app/modifiers': typeof AppModifiersRouteRouteWithChildren
   '/app/users': typeof AppUsersRouteRouteWithChildren
   '/app/$section': typeof AppSectionRoute
   '/app/categories': typeof AppCategoriesRoute
@@ -168,10 +187,12 @@ export interface FileRoutesByFullPath {
   '/settings/tax': typeof SettingsTaxRoute
   '/app/': typeof AppIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/app/modifiers/new': typeof AppModifiersNewRoute
   '/app/products/$productId': typeof AppProductsProductIdRoute
   '/app/products/new': typeof AppProductsNewRoute
   '/app/users/$userId': typeof AppUsersUserIdRoute
   '/settings/language/currency': typeof SettingsLanguageCurrencyRoute
+  '/app/modifiers/': typeof AppModifiersIndexRoute
   '/app/products/': typeof AppProductsIndexRoute
   '/app/users/': typeof AppUsersIndexRoute
 }
@@ -190,10 +211,12 @@ export interface FileRoutesByTo {
   '/settings/tax': typeof SettingsTaxRoute
   '/app': typeof AppIndexRoute
   '/settings': typeof SettingsIndexRoute
+  '/app/modifiers/new': typeof AppModifiersNewRoute
   '/app/products/$productId': typeof AppProductsProductIdRoute
   '/app/products/new': typeof AppProductsNewRoute
   '/app/users/$userId': typeof AppUsersUserIdRoute
   '/settings/language/currency': typeof SettingsLanguageCurrencyRoute
+  '/app/modifiers': typeof AppModifiersIndexRoute
   '/app/products': typeof AppProductsIndexRoute
   '/app/users': typeof AppUsersIndexRoute
 }
@@ -205,6 +228,7 @@ export interface FileRoutesById {
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
+  '/app/modifiers': typeof AppModifiersRouteRouteWithChildren
   '/app/users': typeof AppUsersRouteRouteWithChildren
   '/app/$section': typeof AppSectionRoute
   '/app/categories': typeof AppCategoriesRoute
@@ -216,10 +240,12 @@ export interface FileRoutesById {
   '/settings/tax': typeof SettingsTaxRoute
   '/app/': typeof AppIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/app/modifiers/new': typeof AppModifiersNewRoute
   '/app/products/$productId': typeof AppProductsProductIdRoute
   '/app/products/new': typeof AppProductsNewRoute
   '/app/users/$userId': typeof AppUsersUserIdRoute
   '/settings/language_/currency': typeof SettingsLanguageCurrencyRoute
+  '/app/modifiers/': typeof AppModifiersIndexRoute
   '/app/products/': typeof AppProductsIndexRoute
   '/app/users/': typeof AppUsersIndexRoute
 }
@@ -232,6 +258,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/login'
     | '/setup'
+    | '/app/modifiers'
     | '/app/users'
     | '/app/$section'
     | '/app/categories'
@@ -243,10 +270,12 @@ export interface FileRouteTypes {
     | '/settings/tax'
     | '/app/'
     | '/settings/'
+    | '/app/modifiers/new'
     | '/app/products/$productId'
     | '/app/products/new'
     | '/app/users/$userId'
     | '/settings/language/currency'
+    | '/app/modifiers/'
     | '/app/products/'
     | '/app/users/'
   fileRoutesByTo: FileRoutesByTo
@@ -265,10 +294,12 @@ export interface FileRouteTypes {
     | '/settings/tax'
     | '/app'
     | '/settings'
+    | '/app/modifiers/new'
     | '/app/products/$productId'
     | '/app/products/new'
     | '/app/users/$userId'
     | '/settings/language/currency'
+    | '/app/modifiers'
     | '/app/products'
     | '/app/users'
   id:
@@ -279,6 +310,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/login'
     | '/setup'
+    | '/app/modifiers'
     | '/app/users'
     | '/app/$section'
     | '/app/categories'
@@ -290,10 +322,12 @@ export interface FileRouteTypes {
     | '/settings/tax'
     | '/app/'
     | '/settings/'
+    | '/app/modifiers/new'
     | '/app/products/$productId'
     | '/app/products/new'
     | '/app/users/$userId'
     | '/settings/language_/currency'
+    | '/app/modifiers/'
     | '/app/products/'
     | '/app/users/'
   fileRoutesById: FileRoutesById
@@ -372,6 +406,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCategoriesRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/app/modifiers': {
+      id: '/app/modifiers'
+      path: '/modifiers'
+      fullPath: '/app/modifiers'
+      preLoaderRoute: typeof AppModifiersRouteRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/app/profile': {
       id: '/app/profile'
       path: '/profile'
@@ -428,6 +469,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsTaxRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
+    '/app/modifiers/': {
+      id: '/app/modifiers/'
+      path: '/'
+      fullPath: '/app/modifiers/'
+      preLoaderRoute: typeof AppModifiersIndexRouteImport
+      parentRoute: typeof AppModifiersRouteRoute
+    }
+    '/app/modifiers/new': {
+      id: '/app/modifiers/new'
+      path: '/new'
+      fullPath: '/app/modifiers/new'
+      preLoaderRoute: typeof AppModifiersNewRouteImport
+      parentRoute: typeof AppModifiersRouteRoute
+    }
     '/app/products/': {
       id: '/app/products/'
       path: '/products'
@@ -473,6 +528,19 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppModifiersRouteRouteChildren {
+  AppModifiersNewRoute: typeof AppModifiersNewRoute
+  AppModifiersIndexRoute: typeof AppModifiersIndexRoute
+}
+
+const AppModifiersRouteRouteChildren: AppModifiersRouteRouteChildren = {
+  AppModifiersNewRoute: AppModifiersNewRoute,
+  AppModifiersIndexRoute: AppModifiersIndexRoute,
+}
+
+const AppModifiersRouteRouteWithChildren =
+  AppModifiersRouteRoute._addFileChildren(AppModifiersRouteRouteChildren)
+
 interface AppUsersRouteRouteChildren {
   AppUsersUserIdRoute: typeof AppUsersUserIdRoute
   AppUsersIndexRoute: typeof AppUsersIndexRoute
@@ -488,6 +556,7 @@ const AppUsersRouteRouteWithChildren = AppUsersRouteRoute._addFileChildren(
 )
 
 interface AppRouteRouteChildren {
+  AppModifiersRouteRoute: typeof AppModifiersRouteRouteWithChildren
   AppUsersRouteRoute: typeof AppUsersRouteRouteWithChildren
   AppSectionRoute: typeof AppSectionRoute
   AppCategoriesRoute: typeof AppCategoriesRoute
@@ -499,6 +568,7 @@ interface AppRouteRouteChildren {
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
+  AppModifiersRouteRoute: AppModifiersRouteRouteWithChildren,
   AppUsersRouteRoute: AppUsersRouteRouteWithChildren,
   AppSectionRoute: AppSectionRoute,
   AppCategoriesRoute: AppCategoriesRoute,
