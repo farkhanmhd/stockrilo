@@ -6,6 +6,7 @@ import type {
   Product,
   ProductChangeResult,
   ProductInput,
+  ProductReadResult,
 } from "./products.model";
 import { productSchema } from "./products.model";
 import type { ProductsRepositoryContract } from "./products.repository";
@@ -17,8 +18,19 @@ export interface ProductsServiceContract {
     sessionId: string,
     input: ProductInput
   ) => Promise<ProductChangeResult>;
+  /** Reads a product in the same transaction as the session check. Distinguishes a missing record from session and storage failures. */
+  GetProductById: (
+    sessionId: string,
+    productId: string
+  ) => Promise<ProductReadResult>;
   /** Returns products newest first. Rejects if the session is invalid or the read fails. */
   ListProducts: (sessionId: string) => Promise<Product[]>;
+  /** Validates the session, input, currency and active category within the update transaction. Preserves identity, creation time and omitted optional fields. */
+  UpdateProduct: (
+    sessionId: string,
+    productId: string,
+    input: ProductInput
+  ) => Promise<ProductChangeResult>;
 }
 
 interface ProductsDependencies {
@@ -43,9 +55,39 @@ export class ProductsService implements ProductsServiceContract {
       return repository.List();
     });
   }
-  async CreateProduct(
+  async GetProductById(
     sessionId: string,
-    input: ProductInput
+    productId: string
+  ): Promise<ProductReadResult> {
+    const { transactions, sessions, repository } = this.dependencies;
+    try {
+      return await transactions.transaction(
+        "r",
+        ["sessions", "products"],
+        async (): Promise<ProductReadResult> => {
+          if (!(await sessions.GetActor(sessionId))) {
+            return { status: "signedOut" };
+          }
+          const product = await repository.GetProductById(productId);
+          return product
+            ? { status: "success", product }
+            : { status: "notFound" };
+        }
+      );
+    } catch {
+      return { status: "storageError" };
+    }
+  }
+  CreateProduct(sessionId: string, input: ProductInput) {
+    return this.SaveProduct(sessionId, input, { kind: "create" });
+  }
+  UpdateProduct(sessionId: string, productId: string, input: ProductInput) {
+    return this.SaveProduct(sessionId, input, { kind: "update", productId });
+  }
+  private async SaveProduct(
+    sessionId: string,
+    input: ProductInput,
+    action: { kind: "create" } | { kind: "update"; productId: string }
   ): Promise<ProductChangeResult> {
     const { transactions, sessions, settings, categories, repository } =
       this.dependencies;
@@ -69,6 +111,18 @@ export class ProductsService implements ProductsServiceContract {
             return { status: "categoryUnavailable" };
           }
           const now = new Date().toISOString();
+          if (action.kind === "update") {
+            const { categoryId, name, price, image, sku } = parsed.data;
+            const updated = await repository.UpdateProduct(action.productId, {
+              categoryId,
+              name,
+              price,
+              updatedAt: now,
+              ...(Object.hasOwn(input, "image") ? { image } : {}),
+              ...(Object.hasOwn(input, "sku") ? { sku } : {}),
+            });
+            return { status: updated ? "success" : "notFound" };
+          }
           await repository.Insert({
             ...parsed.data,
             id: crypto.randomUUID(),

@@ -259,3 +259,162 @@ test("blank SKU is treated as absent and image is optional", async () => {
   expect(saved.sku).toBeUndefined();
   expect(saved.image).toBeUndefined();
 });
+
+async function editFixture() {
+  const state = await fixture();
+  const image = new File(["original"], "latte.png", { type: "image/png" });
+  const result = await state.products.CreateProduct(sessionId, {
+    ...state.input,
+    image,
+    sku: "001",
+  });
+  if (result.status !== "success") {
+    throw new Error(result.status);
+  }
+  const [original] = await state.list();
+  return {
+    ...state,
+    original,
+    edit: { ...state.input, name: "  Mocha  ", price: "2,50" },
+  };
+}
+
+async function addTeaCategory(categories: CategoriesClient) {
+  await categories.CreateCategory(sessionId, "Tea");
+  const tea = (await categories.ListActiveCategories(sessionId)).find(
+    (category) => category.name === "Tea"
+  );
+  if (!tea) {
+    throw new Error("Missing Tea category");
+  }
+  return tea;
+}
+
+test("editing persists new values and category counts while retaining identity, SKU and image", async () => {
+  const { categories, db, products, original, edit } = await editFixture();
+  const tea = await addTeaCategory(categories);
+  const past = new Date(0).toISOString();
+  await db.table("products").update(original.id, { updatedAt: past });
+  expect(
+    await products.UpdateProduct(sessionId, original.id, {
+      ...edit,
+      categoryId: tea.id,
+    })
+  ).toEqual({ status: "success" });
+  db.close();
+  await db.open();
+  const result = await products.GetProductById(sessionId, original.id);
+  if (result.status !== "success") {
+    throw new Error(result.status);
+  }
+  expect(result.product).toEqual({
+    ...original,
+    categoryId: tea.id,
+    name: "Mocha",
+    price: 2.5,
+    updatedAt: expect.any(String),
+  });
+  expect(result.product.updatedAt).not.toBe(past);
+  expect(await result.product.image?.text()).toBe("original");
+  const counts = await products.CountByCategory([original.categoryId, tea.id]);
+  expect(counts.get(original.categoryId) ?? 0).toBe(0);
+  expect(counts.get(tea.id)).toBe(1);
+});
+
+test("rapid edits clear only the explicitly cleared optional fields", async () => {
+  const { products, original, edit, list } = await editFixture();
+  const results = await Promise.all([
+    products.UpdateProduct(sessionId, original.id, { ...edit, sku: "  " }),
+    products.UpdateProduct(sessionId, original.id, {
+      ...edit,
+      image: undefined,
+    }),
+  ]);
+  expect(results).toEqual([{ status: "success" }, { status: "success" }]);
+  const saved = await list();
+  expect(saved).toHaveLength(1);
+  expect(saved[0].id).toBe(original.id);
+  expect(saved[0].image).toBeUndefined();
+  expect(saved[0].sku).toBeUndefined();
+});
+
+test("reading and editing a missing product leaves the catalog unchanged", async () => {
+  const { products, original, edit, list } = await editFixture();
+  expect(await products.GetProductById(sessionId, "missing")).toEqual({
+    status: "notFound",
+  });
+  expect(await products.UpdateProduct(sessionId, "missing", edit)).toEqual({
+    status: "notFound",
+  });
+  expect(await list()).toEqual([original]);
+});
+
+test("expired sessions cannot open or edit an existing product", async () => {
+  const { products, original, edit, list } = await editFixture();
+  expect(await products.GetProductById("expired", original.id)).toEqual({
+    status: "signedOut",
+  });
+  expect(await products.UpdateProduct("expired", original.id, edit)).toEqual({
+    status: "signedOut",
+  });
+  expect(await list()).toEqual([original]);
+});
+
+test("edits reject prices incompatible with the current currency without writing", async () => {
+  const { products, db, original, edit, list } = await editFixture();
+  await createSettingsClient(db).UpdateSettings({ currency: "JPY" });
+  expect(await products.UpdateProduct(sessionId, original.id, edit)).toEqual({
+    status: "invalid",
+  });
+  expect(await list()).toEqual([original]);
+});
+
+test("edits cannot save to a category disabled since opening the product", async () => {
+  const { products, categories, original, edit, list } = await editFixture();
+  const tea = await addTeaCategory(categories);
+  expect(await categories.SetCategoryActive(sessionId, tea.id, false)).toEqual({
+    status: "success",
+  });
+  expect(
+    await products.UpdateProduct(sessionId, original.id, {
+      ...edit,
+      categoryId: tea.id,
+    })
+  ).toEqual({
+    status: "categoryUnavailable",
+  });
+  expect(await list()).toEqual([original]);
+});
+
+test("a failed edit rolls back and retry updates the same product once", async () => {
+  const { db, products, original, edit, list } = await editFixture();
+  const table = db.table("products");
+  const fail = () => {
+    throw new Error("write failed");
+  };
+  table.hook("updating", fail);
+  expect(await products.UpdateProduct(sessionId, original.id, edit)).toEqual({
+    status: "storageError",
+  });
+  expect(await list()).toEqual([original]);
+  table.hook("updating").unsubscribe(fail);
+  expect(await products.UpdateProduct(sessionId, original.id, edit)).toEqual({
+    status: "success",
+  });
+  expect(await list()).toEqual([
+    { ...original, name: "Mocha", price: 2.5, updatedAt: expect.any(String) },
+  ]);
+});
+
+test("storage errors while opening a product are recoverable and distinct from a missing product", async () => {
+  const { db, products, original } = await editFixture();
+  db.close();
+  expect(await products.GetProductById(sessionId, original.id)).toEqual({
+    status: "storageError",
+  });
+  await db.open();
+  expect(await products.GetProductById(sessionId, original.id)).toEqual({
+    status: "success",
+    product: original,
+  });
+});

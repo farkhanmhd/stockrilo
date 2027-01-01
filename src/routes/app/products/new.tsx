@@ -7,6 +7,6 @@ function CreateProductPage() {
   const state = useProducts(sessionId, "create");
   return <ProductForm key={sessionId} sessionId={sessionId} {...state} />;
 }
-export const Route = createFileRoute("/app/products_/new")({
+export const Route = createFileRoute("/app/products/new")({
   component: CreateProductPage,
 });

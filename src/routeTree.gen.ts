@@ -18,7 +18,6 @@ import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppSectionRouteImport } from './routes/app/$section'
 import { Route as AppCategoriesRouteImport } from './routes/app/categories'
-import { Route as AppProductsRouteImport } from './routes/app/products'
 import { Route as AppProfileRouteImport } from './routes/app/profile'
 import { Route as AppUsersRouteRouteImport } from './routes/app/users/route'
 import { Route as SettingsIndexRouteImport } from './routes/settings/index'
@@ -27,7 +26,9 @@ import { Route as SettingsBusinessTypeRouteImport } from './routes/settings/busi
 import { Route as SettingsLanguageRouteImport } from './routes/settings/language'
 import { Route as SettingsSecurityRouteImport } from './routes/settings/security'
 import { Route as SettingsTaxRouteImport } from './routes/settings/tax'
-import { Route as AppProductsNewRouteImport } from './routes/app/products_.new'
+import { Route as AppProductsIndexRouteImport } from './routes/app/products/index'
+import { Route as AppProductsProductIdRouteImport } from './routes/app/products/$productId'
+import { Route as AppProductsNewRouteImport } from './routes/app/products/new'
 import { Route as AppUsersIndexRouteImport } from './routes/app/users/index'
 import { Route as AppUsersUserIdRouteImport } from './routes/app/users/$userId'
 import { Route as SettingsLanguageCurrencyRouteImport } from './routes/settings/language_.currency'
@@ -77,11 +78,6 @@ const AppCategoriesRoute = AppCategoriesRouteImport.update({
   path: '/categories',
   getParentRoute: () => AppRouteRoute,
 } as any)
-const AppProductsRoute = AppProductsRouteImport.update({
-  id: '/products',
-  path: '/products',
-  getParentRoute: () => AppRouteRoute,
-} as any)
 const AppProfileRoute = AppProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -122,8 +118,18 @@ const SettingsTaxRoute = SettingsTaxRouteImport.update({
   path: '/tax',
   getParentRoute: () => SettingsRouteRoute,
 } as any)
+const AppProductsIndexRoute = AppProductsIndexRouteImport.update({
+  id: '/products/',
+  path: '/products/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppProductsProductIdRoute = AppProductsProductIdRouteImport.update({
+  id: '/products/$productId',
+  path: '/products/$productId',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppProductsNewRoute = AppProductsNewRouteImport.update({
-  id: '/products_/new',
+  id: '/products/new',
   path: '/products/new',
   getParentRoute: () => AppRouteRoute,
 } as any)
@@ -154,7 +160,6 @@ export interface FileRoutesByFullPath {
   '/app/users': typeof AppUsersRouteRouteWithChildren
   '/app/$section': typeof AppSectionRoute
   '/app/categories': typeof AppCategoriesRoute
-  '/app/products': typeof AppProductsRoute
   '/app/profile': typeof AppProfileRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/business-type': typeof SettingsBusinessTypeRoute
@@ -163,9 +168,11 @@ export interface FileRoutesByFullPath {
   '/settings/tax': typeof SettingsTaxRoute
   '/app/': typeof AppIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/app/products/$productId': typeof AppProductsProductIdRoute
   '/app/products/new': typeof AppProductsNewRoute
   '/app/users/$userId': typeof AppUsersUserIdRoute
   '/settings/language/currency': typeof SettingsLanguageCurrencyRoute
+  '/app/products/': typeof AppProductsIndexRoute
   '/app/users/': typeof AppUsersIndexRoute
 }
 export interface FileRoutesByTo {
@@ -175,7 +182,6 @@ export interface FileRoutesByTo {
   '/setup': typeof SetupRoute
   '/app/$section': typeof AppSectionRoute
   '/app/categories': typeof AppCategoriesRoute
-  '/app/products': typeof AppProductsRoute
   '/app/profile': typeof AppProfileRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/business-type': typeof SettingsBusinessTypeRoute
@@ -184,9 +190,11 @@ export interface FileRoutesByTo {
   '/settings/tax': typeof SettingsTaxRoute
   '/app': typeof AppIndexRoute
   '/settings': typeof SettingsIndexRoute
+  '/app/products/$productId': typeof AppProductsProductIdRoute
   '/app/products/new': typeof AppProductsNewRoute
   '/app/users/$userId': typeof AppUsersUserIdRoute
   '/settings/language/currency': typeof SettingsLanguageCurrencyRoute
+  '/app/products': typeof AppProductsIndexRoute
   '/app/users': typeof AppUsersIndexRoute
 }
 export interface FileRoutesById {
@@ -200,7 +208,6 @@ export interface FileRoutesById {
   '/app/users': typeof AppUsersRouteRouteWithChildren
   '/app/$section': typeof AppSectionRoute
   '/app/categories': typeof AppCategoriesRoute
-  '/app/products': typeof AppProductsRoute
   '/app/profile': typeof AppProfileRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/business-type': typeof SettingsBusinessTypeRoute
@@ -209,9 +216,11 @@ export interface FileRoutesById {
   '/settings/tax': typeof SettingsTaxRoute
   '/app/': typeof AppIndexRoute
   '/settings/': typeof SettingsIndexRoute
-  '/app/products_/new': typeof AppProductsNewRoute
+  '/app/products/$productId': typeof AppProductsProductIdRoute
+  '/app/products/new': typeof AppProductsNewRoute
   '/app/users/$userId': typeof AppUsersUserIdRoute
   '/settings/language_/currency': typeof SettingsLanguageCurrencyRoute
+  '/app/products/': typeof AppProductsIndexRoute
   '/app/users/': typeof AppUsersIndexRoute
 }
 export interface FileRouteTypes {
@@ -226,7 +235,6 @@ export interface FileRouteTypes {
     | '/app/users'
     | '/app/$section'
     | '/app/categories'
-    | '/app/products'
     | '/app/profile'
     | '/settings/appearance'
     | '/settings/business-type'
@@ -235,9 +243,11 @@ export interface FileRouteTypes {
     | '/settings/tax'
     | '/app/'
     | '/settings/'
+    | '/app/products/$productId'
     | '/app/products/new'
     | '/app/users/$userId'
     | '/settings/language/currency'
+    | '/app/products/'
     | '/app/users/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -247,7 +257,6 @@ export interface FileRouteTypes {
     | '/setup'
     | '/app/$section'
     | '/app/categories'
-    | '/app/products'
     | '/app/profile'
     | '/settings/appearance'
     | '/settings/business-type'
@@ -256,9 +265,11 @@ export interface FileRouteTypes {
     | '/settings/tax'
     | '/app'
     | '/settings'
+    | '/app/products/$productId'
     | '/app/products/new'
     | '/app/users/$userId'
     | '/settings/language/currency'
+    | '/app/products'
     | '/app/users'
   id:
     | '__root__'
@@ -271,7 +282,6 @@ export interface FileRouteTypes {
     | '/app/users'
     | '/app/$section'
     | '/app/categories'
-    | '/app/products'
     | '/app/profile'
     | '/settings/appearance'
     | '/settings/business-type'
@@ -280,9 +290,11 @@ export interface FileRouteTypes {
     | '/settings/tax'
     | '/app/'
     | '/settings/'
-    | '/app/products_/new'
+    | '/app/products/$productId'
+    | '/app/products/new'
     | '/app/users/$userId'
     | '/settings/language_/currency'
+    | '/app/products/'
     | '/app/users/'
   fileRoutesById: FileRoutesById
 }
@@ -360,13 +372,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCategoriesRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    '/app/products': {
-      id: '/app/products'
-      path: '/products'
-      fullPath: '/app/products'
-      preLoaderRoute: typeof AppProductsRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
     '/app/profile': {
       id: '/app/profile'
       path: '/profile'
@@ -423,8 +428,22 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsTaxRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
-    '/app/products_/new': {
-      id: '/app/products_/new'
+    '/app/products/': {
+      id: '/app/products/'
+      path: '/products'
+      fullPath: '/app/products/'
+      preLoaderRoute: typeof AppProductsIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/products/$productId': {
+      id: '/app/products/$productId'
+      path: '/products/$productId'
+      fullPath: '/app/products/$productId'
+      preLoaderRoute: typeof AppProductsProductIdRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/products/new': {
+      id: '/app/products/new'
       path: '/products/new'
       fullPath: '/app/products/new'
       preLoaderRoute: typeof AppProductsNewRouteImport
@@ -472,20 +491,22 @@ interface AppRouteRouteChildren {
   AppUsersRouteRoute: typeof AppUsersRouteRouteWithChildren
   AppSectionRoute: typeof AppSectionRoute
   AppCategoriesRoute: typeof AppCategoriesRoute
-  AppProductsRoute: typeof AppProductsRoute
   AppProfileRoute: typeof AppProfileRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppProductsProductIdRoute: typeof AppProductsProductIdRoute
   AppProductsNewRoute: typeof AppProductsNewRoute
+  AppProductsIndexRoute: typeof AppProductsIndexRoute
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppUsersRouteRoute: AppUsersRouteRouteWithChildren,
   AppSectionRoute: AppSectionRoute,
   AppCategoriesRoute: AppCategoriesRoute,
-  AppProductsRoute: AppProductsRoute,
   AppProfileRoute: AppProfileRoute,
   AppIndexRoute: AppIndexRoute,
+  AppProductsProductIdRoute: AppProductsProductIdRoute,
   AppProductsNewRoute: AppProductsNewRoute,
+  AppProductsIndexRoute: AppProductsIndexRoute,
 }
 
 const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(

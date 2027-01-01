@@ -7,6 +7,6 @@ function ProductsPage() {
   const state = useProducts(sessionId, "catalog");
   return <ProductsView {...state} />;
 }
-export const Route = createFileRoute("/app/products")({
+export const Route = createFileRoute("/app/products/")({
   component: ProductsPage,
 });

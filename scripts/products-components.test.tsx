@@ -29,14 +29,27 @@ const empty = {
   currency: "USD",
   products: [],
 };
-async function render(data: ProductsState["data"], failed = false) {
+const product = {
+  id: "1",
+  name: "Chai",
+  categoryId: "a",
+  price: 2.5,
+  createdAt: "2026",
+  updatedAt: "2026",
+};
+
+async function render(
+  data: ProductsState["data"],
+  failed = false,
+  readError?: ProductsState["readError"]
+) {
   const i18n = createInstance();
   await i18n.init({ resources, lng: "en" });
   const router = createRouter({
     routeTree: createRootRoute(),
     history: createMemoryHistory({ initialEntries: ["/"] }),
   });
-  const props = { data, failed, retry: mock() };
+  const props = { data, failed, readError, retry: mock() };
   return renderToStaticMarkup(
     <RouterContextProvider router={router}>
       <I18nextProvider i18n={i18n}>
@@ -85,21 +98,33 @@ test("inactive categories retain catalog labels and block new products", async (
     ...empty,
     active: [],
     categories: [{ ...category, active: false, productCount: 1 }],
-    products: [
-      {
-        id: "1",
-        name: "Chai",
-        categoryId: "a",
-        price: 2.5,
-        createdAt: "2026",
-        updatedAt: "2026",
-      },
-    ],
+    products: [product],
   });
   expect(html).toContain("Chai");
   expect(html).toContain("Tea");
   expect(html).toContain("$2.50");
+  expect(html).toContain('href="/app/products/1"');
   expect(html).toContain('href="/app/categories"');
   expect(html).not.toContain('href="/app/products/new"');
   expect(html).toMatch(disabledAdd);
+});
+
+test("editing preloads name, SKU and selling price", async () => {
+  const html = await render({
+    ...empty,
+    product: { ...product, sku: "001-CH" },
+  });
+  expect(html).toContain('value="Chai"');
+  expect(html).toContain('value="001-CH"');
+  expect(html).toContain('value="2.5"');
+  expect(html).toContain(">Save</button>");
+  expect(html).not.toMatch(disabledSave);
+});
+
+test("a missing product blocks saving and reports a permanent error", async () => {
+  const html = await render(undefined, true, "notFound");
+  expect(html).toContain('role="alert"');
+  expect(html).toContain("Product not found.");
+  expect(html).not.toContain("Retry");
+  expect(html).toMatch(disabledSave);
 });

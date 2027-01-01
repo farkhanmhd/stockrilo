@@ -453,6 +453,7 @@
     },
     "products": {
       "add": "Add Product",
+      "edit": "Edit Product",
       "name": "Product name",
       "sku": "SKU (optional)",
       "price": "Selling price",
@@ -461,13 +462,14 @@
       "back": "Back to products",
       "manage": "Manage categories",
       "empty": "No products yet.",
-      "prerequisite": "Create or enable a category to add products.",
+      "prerequisite": "Create or enable a category to save products.",
       "loadError": "Couldn’t load product data.",
       "retry": "Retry",
       "invalidName": "Enter a product name.",
       "invalidPrice": "Enter a non-negative price with up to {{digits}} decimal places.",
       "choose": "Choose an active category.",
       "errors": {
+        "notFound": "Product not found.",
         "invalid": "Check the product name and price.",
         "categoryUnavailable": "This category is no longer available. Choose an active category.",
         "signedOut": "Your session expired. Sign in again.",
@@ -510,7 +512,8 @@
       "categoryHidden": "Category hidden",
       "categoryShown": "Category active",
       "categoryDeleted": "Category deleted",
-      "productAdded": "Product added"
+      "productAdded": "Product added",
+      "productUpdated": "Product updated"
     },
     "languageSwitcher": {
       "switchLanguage": "Switch to Indonesian"

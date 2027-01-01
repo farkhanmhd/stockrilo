@@ -5,10 +5,17 @@ import type { Product } from "./products.model";
 export interface ProductsRepositoryContract {
   /** Counts products for the requested category IDs. The map omits IDs with no products. */
   CountByCategory: (ids: string[]) => Promise<ReadonlyMap<string, number>>;
+  /** Returns the product with this ID or undefined if it no longer exists. */
+  GetProductById: (id: string) => Promise<Product | undefined>;
   /** Adds a product and rejects an existing ID without overwriting the record. */
   Insert: (product: Product) => Promise<void>;
   /** Lists all products in descending order of creation time. */
   List: () => Promise<Product[]>;
+  /** Updates editable fields and the modification time. Returns false for a missing ID. */
+  UpdateProduct: (
+    id: string,
+    changes: Omit<Product, "id" | "createdAt">
+  ) => Promise<boolean>;
 }
 
 export class ProductsRepository implements ProductsRepositoryContract {
@@ -18,6 +25,12 @@ export class ProductsRepository implements ProductsRepositoryContract {
   }
   private get products() {
     return this.database.table<Product, string>("products");
+  }
+  GetProductById(id: string) {
+    return this.products.get(id);
+  }
+  async UpdateProduct(id: string, changes: Omit<Product, "id" | "createdAt">) {
+    return (await this.products.update(id, changes)) === 1;
   }
   async Insert(product: Product) {
     await this.products.add(product);

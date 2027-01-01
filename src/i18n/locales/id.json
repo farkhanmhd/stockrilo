@@ -453,6 +453,7 @@
     },
     "products": {
       "add": "Tambah Produk",
+      "edit": "Edit Produk",
       "name": "Nama produk",
       "sku": "SKU (opsional)",
       "price": "Harga jual",
@@ -461,13 +462,14 @@
       "back": "Kembali ke produk",
       "manage": "Kelola kategori",
       "empty": "Belum ada produk.",
-      "prerequisite": "Buat atau aktifkan kategori untuk menambahkan produk.",
+      "prerequisite": "Buat atau aktifkan kategori untuk menyimpan produk.",
       "loadError": "Data produk gagal dimuat.",
       "retry": "Coba lagi",
       "invalidName": "Masukkan nama produk.",
       "invalidPrice": "Masukkan harga nol atau lebih dengan maksimal {{digits}} angka di belakang koma.",
       "choose": "Pilih kategori aktif.",
       "errors": {
+        "notFound": "Produk tidak ditemukan.",
         "invalid": "Periksa nama dan harga produk.",
         "categoryUnavailable": "Kategori ini tidak lagi tersedia. Pilih kategori aktif.",
         "signedOut": "Sesi Anda telah berakhir. Masuk kembali.",
@@ -510,7 +512,8 @@
       "categoryHidden": "Kategori disembunyikan",
       "categoryShown": "Kategori aktif",
       "categoryDeleted": "Kategori dihapus",
-      "productAdded": "Produk ditambahkan"
+      "productAdded": "Produk ditambahkan",
+      "productUpdated": "Produk diperbarui"
     },
     "languageSwitcher": {
       "switchLanguage": "Ganti ke bahasa Inggris"
