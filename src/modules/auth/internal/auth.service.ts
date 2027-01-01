@@ -15,7 +15,9 @@ export type AccountReader = Pick<
 >;
 
 export interface AuthServiceContract {
+  /** Checks the credentials and starts a session or identifies any required setup. */
   BeginLogin: (username: string, password: string) => Promise<LoginResult>;
+  /** Rechecks the account and saves the required credentials and session together. */
   CompleteLogin: (
     id: string,
     username: string,

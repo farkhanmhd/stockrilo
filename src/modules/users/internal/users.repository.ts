@@ -6,11 +6,13 @@ export interface UsersRepositoryContract {
   FindByUsername: (username: string) => Promise<UserRecord | undefined>;
   /** Reads the complete stored record by ID or returns undefined if missing. */
   Get: (id: string) => Promise<UserRecord | undefined>;
+  /** Checks whether an active owner would remain after excluding the supplied account. */
   HasOtherActiveOwner: (id: string) => Promise<boolean>;
   /** Returns whether any account exists, including inactive accounts. */
   HasUsers: () => Promise<boolean>;
   /** Adds an account and rejects duplicate IDs or usernames. */
   Insert: (record: UserRecord) => Promise<void>;
+  /** Reads all stored accounts, including inactive ones. */
   List: () => Promise<UserRecord[]>;
   /** Replaces the full record by ID or inserts it if absent. */
   Save: (record: UserRecord) => Promise<void>;

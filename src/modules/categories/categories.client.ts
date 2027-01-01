@@ -18,11 +18,17 @@ export type {
 export { categoryNameSchema } from "./internal/categories.model";
 
 export interface CategoriesClientContract {
+  /** Adds an active category at the end of the display order. */
   CreateCategory: CategoriesServiceContract["CreateCategory"];
+  /** Removes a category only if no products reference it. */
   DeleteCategory: CategoriesServiceContract["DeleteCategory"];
+  /** Returns visible categories in display order. */
   ListActiveCategories: CategoriesServiceContract["ListActiveCategories"];
+  /** Returns all categories with product counts in display order. */
   ListCategories: CategoriesServiceContract["ListCategories"];
+  /** Moves a category one place unless it is already at the requested boundary. */
   MoveCategory: CategoriesServiceContract["MoveCategory"];
+  /** Changes visibility while preserving the category’s position. */
   SetCategoryActive: CategoriesServiceContract["SetCategoryActive"];
 }
 

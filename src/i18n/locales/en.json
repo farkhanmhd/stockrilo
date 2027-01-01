@@ -423,6 +423,31 @@
         "duplicateUsername": "This username is already in use."
       }
     },
+    "modifiers": {
+      "search": "Search modifier groups",
+      "noResults": "No matching groups",
+      "group": "Group",
+      "newGroup": "New group",
+      "empty": "No modifier groups yet",
+      "retry": "Retry",
+      "loadError": "Couldn’t load modifier groups.",
+      "single": "Single",
+      "multiple": "Multiple",
+      "required": "Required",
+      "optional": "Optional",
+      "form": {
+        "title": "New modifier group",
+        "name": "Group name",
+        "placeholder": "e.g. Size",
+        "selection": "Selection",
+        "requirement": "Requirement",
+        "submit": "Create group",
+        "invalid": "Enter a group name.",
+        "duplicate": "A group with this name already exists. Choose another name.",
+        "signedOut": "Your session expired. Sign in again.",
+        "storageError": "Couldn’t save the group. Try again."
+      }
+    },
     "categories": {
       "hint": "Use the arrows to set the order at checkout. Hidden categories stay off the checkout screen.",
       "name": "Category name",
@@ -510,6 +535,7 @@
       "itemRemoved": "Item removed",
       "saleComplete": "Sample sale complete",
       "newSale": "New sample sale started",
+      "modifierGroupCreated": "Modifier group created",
       "categoryAdded": "Category added",
       "categoryHidden": "Category hidden",
       "categoryShown": "Category active",

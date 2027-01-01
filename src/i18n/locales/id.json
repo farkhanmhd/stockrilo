@@ -423,6 +423,31 @@
         "duplicateUsername": "Nama pengguna ini sudah digunakan."
       }
     },
+    "modifiers": {
+      "search": "Cari grup opsi tambahan",
+      "noResults": "Tidak ada grup yang cocok",
+      "group": "Grup",
+      "newGroup": "Grup baru",
+      "empty": "Belum ada grup opsi tambahan",
+      "retry": "Coba lagi",
+      "loadError": "Gagal memuat grup opsi tambahan.",
+      "single": "Pilih satu",
+      "multiple": "Bisa pilih beberapa",
+      "required": "Wajib",
+      "optional": "Opsional",
+      "form": {
+        "title": "Grup opsi tambahan baru",
+        "name": "Nama grup",
+        "placeholder": "Contoh: Ukuran",
+        "selection": "Jenis pilihan",
+        "requirement": "Ketentuan",
+        "submit": "Buat grup",
+        "invalid": "Masukkan nama grup.",
+        "duplicate": "Nama grup ini sudah digunakan. Pilih nama lain.",
+        "signedOut": "Sesi Anda telah berakhir. Masuk kembali.",
+        "storageError": "Gagal menyimpan grup. Coba lagi."
+      }
+    },
     "categories": {
       "hint": "Gunakan panah untuk mengatur urutan kategori di kasir. Kategori tersembunyi tidak muncul di layar kasir.",
       "name": "Nama kategori",
@@ -510,6 +535,7 @@
       "itemRemoved": "Item dihapus",
       "saleComplete": "Penjualan contoh selesai",
       "newSale": "Penjualan contoh baru dimulai",
+      "modifierGroupCreated": "Grup opsi tambahan berhasil dibuat",
       "categoryAdded": "Kategori ditambahkan",
       "categoryHidden": "Kategori disembunyikan",
       "categoryShown": "Kategori aktif",

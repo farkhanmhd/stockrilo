@@ -63,7 +63,7 @@ test("version three upgrades preserve settings, accounts and the session without
   await legacy.table("sessions").put(session);
   legacy.close();
   expect(await client.ListCategories(sid)).toEqual([]);
-  expect(db.verno).toBe(5);
+  expect(db.verno).toBe(6);
   expect(await db.table<typeof settings>("settings").toArray()).toEqual([
     settings,
   ]);

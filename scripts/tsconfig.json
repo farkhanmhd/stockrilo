@@ -8,6 +8,8 @@
     "categories*.test.ts",
     "categories*.test.tsx",
     "landing-metadata.test.tsx",
+    "modifiers*.test.ts",
+    "modifiers*.test.tsx",
     "products*.test.ts",
     "products*.test.tsx",
     "users.test.ts",

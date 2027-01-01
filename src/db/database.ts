@@ -16,6 +16,9 @@ export class StockriloDatabase extends Dexie {
     this.version(3).stores({ sessions: "id" });
     this.version(4).stores({ categories: "id, &normalizedName, position" });
     this.version(5).stores({ products: "id, categoryId" });
+    this.version(6).stores({
+      modifierGroups: "id, &normalizedName, createdAt",
+    });
   }
 }
 

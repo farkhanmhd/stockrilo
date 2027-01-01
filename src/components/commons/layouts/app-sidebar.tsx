@@ -31,6 +31,9 @@ function sidebarLink(slug: string) {
   if (slug === "categories") {
     return <Link to="/app/categories" />;
   }
+  if (slug === "modifiers") {
+    return <Link to="/app/modifiers" />;
+  }
   if (slug === "users") {
     return <Link to="/app/users" />;
   }
