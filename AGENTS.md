@@ -39,6 +39,10 @@ Configuration, presets and upgrades are covered by the `ultracite` skill, if you
 
 Applies to the entire Stockrilo frontend repository.
 
+## Next inventory step
+
+Steps 1–5 are merged into local `main`. For [Step 6 — Movement history](./inventory-module-plan.md#step-6--movement-history), start `feat/inventory-movement-history` from local `main`. Extend the existing paginated history with item and movement type filters, actor details, and notes. Preserve plain-text movement types, signed quantities, and 24-hour timestamps. Keep the balance column out of the list.
+
 ## Module-feature branches
 
 - Use one fresh branch from local `main` per module feature or fix. Name it `feat/<module>-<feature>` in lowercase kebab-case, for example `feat/products-create-product`. Continue on the same branch for that feature's tests, review, and fixes.

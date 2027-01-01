@@ -1,6 +1,6 @@
 # Inventory Module — Foundation for Products and Modifiers
 
-**Ready for review — [Step 5 — Adjust stock](#step-5--adjust-stock).** Steps 1–4 are merged into local `main`. Step 5 is on `feat/inventory-adjust-stock`.
+**Next — [Step 6 — Movement history](#step-6--movement-history).** Steps 1–5 are merged into local `main`. Start Step 6 from local `main` on `feat/inventory-movement-history`.
 
 ## 1. Confirmed scope
 
@@ -212,14 +212,14 @@ Follow the prototype's three-tab layout using existing Stockrilo components, sem
 - Filter by All, In stock, Low stock, and Out of stock.
 - Use a compact list like Products. Show the item name, status badge, optional BOM slot, and current balance in the selected display unit.
 - Use the minimum threshold to determine status. Omit the minimum, base-unit conversion, and category from the list.
-- Add inventory is available above the list. Each row has Edit and Delete icons. Step 5 adds Adjust.
+- Add inventory is available above the list. Each row has Adjust, Edit, and Delete icons.
 - Display raw ingredients and stock materials only.
 
 ### Tab 2 — Movement history
 
 - Display movements newest first.
 - Filter by movement type and inventory item.
-- Show timestamp, item, movement type, signed change, resulting balance, actor, and note.
+- Show the item, plain-text movement type, signed change with unit, and 24-hour timestamp. Make the actor and note available without adding a balance column.
 - Preserve historical records independently of subsequent changes to inventory items.
 - Provide no editing or deletion controls.
 
@@ -266,8 +266,8 @@ The user handles commits, pushes, and merges. Perform any of these operations on
 | 2    | Inventory workspace and stock levels               | Merged  | `feat/inventory-stock-levels`     |
 | 3    | Create inventory items                             | Merged  | `feat/inventory-create-item`      |
 | 4    | Edit and delete inventory items                    | Merged  | `feat/inventory-edit-item`        |
-| 5    | Adjust stock and record movements                  | Review  | `feat/inventory-adjust-stock`     |
-| 6    | Stock movement history                             | Pending | `feat/inventory-movement-history` |
+| 5    | Adjust stock and record movements                  | Merged  | `feat/inventory-adjust-stock`     |
+| 6    | Stock movement history                             | Next    | `feat/inventory-movement-history` |
 | 7    | BOM slot management                                | Pending | `feat/inventory-bom-slots`        |
 
 #### Step 1 — Inventory foundation
@@ -296,24 +296,20 @@ All 61 focused tests passed. Chromium covered compatible units, invalid drafts, 
 
 #### Step 5 — Adjust stock
 
-**Goal** — Let users add stock, deduct stock, or set an exact balance from the stock list. Each successful adjustment must create exactly one movement.
+Merged into local `main` in `ee95302`. The Adjust dialog supports additions, deductions, and exact balances with compatible units, a live preview, optional notes, and deduction reasons. Retries reuse the request ID. Each successful adjustment records one movement.
 
-- Add an accessible **Adjust** action beside Edit and Delete. Open a compound TanStack Form dialog showing the item name, current balance, operation, quantity, compatible unit, and optional note. Default to the item’s display unit. Offer **Damaged** and **Expired** reasons only for deductions.
-- Preview the resulting balance as the quantity, unit, operation, or live balance changes. Reuse Inventory’s conversion rules. Require a positive addition or deduction, allow an exact balance of zero, and reject unchanged balances.
-- Call `inventoryClient.AdjustStock` through an Inventory hook. Let the existing service validate the latest persisted balance and save the item and movement atomically. Prevent repeated submissions and reuse the request ID on retry. A duplicate request must never trigger a second adjustment.
-- Keep the draft open on validation or storage errors. For insufficient stock, show the available quantity returned by the service in a compatible unit. Handle missing items and expired sessions without reporting success.
-- On success, close the dialog, show shared Dynamic Island feedback, and refresh balances, status, summary counts, and history without resetting filters. Translate controls, validation, and feedback in English and Indonesian. Leave the full history table and filters for Step 6.
-
-**Acceptance criterion** — With 500 ml available, deducting 0.6 L shows the available 500 ml and leaves stock and history unchanged. Correcting the deduction to 0.5 L saves a zero balance and one movement of −500 ml. Both persist after reload.
-
-**Test coverage when requested** — Cover all operations, compatible and incompatible units, decimal separators, precision limits, deduction reasons, no changes, overdraws, concurrent adjustments, missing items, cancellation, failed writes, retries, duplicate submissions, filter retention, and persistence.
+All 64 focused tests passed. Chromium verified the 500 ml overdraw and correction, persistence, concurrent stock changes, retries, and paginated history in English and Indonesian. Project checks, typecheck, and build passed. Final review found no outstanding issues.
 
 #### Step 6 — Movement history
 
-- Immutable movement table.
-- Inventory item and movement type filters.
-- Actor, timestamp, signed delta, resulting balance, and notes.
-- Historical display for deleted inventory items.
+Extend the existing read-only history in `Inventory.History` on `feat/inventory-movement-history`.
+
+- Filter by inventory item and movement type, separately or together. Reset pagination to the first page when filters change.
+- Show the actor and note while keeping the compact layout. Preserve the item name snapshot, plain-text type, signed change with unit, and localized 24-hour timestamp. Keep the resulting balance in storage only for history.
+- Keep deleted items available in historical results and filters. Use stable item IDs so items with identical names remain distinct.
+- Preserve newest-first ordering, the default page size of 10, and the shared pagination controls. Translate new text in English and Indonesian.
+
+**Acceptance criterion** — Filter a deleted item's movements by type, inspect the actor and note, then clear both filters. The original history remains intact and all pages are reachable.
 
 #### Step 7 — BOM slots
 
