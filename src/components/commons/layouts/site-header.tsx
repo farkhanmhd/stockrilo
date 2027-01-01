@@ -14,16 +14,23 @@ export function SiteHeader() {
   const profile = useMatch({ from: "/app/profile", shouldThrow: false });
   const users = useMatch({ from: "/app/users", shouldThrow: false });
   const categories = useMatch({ from: "/app/categories", shouldThrow: false });
+  const products = useMatch({ from: "/app/products", shouldThrow: false });
+  const createProduct = useMatch({
+    from: "/app/products_/new",
+    shouldThrow: false,
+  });
   const fallback = profile
     ? "layouts.sidebar.profile"
     : "layouts.sidebar.dashboard";
   const catalogTitle = categories ? "layouts.sidebar.categories" : fallback;
+  const sectionTitle =
+    products || createProduct ? "layouts.sidebar.products" : catalogTitle;
   const titleKey =
     useMatch({
       from: "/app/$section",
       shouldThrow: false,
       select: (match) => match.loaderData,
-    }) ?? (users ? "layouts.sidebar.users" : catalogTitle);
+    }) ?? (users ? "layouts.sidebar.users" : sectionTitle);
   return (
     <header className="flex shrink-0 items-center justify-between px-3 py-2 md:px-6">
       <div className="flex min-w-0 items-center gap-2">

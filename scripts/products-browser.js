@@ -1,0 +1,249 @@
+import { spawnSync } from "bun";
+
+// With Vite running, use playwright-cli -s=products open --browser=chromium http://localhost:5173
+// Then run bun scripts/products-browser.js and playwright-cli -s=products close.
+async function suite(page) {
+  const origin = "http://localhost:5173";
+  const catalog = `${origin}/app/products`;
+
+  function check(value, reason) {
+    if (!value) {
+      throw new Error(reason);
+    }
+  }
+
+  async function signIn(tab, language) {
+    await tab.goto(origin);
+    await tab.evaluate(async (locale) => {
+      localStorage.setItem("stockrilo-language-v1", locale);
+      const { usersClient } = await import(
+        "/src/modules/users/users.client.ts"
+      );
+      const { authClient } = await import("/src/modules/auth/auth.client.ts");
+      const owner = {
+        fullName: "Product Owner",
+        username: "owner",
+        password: "Products test password",
+        pin: "1234",
+      };
+      if (
+        (await usersClient.CreateInitialOwner(owner)).status !== "created" ||
+        !(await authClient.Login(owner.username, owner.password))
+      ) {
+        throw new Error("Failed to initialize test owner");
+      }
+    }, language);
+  }
+
+  async function scenario(language, width) {
+    const context = await page
+      .context()
+      .browser()
+      .newContext({
+        reducedMotion: "reduce",
+        serviceWorkers: "block",
+        viewport: { width, height: 800 },
+      });
+    context.setDefaultTimeout(7000);
+    const tab = await context.newPage();
+    const errors = [];
+    tab.on("pageerror", (error) => errors.push(error.message));
+    const english = language === "en";
+    const main = tab.locator("main");
+    const button = (name) => main.getByRole("button", { name, exact: true });
+    const link = (name) => main.getByRole("link", { name, exact: true });
+    const item = (name) => main.getByText(name, { exact: true });
+    const addText = english ? "Add Product" : "Tambah Produk";
+    const add = link(addText);
+    const save = button(english ? "Save" : "Simpan");
+    const productName = main.getByRole("textbox", {
+      name: english ? "Product name" : "Nama produk",
+    });
+    const price = main.getByRole("textbox", {
+      name: english ? "Selling price (IDR)" : "Harga jual (IDR)",
+    });
+    const category = main.getByRole("combobox", {
+      name: english ? "Category" : "Kategori",
+    });
+    const count = (total) =>
+      item(`${english ? "Products" : "Produk"} (${total})`);
+
+    async function readFailure() {
+      await tab.goto(`${origin}/app`);
+      if (width === 375) {
+        await button(english ? "More" : "Lainnya").click();
+      }
+      const products = tab.getByRole("link", {
+        name: english ? "Products" : "Produk",
+        exact: true,
+      });
+      await products.waitFor();
+      await tab.evaluate(() => {
+        const { index } = IDBObjectStore.prototype;
+        IDBObjectStore.prototype.index = function failRead(key) {
+          if (this.name === "categories") {
+            throw new Error("Simulated category read failure");
+          }
+          return index.call(this, key);
+        };
+        window.restoreRead = () => {
+          IDBObjectStore.prototype.index = index;
+        };
+      });
+      await products.click();
+
+      await item(
+        english ? "Couldn’t load product data." : "Data produk gagal dimuat."
+      ).waitFor();
+      check(
+        await button(addText).isDisabled(),
+        "Creation enabled after read failure"
+      );
+      await tab.evaluate(() => window.restoreRead());
+      await button(english ? "Retry" : "Coba lagi").click();
+    }
+    async function prerequisites() {
+      await count(0).waitFor();
+      check(
+        await button(addText).isDisabled(),
+        "Creation enabled without categories"
+      );
+      await link(english ? "Manage categories" : "Kelola kategori").click();
+      await tab.waitForURL("**/app/categories");
+      const input = main.getByRole("textbox");
+      async function createCategory(value) {
+        await input.fill(value);
+        await input.press("Enter");
+        await item(value).waitFor();
+      }
+      await createCategory("Hidden");
+      await button(
+        english ? "Active — Hide Hidden" : "Aktif — Sembunyikan Hidden"
+      ).click();
+      await button(
+        english ? "Hidden — Show Hidden" : "Tersembunyi — Tampilkan Hidden"
+      ).waitFor();
+      await createCategory("Tea");
+      await createCategory("Coffee");
+      await tab.goBack();
+      await add.waitFor();
+      await item(english ? "No products yet." : "Belum ada produk.").waitFor();
+    }
+
+    async function cancelDrafts() {
+      await add.click();
+      await productName.fill("Cancelled");
+      await link(english ? "Cancel" : "Batal").click();
+      await count(0).waitFor();
+      await add.click();
+      await productName.fill("Abandoned");
+      await button(english ? "Back to products" : "Kembali ke produk").click();
+      await count(0).waitFor();
+    }
+
+    async function createProduct() {
+      await add.press("Enter");
+      await tab.waitForURL(`${catalog}/new`);
+      await productName.fill("   ");
+      await price.fill("-1");
+      await save.click();
+      await productName.and(tab.locator('[aria-invalid="true"]')).waitFor();
+      await price.and(tab.locator('[aria-invalid="true"]')).waitFor();
+      await productName.fill("  Latte  ");
+      await price.fill("15000");
+      await category.getByText("Tea", { exact: true }).waitFor();
+      await category.press("Enter");
+      await tab.getByRole("option", { name: "Coffee" }).waitFor();
+      check(
+        (await tab.getByRole("option").count()) === 2,
+        "Hidden category available"
+      );
+      await tab.keyboard.press("End");
+      await tab.keyboard.press("Enter");
+      await category.getByText("Coffee", { exact: true }).waitFor();
+      await tab.evaluate(() => {
+        const { add: insert } = IDBObjectStore.prototype;
+        IDBObjectStore.prototype.add = function failOnce(...args) {
+          if (this.name === "products") {
+            IDBObjectStore.prototype.add = insert;
+            throw new Error("Simulated write failure");
+          }
+          return insert.apply(this, args);
+        };
+      });
+      await save.click();
+      await main.getByRole("alert").waitFor();
+      check(
+        (await productName.inputValue()).trim() === "Latte" &&
+          (await price.inputValue()) === "15000",
+        "Failed save discarded draft"
+      );
+      await category.getByText("Coffee", { exact: true }).waitFor();
+      await productName.evaluate((field) => {
+        field.form.requestSubmit();
+        field.form.requestSubmit();
+      });
+      await tab.waitForURL(catalog);
+      await tab
+        .getByText(english ? "Product added" : "Produk ditambahkan", {
+          exact: true,
+        })
+        .waitFor();
+      await count(1).waitFor();
+      await item("Latte").waitFor();
+      await item("Coffee").waitFor();
+      await main.getByText(english ? "15,000" : "15.000").waitFor();
+      await tab.reload();
+      await count(1).waitFor();
+      await item("Latte").waitFor();
+      await tab.goto(`${origin}/app/categories`);
+      await item(english ? "1 product" : "1 produk").waitFor();
+      check(
+        await button(english ? "Delete Coffee" : "Hapus Coffee").isDisabled(),
+        "Used category can be deleted"
+      );
+      check(
+        await button(english ? "Delete Tea" : "Hapus Tea").isEnabled(),
+        "Unused category blocked"
+      );
+    }
+
+    try {
+      await signIn(tab, language);
+      await readFailure();
+      await prerequisites();
+      await cancelDrafts();
+      await createProduct();
+      check(errors.length === 0, errors.join("\n"));
+    } catch (error) {
+      throw new Error(
+        `${error.message} at ${tab.url()}
+${await main.ariaSnapshot()}
+${errors.join("\n")}`,
+        { cause: error }
+      );
+    } finally {
+      await context.close();
+    }
+  }
+
+  await scenario("en", 1280);
+  await scenario("id", 375);
+  return "Products passed desktop and mobile workflows.";
+}
+
+const result = spawnSync([
+  "playwright-cli",
+  "-s=products",
+  "run-code",
+  suite.toString(),
+]);
+const [report] = result.stdout.toString().split("### Ran Playwright code");
+if (
+  !result.success ||
+  report.includes("### Error") ||
+  !report.includes("### Result")
+) {
+  throw new Error(result.stderr.toString() || report || "Browser suite failed");
+}
+console.log(report);
