@@ -1,4 +1,7 @@
 import {
+  Add01Icon,
+  ArrowDown02Icon,
+  ArrowUp02Icon,
   Delete02Icon,
   Edit02Icon,
   PlusMinusIcon,
@@ -7,14 +10,14 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useTable } from "@tanstack/react-table";
 import type { ChangeEvent, PropsWithChildren } from "react";
-import { createContext, use, useCallback, useState } from "react";
+import { createContext, use, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DataTableProvider } from "@/components/table/context";
 import { DataTable } from "@/components/table/data-table";
 import type { DataTableFeatures } from "@/components/table/data-table-features";
 import { features } from "@/components/table/data-table-features";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
@@ -27,6 +30,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
 import type { useInventory } from "@/modules/inventory/hooks/use-inventory";
 import { getStockLevels } from "@/modules/inventory/hooks/use-inventory";
 import type {
@@ -35,6 +39,7 @@ import type {
   StockMovement,
 } from "@/modules/inventory/inventory.client";
 import { convertQuantity } from "@/modules/inventory/inventory.client";
+import { useUsers } from "@/modules/users/hooks/use-users";
 
 type InventoryState = ReturnType<typeof useInventory>;
 const statuses = ["all", "inStock", "lowStock", "outOfStock"] as const;
@@ -231,6 +236,24 @@ function RowActions({ item }: { item: InventoryItem }) {
     </div>
   );
 }
+function InventoryList({
+  children,
+  label,
+}: PropsWithChildren<{ label: string }>) {
+  const {
+    state: { isLoading },
+  } = useWorkspaceContext();
+  return (
+    <ul
+      aria-busy={isLoading}
+      aria-label={label}
+      className="bg-accent text-card-foreground divide-y rounded-2xl text-sm"
+    >
+      {children}
+    </ul>
+  );
+}
+
 function StockList() {
   const {
     state: { rows, isLoading, isError, hasStock },
@@ -251,11 +274,7 @@ function StockList() {
     );
   }
   return (
-    <ul
-      aria-busy={isLoading}
-      aria-label={t("pages.inventory.levels")}
-      className="bg-accent text-card-foreground divide-y rounded-2xl text-sm"
-    >
+    <InventoryList label={t("pages.inventory.levels")}>
       {isLoading ? (
         <li className="flex items-center justify-between gap-4 p-4">
           <Skeleton className="h-5 w-32" />
@@ -287,7 +306,7 @@ function StockList() {
           <RowActions item={item} />
         </li>
       ))}
-    </ul>
+    </InventoryList>
   );
 }
 function Summary() {
@@ -375,76 +394,247 @@ function movementId(move: StockMovement) {
   return move.id;
 }
 
+function HistoryFilter({
+  items,
+  onChange,
+  value,
+}: {
+  items: { label: string; value: string }[];
+  onChange: (value: string | null) => void;
+  value: string;
+}) {
+  return (
+    <Select items={items} onValueChange={onChange} value={value}>
+      <SelectTrigger
+        aria-label={items[0]?.label}
+        className={buttonVariants({
+          variant: "secondary",
+          className: "max-w-full min-w-0 max-sm:flex-auto",
+        })}
+      >
+        <SelectValue className="truncate" />
+      </SelectTrigger>
+      <SelectContent className="w-auto max-w-(--available-width) min-w-(--anchor-width)">
+        <SelectGroup>
+          {items.map((option) => (
+            <SelectItem
+              className="*:min-w-0"
+              key={option.value}
+              value={option.value}
+            >
+              <span className="wrap-anywhere whitespace-normal">
+                {option.label}
+              </span>
+            </SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    </Select>
+  );
+}
+
+function historyOptions(movements: readonly StockMovement[]) {
+  const names = new Map<string, string>();
+  const seen = new Set<string>();
+  const duplicates = new Set<string>();
+  const types = new Set<StockMovement["type"]>();
+  for (const move of movements) {
+    types.add(move.type);
+    if (names.has(move.inventoryItemId)) {
+      continue;
+    }
+    names.set(move.inventoryItemId, move.itemName);
+    if (seen.has(move.itemName)) {
+      duplicates.add(move.itemName);
+    }
+    seen.add(move.itemName);
+  }
+  return {
+    types: [...types],
+    items: Array.from(names, ([value, name]) => ({
+      value,
+      label: duplicates.has(name) ? `${name} (${value})` : name,
+    })),
+  };
+}
+
+function movementStyle(delta: number) {
+  if (delta > 0) {
+    return {
+      icon: ArrowUp02Icon,
+      background: "bg-success/15",
+      text: "text-[color-mix(in_oklab,var(--color-success)_60%,var(--foreground))] dark:text-success",
+    };
+  }
+  if (delta < 0) {
+    return {
+      icon: ArrowDown02Icon,
+      background: "bg-destructive/15",
+      text: "text-[color-mix(in_oklab,var(--destructive)_85%,var(--foreground))] dark:text-destructive",
+    };
+  }
+  return {
+    icon: Add01Icon,
+    background: "bg-muted",
+    text: "text-muted-foreground",
+  };
+}
+
 function History() {
   const { t, i18n } = useTranslation();
   const {
     state: { movements, isLoading, isError },
   } = useWorkspaceContext();
+  const users = useUsers();
+  const actors = new Map(
+    users?.status === "ok"
+      ? users.data.map((user) => [user.id, user.fullName])
+      : []
+  );
+  const [item, setItem] = useState("");
+  const [type, setType] = useState("");
+  const options = useMemo(() => historyOptions(movements), [movements]);
+  const rows = useMemo(
+    () =>
+      movements.filter(
+        (move) =>
+          (!item || move.inventoryItemId === item) &&
+          (!type || move.type === type)
+      ),
+    [item, type, movements]
+  );
   const table = useTable({
     columns: historyColumns,
-    data: movements,
+    data: rows,
     features,
     getRowId: movementId,
     initialState: { pagination: { pageSize: 10, pageIndex: 0 } },
   });
+  const onItem = useCallback(
+    (value: string | null) => {
+      table.setPageIndex(0);
+      setItem(value ?? "");
+    },
+    [table]
+  );
+  const onType = useCallback(
+    (value: string | null) => {
+      table.setPageIndex(0);
+      setType(value ?? "");
+    },
+    [table]
+  );
   const changes = new Intl.NumberFormat(i18n.language, {
     maximumFractionDigits: 3,
     signDisplay: "exceptZero",
   });
   const timestamps = new Intl.DateTimeFormat(i18n.language, {
     dateStyle: "medium",
-    timeStyle: "medium",
+    timeStyle: "short",
     hourCycle: "h23",
   });
   if (isError) {
     return null;
   }
-  if (!isLoading && movements.length === 0) {
-    return <p>{t("pages.inventory.emptyHistory")}</p>;
-  }
   return (
     <DataTableProvider isLoading={isLoading} table={table}>
-      <ul
-        aria-label={t("pages.inventory.history")}
-        className="@container divide-y text-sm"
-      >
-        {isLoading ? (
-          <li className="flex justify-between gap-3 py-3">
-            <Skeleton className="h-10 w-36" />
-            <Skeleton className="h-10 w-24" />
-          </li>
-        ) : null}
-        {table.getRowModel().rows.map(({ original: move }) => {
-          const unit =
-            move.baseUnit === "pcs" ? t("pages.inventory.pcs") : move.baseUnit;
-          return (
-            <li
-              className="grid grid-cols-2 items-baseline gap-x-3 gap-y-1 py-3 wrap-anywhere @4xl:grid-cols-[minmax(0,1fr)_9rem_7rem_13rem]"
-              key={move.id}
-            >
-              <span>{move.itemName}</span>
-              <span className="row-start-2 @4xl:row-auto">
-                {t(`pages.inventory.movementType.${move.type}`)}
-              </span>
-              <span className="text-right tabular-nums">
-                {changes.format(move.delta)} {unit}
-              </span>
-              <time
-                className="text-right tabular-nums"
-                dateTime={move.createdAt}
-              >
-                {timestamps.format(new Date(move.createdAt))}
-              </time>
-            </li>
-          );
-        })}
-      </ul>
-      {movements.length > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
-          <DataTable.RowLimit />
-          <DataTable.Pagination />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap gap-2">
+          <HistoryFilter
+            items={[
+              { value: "", label: t("pages.inventory.allItems") },
+              ...options.items,
+            ]}
+            onChange={onItem}
+            value={item}
+          />
+          <HistoryFilter
+            items={[
+              { value: "", label: t("pages.inventory.allTypes") },
+              ...options.types.map((value) => ({
+                value,
+                label: t(`pages.inventory.movementType.${value}`),
+              })),
+            ]}
+            onChange={onType}
+            value={type}
+          />
         </div>
-      ) : null}
+        {rows.length > 0 ? <DataTable.Pagination variant="compact" /> : null}
+      </div>
+      {!isLoading && rows.length === 0 ? (
+        <p
+          className="text-muted-foreground rounded-2xl border p-5 text-center text-sm"
+          role="status"
+        >
+          {t(
+            movements.length === 0
+              ? "pages.inventory.emptyHistory"
+              : "pages.inventory.noMatchingMovements"
+          )}
+        </p>
+      ) : (
+        <InventoryList label={t("pages.inventory.history")}>
+          {isLoading ? (
+            <li className="flex justify-between gap-3 p-4">
+              <Skeleton className="h-10 w-36" />
+              <Skeleton className="h-10 w-24" />
+            </li>
+          ) : null}
+          {table.getRowModel().rows.map(({ original: move }) => {
+            const unit =
+              move.baseUnit === "pcs"
+                ? t("pages.inventory.pcs")
+                : move.baseUnit;
+            const style = movementStyle(move.delta);
+            return (
+              <li
+                className="grid grid-cols-[auto_minmax(0,1fr)_fit-content(45%)] items-center gap-x-3 gap-y-1 p-4 wrap-anywhere"
+                key={move.id}
+              >
+                <span
+                  className={cn(
+                    "flex size-8 items-center justify-center rounded-full",
+                    style.background,
+                    style.text
+                  )}
+                >
+                  <HugeiconsIcon
+                    aria-hidden="true"
+                    icon={style.icon}
+                    size={16}
+                    strokeWidth={2}
+                  />
+                </span>
+                <div className="space-y-1">
+                  <p className="font-medium">{move.itemName}</p>
+                  <p className="text-muted-foreground text-xs">
+                    {t(`pages.inventory.movementType.${move.type}`)} ·{" "}
+                    <time className="tabular-nums" dateTime={move.createdAt}>
+                      {timestamps.format(new Date(move.createdAt))}
+                    </time>
+                  </p>
+                </div>
+                <div className="space-y-1 text-right">
+                  <p className={cn("font-medium tabular-nums", style.text)}>
+                    {changes.format(move.delta)} {unit}
+                  </p>
+                  <p className="text-muted-foreground text-xs">
+                    {t("pages.inventory.movementActor", {
+                      actor: actors.get(move.actorId) ?? move.actorId,
+                    })}
+                  </p>
+                </div>
+                {move.note ? (
+                  <p className="text-muted-foreground col-start-2 col-end-4 text-xs whitespace-pre-wrap">
+                    {move.note}
+                  </p>
+                ) : null}
+              </li>
+            );
+          })}
+        </InventoryList>
+      )}
     </DataTableProvider>
   );
 }

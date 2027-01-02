@@ -162,7 +162,7 @@ async function verifyInventory(page) {
       await list.waitFor();
       await add.waitFor();
       await screen.locator("[data-slot=skeleton]").first().waitFor();
-      await screen.getByPlaceholder("Search by name or category").waitFor();
+      await screen.getByPlaceholder("Search by name").waitFor();
       await screen.evaluate(() => window.failInventoryRead());
       const retry = screen.getByRole("button", { name: "Try again" });
       await retry.waitFor();
@@ -181,7 +181,7 @@ async function verifyInventory(page) {
       if ((await rows.count()) !== 23) {
         throw new Error("Expected every inventory item on one page");
       }
-      const search = screen.getByPlaceholder("Search by name or category");
+      const search = screen.getByPlaceholder("Search by name");
       await search.fill("dairy");
       const status = screen.getByRole("combobox", { name: "Stock status" });
       await status.press("Enter");
@@ -246,7 +246,7 @@ async function verifyInventory(page) {
     await workflow(1280);
     await workflow(375);
     await screen.goto(inventory);
-    const search = screen.getByPlaceholder("Search by name or category");
+    const search = screen.getByPlaceholder("Search by name");
     await search.fill("Flour");
     await choose(
       screen.getByRole("combobox", { name: "Stock status" }),
@@ -742,9 +742,7 @@ async function verifyInventory(page) {
         await entries.nth(3).getByText("-500 ml", { exact: true }).waitFor();
         await entries
           .nth(3)
-          .getByText(english ? "Expired stock" : "Stok kedaluwarsa", {
-            exact: true,
-          })
+          .getByText(english ? "Expired stock" : "Stok kedaluwarsa")
           .waitFor();
         if (
           (await entries.count()) !== 10 ||
@@ -753,27 +751,71 @@ async function verifyInventory(page) {
         ) {
           throw new Error("Unexpected initial history page");
         }
+        await entries.nth(3).getByText("Batch A").waitFor();
+        await entries
+          .last()
+          .getByText(english ? "By Inventory Owner" : "Oleh Inventory Owner")
+          .waitFor();
         await verifyHistoryFields();
+        await verifyFilters(next, previous);
         await verifyPages(next, previous, limit);
+      }
+      const allItems = english ? "All items" : "Semua barang";
+      const allTypes = english
+        ? "All movement types"
+        : "Semua jenis pergerakan";
+      const itemFilter = screen.getByRole("combobox", { name: allItems });
+      const type = screen.getByRole("combobox", { name: allTypes });
+      async function verifyFilters(next, previous) {
+        await next.click();
+        await choose(itemFilter, "Flour");
+        await entries.getByText("+250 g", { exact: true }).waitFor();
+        if ((await entries.count()) !== 1 || (await previous.isEnabled())) {
+          throw new Error("Deleted item did not reset to its only page");
+        }
+        await choose(type, english ? "Initial stock" : "Stok awal");
+        await entries.getByText("Flour", { exact: true }).waitFor();
+        await choose(type, english ? "Expired stock" : "Stok kedaluwarsa");
+        await checkMessage(
+          english
+            ? "No movements match these filters."
+            : "Tidak ada pergerakan yang sesuai dengan filter ini."
+        );
+        await choose(itemFilter, allItems);
+        await entries.getByText("Batch A").waitFor();
+        await choose(itemFilter, "Milk");
+        await entries.getByText("-500 ml", { exact: true }).waitFor();
+        if ((await entries.count()) !== 1) {
+          throw new Error("Combined filters returned unrelated rows");
+        }
+        await choose(type, allTypes);
+        await choose(itemFilter, allItems);
+        await entries.first().getByText("+300 ml", { exact: true }).waitFor();
+        if ((await entries.count()) !== 10) {
+          throw new Error("History was not restored");
+        }
       }
       async function verifyHistoryFields() {
         const valid = await entries.evaluateAll((items, locale) => {
           const dates = new Intl.DateTimeFormat(locale, {
             dateStyle: "medium",
-            timeStyle: "medium",
+            timeStyle: "short",
             hourCycle: "h23",
           });
           return items.every((item) => {
             const time = item.querySelector("time");
             return (
-              item.children.length === 4 &&
+              item.textContent.includes("Inventory Owner") &&
+              !item.textContent.includes(
+                locale === "en" ? "Balance" : "Saldo"
+              ) &&
               time?.textContent === dates.format(new Date(time.dateTime))
             );
           });
         }, language);
         if (!valid) {
           throw new Error(
-            "Expected four fields and localized 24-hour timestamps"
+            "Expected actor, no balance and localized 24-hour timestamps"
           );
         }
       }
@@ -856,6 +898,66 @@ async function verifyInventory(page) {
     }
     await captureLanguage("en");
     await captureLanguage("id");
+    await verifyDuplicateItems();
+    async function verifyDuplicateItems() {
+      const deletedLabel = await screen.evaluate(async (url) => {
+        const { inventoryClient: client } = await import(url);
+        const { authClient } = await import("/src/modules/auth/auth.client.ts");
+        const session = await authClient.GetActiveSessionId();
+        const name = "Arabica ".repeat(8).trim();
+        const input = {
+          name,
+          category: "Beans",
+          displayUnit: "g",
+          minimumStock: 0,
+        };
+        const deleted = await client.CreateInventoryItem(session, {
+          ...input,
+          initialStock: 123,
+          requestId: "old-beans",
+        });
+        const removed = await client.DeleteInventoryItem(
+          session,
+          deleted.data.id
+        );
+        const active = await client.CreateInventoryItem(session, {
+          ...input,
+          initialStock: 456,
+          requestId: "new-beans",
+        });
+        if (removed.status !== "success" || active.status !== "success") {
+          throw new Error("Duplicate fixture failed");
+        }
+        return `${name} (${deleted.data.id})`;
+      }, clientUrl);
+      await screen.reload();
+      await tabs.nth(1).click();
+      const filter = screen.getByRole("combobox", { name: "Semua barang" });
+      await filter.press("Enter");
+      const option = screen.getByRole("option", {
+        name: deletedLabel,
+        exact: true,
+      });
+      await option.waitFor();
+      if (
+        await option.evaluate(
+          (element) =>
+            element.scrollWidth > element.clientWidth ||
+            element.getBoundingClientRect().right > innerWidth ||
+            element.getBoundingClientRect().left < 0
+        )
+      ) {
+        throw new Error("Duplicate item ID clipped on mobile");
+      }
+      await option.click();
+      const movements = screen
+        .getByRole("list", { name: "Riwayat stok" })
+        .getByRole("listitem");
+      await movements.getByText("+123 g", { exact: true }).waitFor();
+      if ((await movements.count()) !== 1) {
+        throw new Error("Same-name items were combined");
+      }
+    }
   } finally {
     await context.close();
   }

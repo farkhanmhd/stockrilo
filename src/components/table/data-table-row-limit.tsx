@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -9,7 +10,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useDataTable } from "./table-context";
-export function DataTableRowLimit() {
+export function DataTableRowLimit({
+  variant,
+}: {
+  variant?: "compact" | "default";
+}) {
+  const compact = variant === "compact";
   const { t } = useTranslation();
   const {
     controlsDisabled,
@@ -39,9 +45,11 @@ export function DataTableRowLimit() {
   );
   return (
     <div className="flex items-center gap-2">
-      <span className="text-muted-foreground hidden text-sm sm:inline">
-        {t("components.dataTable.limit")}
-      </span>
+      {compact ? null : (
+        <span className="text-muted-foreground hidden text-sm sm:inline">
+          {t("components.dataTable.limit")}
+        </span>
+      )}
       <Select
         disabled={controlsDisabled}
         onValueChange={onLimitChange}
@@ -49,7 +57,7 @@ export function DataTableRowLimit() {
       >
         <SelectTrigger
           aria-label={t("components.dataTable.limit")}
-          className="h-8"
+          className={compact ? buttonVariants({ variant: "secondary" }) : "h-8"}
         >
           <SelectValue />
         </SelectTrigger>
